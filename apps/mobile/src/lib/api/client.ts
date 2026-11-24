@@ -3,6 +3,7 @@
  * (packages/api-types, regenerate with `npm run gen:api`), so a change in the
  * API shows up here as a type error.
  */
+import Constants from 'expo-constants';
 import createClient from 'openapi-fetch';
 import { kvDelete, kvGet, kvSet } from '../kv';
 import type { components, paths } from '@api-types';
@@ -17,10 +18,21 @@ export type CueCard = Schemas['CueCardView'];
 export type Progress = Schemas['ProgressResponse'];
 
 /**
- * API base URL. Set EXPO_PUBLIC_API_URL in apps/mobile/.env.local.
- * Default: the Android emulator's alias for the host machine's localhost.
+ * In development, the API runs on the same PC as Metro: reuse the host the
+ * app loaded its JavaScript from (e.g. 192.168.18.75:8081 -> :8080). Then a
+ * PC whose Wi-Fi address changes needs no config edit. Null in release builds.
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:8080').replace(/\/$/, '');
+function devApiUrl(): string | null {
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  return host ? `http://${host}:8080` : null;
+}
+
+/**
+ * API base URL: EXPO_PUBLIC_API_URL if set (release builds must set it),
+ * else the Metro host in development, else the Android emulator's alias for
+ * the host machine's localhost.
+ */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || devApiUrl() || 'http://10.0.2.2:8080').replace(/\/$/, '');
 
 const STORAGE_KEY = 'voclara.tokens.v1';
 
