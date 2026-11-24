@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
-import { Gradient, Icon, Screen, SectionTitle, Txt, type IconName } from '@/components';
+import { Icon, Screen, SectionTitle, Txt, type IconName } from '@/components';
 import { StartPanel } from '@/components/StartPanel';
+import { brand } from '@/lib/brand';
 import { useTheme } from '@/theme';
 
 const ROLES: { value: string; label: string; icon: IconName; hint: string }[] = [
@@ -18,15 +19,25 @@ export default function InterviewSetup() {
   const [role, setRole] = useState('software');
 
   return (
-    <Screen>
-      <Gradient name="interview" style={{ borderRadius: t.radius.xl, padding: t.space.xl, gap: t.space.xs }}>
-        <Txt variant="title" tone="onBrand">
-          Practise your interview
-        </Txt>
-        <Txt variant="small" tone="onBrandMuted">
-          A friendly hiring manager asks 8–10 questions and follows up on what you say.
-        </Txt>
-      </Gradient>
+    <Screen wash>
+      <View style={{ borderRadius: t.radius.xl, padding: t.space.xl, backgroundColor: t.colors.violet, flexDirection: 'row', gap: t.space.md, alignItems: 'center' }}>
+        <View style={{ flex: 1, gap: t.space.xs }}>
+          <Txt variant="label" tone="onBrandMuted">
+            Interview prep
+          </Txt>
+          <Txt variant="title" tone="onBrand">
+            Field Interview
+          </Txt>
+          <Txt variant="small" tone="onBrandMuted">
+            Maya asks 8–10 realistic questions in your field and follows up on your answers.
+          </Txt>
+        </View>
+        <Image
+          source={brand.interview}
+          accessibilityLabel="Interview preparation badge"
+          style={{ width: 64, height: 64, borderRadius: t.radius.lg }}
+        />
+      </View>
 
       <SectionTitle>Choose the role</SectionTitle>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.md }}>

@@ -6,8 +6,6 @@
  *
  * Never import `palette` in screens; it exists for tokens.ts only.
  */
-import { useColorScheme } from 'react-native';
-
 import {
   colors,
   fonts,
@@ -52,11 +50,15 @@ export function themeFor(scheme: ColorScheme): Theme {
 }
 
 const light = themeFor('light');
-const dark = themeFor('dark');
 
-/** The theme for the device's light/dark setting. */
+/**
+ * The Stitch screens are the light playful system (leaf paper, forest green
+ * #2A6900). Following the phone's dark setting turns the header neon and lets
+ * the wave picture show through a black page. The live session stays dark on
+ * its own via the canvas gradient.
+ */
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+  return light;
 }
 
 export { colors, fonts, gradients, motion, radius, shadows, space, touch, type };

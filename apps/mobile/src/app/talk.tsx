@@ -36,7 +36,7 @@ type Phase =
   | { kind: 'running' }
   | { kind: 'saving' };
 
-const MODE_LABEL: Record<Mode, string> = { talk: 'Talk with Sana', mock: 'IELTS-style mock', interview: 'Interview' };
+const MODE_LABEL: Record<Mode, string> = { talk: 'Talk with Maya', mock: 'IELTS-style mock', interview: 'Interview' };
 
 function startSession(mode: Mode, topic?: string) {
   return api.POST('/api/v1/sessions', { body: { mode, topic: topic ?? null } });
@@ -245,7 +245,7 @@ export default function Talk() {
   const live = phase.kind === 'running' && liveState === 'live';
   const isMock = mode === 'mock';
   const mock = isMock ? mockProgress(turns) : null;
-  const partner = isMock ? 'The examiner' : 'Sana';
+  const partner = isMock ? 'The examiner' : 'Maya';
   const orbState: OrbState = tutorSpeaking ? 'speaking' : live && (talkMode === 'hands-free' || holding) ? 'listening' : 'idle';
   const status =
     phase.kind === 'preparing'
@@ -255,7 +255,7 @@ export default function Talk() {
         : liveState === 'connecting'
           ? isMock
             ? 'Connecting to your examiner…'
-            : 'Connecting to Sana…'
+            : 'Connecting to Maya…'
           : liveState === 'reconnecting'
             ? 'Reconnecting…'
             : tutorSpeaking
@@ -358,7 +358,7 @@ export default function Talk() {
                 }}
               >
                 <Txt variant="caption" tone="onCanvasMuted">
-                  {learner ? 'You' : isMock ? 'Examiner' : 'Sana'}
+                  {learner ? 'You' : isMock ? 'Examiner' : 'Maya'}
                 </Txt>
                 <Txt tone="onCanvas">{turn.text}</Txt>
               </View>

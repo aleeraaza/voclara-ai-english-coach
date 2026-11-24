@@ -31,13 +31,13 @@ export default function LearningSettings() {
   }
 
   return (
-    <Screen>
+    <Screen wash>
       <Field label="Your name" icon="person-outline" placeholder="e.g. Ayesha" value={name} onChangeText={setName} autoCapitalize="words" />
 
       <SectionTitle>Your English level</SectionTitle>
       <ChipGroup options={LEVELS} value={level} onChange={setLevel} />
       <Txt variant="small" tone="muted">
-        {levelHint}. Sana matches her speed and vocabulary to this.
+        {levelHint}. Maya matches her speaking speed and vocabulary to this level.
       </Txt>
 
       <SectionTitle>Your main goal</SectionTitle>

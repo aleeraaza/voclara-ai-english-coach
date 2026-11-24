@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Card, Icon, ModeTile, Screen, SectionTitle, Txt, type IconName } from '@/components';
+import { Card, ModeTile, Screen, SectionTitle, Txt } from '@/components';
 import { useTheme } from '@/theme';
 
-const STEPS: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'options', title: 'Pick a mode', body: 'Chat, a mock test or an interview.' },
-  { icon: 'mic', title: 'Speak naturally', body: 'Hold the button, or go hands-free.' },
-  { icon: 'ribbon', title: 'Get your band', body: 'Bands, fixes and tips in a minute.' },
+const STEPS: { title: string; tone: 'primary' | 'accent' | 'info' }[] = [
+  { title: 'Pick a speaking mode or exam goal', tone: 'primary' },
+  { title: 'Speak naturally with Maya', tone: 'accent' },
+  { title: 'Get your estimated band and Urdu fixes', tone: 'info' },
 ];
 
 export default function Practice() {
@@ -17,23 +17,23 @@ export default function Practice() {
       <ModeTile
         gradient="talk"
         icon="chatbubbles"
-        title="Talk with Sana"
-        subtitle="Relaxed conversation on a topic you choose"
+        title="Talk with Maya"
+        subtitle="Relaxed English conversation on a topic you choose"
         badge="10 min"
         onPress={() => router.push('/practice/talk')}
       />
       <ModeTile
         gradient="mock"
         icon="document-text"
-        title="IELTS-style mock test"
-        subtitle="Parts 1, 2 and 3 with an examiner, then your band"
+        title="IELTS mock"
+        subtitle="Parts 1, 2 and 3 with an examiner, then your estimated band"
         badge="15 min"
         onPress={() => router.push('/practice/mock')}
       />
       <ModeTile
         gradient="interview"
         icon="briefcase"
-        title="Job interview"
+        title="Field interview"
         subtitle="Software, sales, banking, nursing or call centre"
         badge="15 min"
         onPress={() => router.push('/practice/interview')}
@@ -41,8 +41,8 @@ export default function Practice() {
       <ModeTile
         gradient="drill"
         icon="musical-notes"
-        title="Pronunciation drills"
-        subtitle="v / w, th, short vowels and more"
+        title="Sound drills"
+        subtitle="v / w, th, short vowels and word stress"
         badge="Soon"
         disabled
       />
@@ -56,20 +56,20 @@ export default function Practice() {
                 width: 40,
                 height: 40,
                 borderRadius: 20,
-                backgroundColor: t.colors.primarySoft,
+                backgroundColor: s.tone === 'accent' ? t.colors.accentSoft : s.tone === 'info' ? t.colors.infoSoft : t.colors.primarySoft,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Icon name={s.icon} size={20} color={t.colors.primary} />
+              <Txt
+                variant="bodyStrong"
+                style={{ color: s.tone === 'accent' ? t.colors.onAccent : s.tone === 'info' ? t.colors.info : t.colors.primary }}
+              >
+                {i + 1}
+              </Txt>
             </View>
             <View style={{ flex: 1 }}>
-              <Txt variant="bodyStrong">
-                {i + 1}. {s.title}
-              </Txt>
-              <Txt variant="small" tone="muted">
-                {s.body}
-              </Txt>
+              <Txt variant="bodyStrong">{s.title}</Txt>
             </View>
           </View>
         ))}

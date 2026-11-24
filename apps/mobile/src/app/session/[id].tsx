@@ -7,7 +7,7 @@ export default function SessionFeedback() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { fb, error, retry } = useFeedback(id ?? null);
   return (
-    <Screen>
+    <Screen wash>
       <FeedbackView fb={fb} error={error} onRetry={retry} />
     </Screen>
   );

@@ -2,17 +2,21 @@
  * Animated launch screen, shown over the app while fonts and the session
  * load. Stays at least `motion.splashMin` so it never flickers, then fades.
  *
+ * Matches the Stitch Splash: green field, Maya orb, wordmark, sound bars,
+ * and a "Powered by Maya" footer.
+ *
  * (The very first native splash is configured in app.json and changes only
  * with a new build; this screen takes over as soon as JavaScript runs.)
  */
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { useAnimatedValue } from './anim';
 
+import { brand } from '@/lib/brand';
 import { useTheme } from '@/theme';
 
-import { Gradient, Txt } from './core';
-import { SoundWave, VoiceOrb } from './voice';
+import { Gradient, Icon, Txt } from './core';
+import { SoundWave } from './voice';
 
 interface SplashProps {
   /** Fonts loaded and auth state known. */
@@ -59,36 +63,55 @@ export function Splash({ ready, fontsReady, onDone }: SplashProps) {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity: exit, zIndex: 100 }]} accessibilityLabel="Voclara is loading">
       <Gradient name="brand" style={styles.fill}>
+        <View style={{ flex: 1 }} />
         <Animated.View
           style={{
+            alignItems: 'center',
+            gap: t.space.xl,
             opacity: orb,
             transform: [{ scale: orb.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
           }}
         >
-          <VoiceOrb size={140} state="speaking" icon="mic" />
+          <Image
+            source={brand.maya}
+            accessibilityLabel="Maya glowing voice orb"
+            style={{
+              width: 144,
+              height: 144,
+              borderRadius: t.radius.xl,
+              borderWidth: 2,
+              borderColor: 'rgba(255,255,255,0.2)',
+            }}
+          />
+          <SoundWave bars={6} height={32} color={t.colors.accent} />
+          {fontsReady && (
+            <View style={{ alignItems: 'center', gap: t.space.sm }}>
+              <Animated.View style={rise(words)}>
+                <Txt variant="display" tone="onBrand" align="center">
+                  Voclara
+                </Txt>
+              </Animated.View>
+              <Animated.View style={rise(tagline)}>
+                <Txt tone="onBrandMuted" align="center">
+                  Speak English with confidence
+                </Txt>
+              </Animated.View>
+            </View>
+          )}
         </Animated.View>
-        <View style={{ height: t.space.lg }} />
-        <SoundWave bars={7} height={34} color={t.colors.accent} />
-        <View style={{ height: t.space.xxl }} />
-        {fontsReady && (
-          <>
-            <Animated.View style={rise(words)}>
-              <Txt variant="display" tone="onBrand" style={{ fontSize: 44, lineHeight: 50 }}>
-                Voclara
-              </Txt>
-            </Animated.View>
-            <Animated.View style={rise(tagline)}>
-              <Txt tone="onBrandMuted" align="center">
-                Speak English with confidence
-              </Txt>
-            </Animated.View>
-          </>
-        )}
+        <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: t.space.xxxl }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+            <Icon name="pulse" size={16} color={t.colors.onBrandMuted} />
+            <Txt variant="caption" tone="onBrandMuted" style={{ fontFamily: t.fonts.bold, letterSpacing: 0.4 }}>
+              Powered by Maya AI Coach
+            </Txt>
+          </View>
+        </View>
       </Gradient>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  fill: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 32 },
 });

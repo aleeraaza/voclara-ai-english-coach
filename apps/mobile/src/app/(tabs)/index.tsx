@@ -1,11 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 import {
   Button,
   Card,
-  Gradient,
   Icon,
   ModeTile,
   Notice,
@@ -13,8 +12,8 @@ import {
   SectionTitle,
   StatWidget,
   Txt,
-  VoiceOrb,
 } from '@/components';
+import { brand } from '@/lib/brand';
 import { useAuth } from '@/lib/auth';
 import { formatMinutes, greeting } from '@/lib/format';
 import { useProgress } from '@/lib/useProgress';
@@ -57,45 +56,65 @@ export default function Home() {
       {/* Header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
         <View style={{ flex: 1 }}>
-          <Txt tone="muted">{greeting()}</Txt>
+          <Txt variant="small" tone="muted">
+            {firstName ? `${greeting()}, ${firstName}` : greeting()}
+          </Txt>
           <Txt variant="title" accessibilityRole="header">
-            {firstName ? `${firstName} 👋` : 'Ready to speak? 👋'}
+            Ready to speak?
           </Txt>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open your profile" onPress={() => router.navigate('/profile')}>
-          <Gradient name="brand" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="heading" tone="onBrand">
-              {initial}
-            </Txt>
-          </Gradient>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          onPress={() => router.navigate('/profile')}
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: t.colors.primary,
+            borderWidth: 2,
+            borderColor: t.colors.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Txt variant="heading" tone="onPrimary">
+            {initial}
+          </Txt>
         </Pressable>
       </View>
 
       {/* Hero */}
-      <Gradient name="brand" style={{ borderRadius: t.radius.xl, padding: t.space.xl, boxShadow: t.shadows.raised }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View
+        style={{
+          borderRadius: t.radius.xl,
+          padding: t.space.xl,
+          backgroundColor: t.colors.primary,
+          borderBottomWidth: 4,
+          borderBottomColor: t.colors.depth,
+          gap: t.space.lg,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.md }}>
           <View style={{ flex: 1, gap: t.space.xs }}>
             <Txt variant="label" tone="onBrandMuted">
               Daily conversation
             </Txt>
             <Txt variant="title" tone="onBrand">
-              Talk with Sana
+              Talk with Maya
             </Txt>
             <Txt variant="small" tone="onBrandMuted">
               A friendly 10-minute chat on any topic. She fixes one mistake at a time.
             </Txt>
           </View>
-          <VoiceOrb size={64} state="idle" icon="mic" style={{ marginRight: -t.space.md }} />
+          <Image
+            source={brand.maya}
+            accessibilityLabel="Maya AI voice orb"
+            style={{ width: 64, height: 64, borderRadius: t.radius.lg, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)' }}
+          />
         </View>
-        <Button
-          title="Start talking"
-          variant="cta"
-          icon="mic"
-          disabled={lowOnMinutes}
-          onPress={() => router.push('/practice/talk')}
-          style={{ marginTop: t.space.lg, alignSelf: 'flex-start' }}
-        />
-      </Gradient>
+        <Button title="Start talking" variant="cta" icon="mic" disabled={lowOnMinutes} onPress={() => router.push('/practice/talk')} />
+      </View>
 
       {lowOnMinutes && <Notice tone="info">You have used your free minutes. Plans and top-ups are coming soon.</Notice>}
 
@@ -129,8 +148,8 @@ export default function Home() {
           compact
           gradient="mock"
           icon="document-text"
-          title="Mock test"
-          subtitle="IELTS-style, Parts 1–3"
+          title="IELTS Mock"
+          subtitle="Parts 1–3 test"
           onPress={() => router.push('/practice/mock')}
         />
         <ModeTile
@@ -138,7 +157,7 @@ export default function Home() {
           gradient="interview"
           icon="briefcase"
           title="Interview"
-          subtitle="Pick a role, get grilled"
+          subtitle="In your field"
           onPress={() => router.push('/practice/interview')}
         />
       </View>

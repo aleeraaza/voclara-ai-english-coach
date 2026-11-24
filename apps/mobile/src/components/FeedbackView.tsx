@@ -110,7 +110,7 @@ export function FeedbackView({
       <Card style={{ alignItems: 'center', paddingVertical: t.space.xxl }}>
         <ActivityIndicator color={t.colors.primary} size="large" />
         <Txt variant="heading" align="center">
-          Sana is reviewing your answers…
+          Maya is reviewing your answers…
         </Txt>
         <Txt tone="muted" align="center">
           Usually under a minute. You can stay here or come back from Progress.

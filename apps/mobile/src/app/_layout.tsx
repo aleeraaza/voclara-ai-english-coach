@@ -55,9 +55,9 @@ function RootStack() {
           </Stack.Protected>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
-            <Stack.Screen name="practice/talk" options={{ title: 'Talk with Sana' }} />
-            <Stack.Screen name="practice/mock" options={{ title: 'IELTS-style mock' }} />
-            <Stack.Screen name="practice/interview" options={{ title: 'Job interview' }} />
+            <Stack.Screen name="practice/talk" options={{ title: 'Daily Conversation' }} />
+            <Stack.Screen name="practice/mock" options={{ title: 'Exam Preparation' }} />
+            <Stack.Screen name="practice/interview" options={{ title: 'Field Interview' }} />
             <Stack.Screen
               name="talk"
               options={{ headerShown: false, gestureEnabled: false, animation: 'fade_from_bottom' }}

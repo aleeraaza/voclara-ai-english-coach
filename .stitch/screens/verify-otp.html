@@ -1,0 +1,78 @@
+<div class="relative min-h-screen w-full max-w-md mx-auto flex flex-col justify-between px-page-margin py-gutter-xl overflow-hidden">
+    <!-- Subtle playful background image -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrB7ZedLDZnjwyT7c7YIwxwAjGTGH2bF6nufSQrfrmNjtCpkBcNGVuzhW9tmkTDrcGS4XqDCHkXnzQagNhljjpxqgOO-PHHkjlQ9QgSnRE0YRFiWXB12Tp8wccoHxbcB8eYNlsOkLmzrFrCnUAwMhMKf6GAMN4LWXK-VZ4_JzCB9M2BfzP0noeloobAEk8j32R-KgVVCZlF5nP23Jc2YGu88G2a2pHYTktDYhE8pVhN7mst1wQ7Rhea2sG_YCvrHbABCbmOx" alt aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none select-none" data-stitch-original-src="552855f33dde813e===../../images/bg_playful_waves.jpg">
+
+    <!-- Top navigation -->
+    <header class="relative z-10 flex items-center justify-between">
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to sign in" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-light-surface text-light-on-surface border-2 border-light-outline-variant hover:bg-light-surface-container-low active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBlo5VGzkvPcCZZIZmWP5Abf1IZ6vZFQiGlSARWMhPB4ZbbGS9mtCRecZVE468l1L6t0Qu92sNzq8TkxCj0qpl3DHhPV59wbd9EI-xlF-hPq92ge_6BX3KCYpclMvJm4kQfVreaxGlERLPgxPm3g--l_bKmchFW7JTeVzaWTqVl-IwiB5O0JWgj6uU5MbymMPzwGdgpnOBjeF3YiGTr5QQPTjfrsZ98o0-l7efQgAd16k1zWuH0hwytP8lX8-eCj9eF" alt="Voclara logo" class="w-8 h-8 rounded-sm object-cover border border-light-outline-variant" data-stitch-original-src="f84d3f40cb995767===../../images/icon_auth_orb.jpg">
+        <span class="font-headline text-title-md text-light-on-surface">Voclara</span>
+      </div>
+    </header>
+
+    <!-- Main OTP verification content -->
+    <main class="relative z-10 flex-1 flex flex-col justify-center gap-gutter-xl py-gutter-md">
+      <section class="flex flex-col items-center text-center gap-3">
+        <span class="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-light-surface border-2 border-light-outline-variant text-light-primary shadow-sm">
+          <span class="material-symbols-outlined text-headline-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">mark_chat_read</span>
+        </span>
+        <div class="flex flex-col gap-1.5">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">
+            Enter your 6-digit code
+          </h1>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+            We sent an SMS verification code to <span class="font-label text-light-on-surface tabular-nums">+92 300 1234567</span>.
+          </p>
+        </div>
+      </section>
+
+      <!-- OTP Card -->
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-lg bg-light-surface border-2 border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg shadow-sm">
+        <div class="flex flex-col gap-2">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">6-digit OTP code</span>
+          <div class="grid grid-cols-6 gap-2" role="group" aria-label="6-digit verification code">
+            <input type="text" inputmode="numeric" maxlength="1" value="4" aria-label="Digit 1" class="w-full h-14 text-center rounded bg-light-surface-container-low font-mono text-mono-lg text-light-on-surface border-2 border-light-primary focus:ring-0 focus:outline-none tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="8" aria-label="Digit 2" class="w-full h-14 text-center rounded bg-light-surface-container-low font-mono text-mono-lg text-light-on-surface border-2 border-light-primary focus:ring-0 focus:outline-none tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" value="2" aria-label="Digit 3" class="w-full h-14 text-center rounded bg-light-surface-container-low font-mono text-mono-lg text-light-on-surface border-2 border-light-primary focus:ring-0 focus:outline-none tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" placeholder="•" aria-label="Digit 4" class="w-full h-14 text-center rounded bg-light-surface font-mono text-mono-lg text-light-on-surface border-2 border-light-primary ring-2 ring-light-primary/20 focus:ring-2 focus:outline-none tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" placeholder="•" aria-label="Digit 5" class="w-full h-14 text-center rounded bg-light-surface-container-low font-mono text-mono-lg text-light-on-surface border-2 border-light-outline-variant placeholder:text-light-outline focus:border-light-primary focus:ring-0 focus:outline-none tabular-nums">
+            <input type="text" inputmode="numeric" maxlength="1" placeholder="•" aria-label="Digit 6" class="w-full h-14 text-center rounded bg-light-surface-container-low font-mono text-mono-lg text-light-on-surface border-2 border-light-outline-variant placeholder:text-light-outline focus:border-light-primary focus:ring-0 focus:outline-none tabular-nums">
+          </div>
+        </div>
+
+        <!-- Timer & resend -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">Resend code in 0:42</span>
+          </div>
+
+          <!-- COMPONENT: button-tertiary -->
+          <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="shrink-0 inline-flex items-center justify-center min-h-[48px] px-3 py-2 rounded-full text-light-primary hover:bg-light-surface-container-low active:scale-95 transition-transform duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Edit number</span>
+          </button>
+        </div>
+
+        <!-- Primary verify button -->
+        <!-- COMPONENT: button-with-icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-6 py-3 rounded-full bg-light-primary text-light-on-primary border-b-4 border-feather-green-dark shadow-sm hover:bg-light-primary-container active:translate-y-0.5 active:border-b-2 transition-transform duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Verify &amp; Sign in</span>
+        </button>
+      </article>
+    </main>
+
+    <!-- Reassurance footer -->
+    <footer class="relative z-10 flex items-center justify-center gap-2 pt-gutter-sm text-light-on-surface-variant">
+      <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">lock</span>
+      <p class="font-body text-body-md" data-design-text-token="body-md">
+        Passwordless sign-in. Your voice sessions stay private.
+      </p>
+    </footer>
+  </div>

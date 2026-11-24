@@ -14,7 +14,7 @@ const POINTS: { icon: IconName; title: string; body: string }[] = [
 export default function About() {
   const t = useTheme();
   return (
-    <Screen>
+    <Screen wash>
       <View style={{ alignItems: 'center', gap: t.space.sm, paddingVertical: t.space.lg }}>
         <Gradient name="brand" style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="mic" size={34} color={t.colors.onBrand} />

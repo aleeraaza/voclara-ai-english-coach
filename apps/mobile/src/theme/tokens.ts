@@ -1,61 +1,65 @@
 /**
- * Voclara design tokens: "Indus & Marigold".
+ * Voclara design tokens: the Stitch "playful" system.
  *
  * The ONLY place raw colours, sizes, radii, shadows, gradients and timings are
  * defined. Screens and components read them through `useTheme()` and never
  * hard-code a hex value or a magic number. Rules: apps/mobile/DESIGN.md.
  *
- * - Indus teal: the brand. Calm, trustworthy, a "clear voice".
- * - Marigold (genda): warmth and celebration. The single accent for wins,
- *   streaks and the one primary call to action per screen.
- * - Ivory paper in light mode, deep ink-teal at night.
+ * - Feather green: the brand. Chunks, progress, the main button.
+ * - Gold: wins, streaks, and the button that sits on a green hero.
+ * - Sky and lavender: interview, drills, and info.
+ * - Leaf paper in light mode, deep leaf-black at night.
  */
 
 export type ColorScheme = 'light' | 'dark';
 
 /** Raw palette. Do not use directly in screens: use `colors` roles below. */
 export const palette = {
-  indus50: '#EAF6F4',
-  indus100: '#D3EEEA',
-  indus200: '#A6DCD5',
-  indus300: '#6FC4BA',
-  indus400: '#35A89C',
-  indus500: '#0E8C80',
-  indus600: '#0B7369',
-  indus700: '#095B53',
-  indus800: '#073F3A',
-  indus900: '#05302C',
-  indus950: '#031E1C',
+  feather: '#58CC02',
+  featherDark: '#46A302',
+  green: '#2A6900',
+  greenMid: '#378500',
+  greenInk: '#133800',
+  greenSoft: '#E6F7D4',
+  onGreenSoft: '#F8FFED',
 
-  marigold100: '#FDEDD3',
-  marigold300: '#F8C878',
-  marigold400: '#F5B14A',
-  marigold500: '#EE9B1F',
-  marigold700: '#9A5B05',
+  gold: '#FFC800',
+  goldContainer: '#FEC700',
+  goldSoft: '#FFF5CC',
+  goldInk: '#6E5400',
+  goldDeep: '#3E2E00',
 
-  coral100: '#FCE2DF',
-  coral500: '#E2554C',
-  coral300: '#F08A82',
-  leaf100: '#DCF3E6',
-  leaf500: '#23935E',
-  leaf300: '#5CC791',
-  iris100: '#E6E7FB',
-  iris500: '#5560D6',
-  iris300: '#8F96EC',
+  sky: '#1CB0F6',
+  skyDeep: '#00628C',
+  skySoft: '#E2F4FF',
+  skyBright: '#88CEFF',
 
-  ivory: '#F7F5EF',
+  lavender: '#8942E5',
+  lavenderSoft: '#F3EBFF',
+  lavenderBright: '#D4B4FF',
+
+  leaf: '#23935E',
+  leafSoft: '#DCF3E6',
+  leafBright: '#5CC791',
+  coral: '#BA1A1A',
+  coralSoft: '#FFDAD6',
+  coralBright: '#FFB4AB',
+
   paper: '#FFFFFF',
-  sand: '#ECE9E0',
-  stone: '#DCD8CC',
-  ink: '#0E1E1C',
-  slate: '#55655F',
+  leafPaper: '#F5FCEB',
+  leafLow: '#F0F6E5',
+  leafHigh: '#E4EBDA',
+  outline: '#BFCAB3',
+  ink: '#171D13',
+  inkMuted: '#404A38',
 
-  night: '#071413',
-  nightRaised: '#0E201E',
-  nightHigh: '#152D2A',
-  nightLine: '#22403B',
-  mist: '#E8F1EF',
-  fog: '#94AAA5',
+  night: '#0F150B',
+  nightRaised: '#171D13',
+  nightLow: '#1B2117',
+  nightHigh: '#262C21',
+  nightLine: '#404A38',
+  mist: '#DEE5D4',
+  fog: '#BFCAB3',
 } as const;
 
 /** Semantic colour roles. Every colour on screen comes from one of these. */
@@ -85,9 +89,14 @@ export interface Colors {
   successSoft: string;
   danger: string;
   dangerSoft: string;
-  /** Secondary data colour for charts and the "interview" mode. */
+  /** Secondary data colour for charts and drills. */
   info: string;
   infoSoft: string;
+  /** Interview mode. */
+  violet: string;
+  violetSoft: string;
+  /** The darker lip under a chunky 3D button. */
+  depth: string;
   /** Scrim behind sheets and modals. */
   overlay: string;
   /** Text on the always-dark live-session canvas. */
@@ -107,34 +116,37 @@ export interface Colors {
 
 export const colors: Record<ColorScheme, Colors> = {
   light: {
-    bg: palette.ivory,
+    bg: palette.leafPaper,
     surface: palette.paper,
-    surfaceAlt: palette.sand,
-    border: palette.stone,
+    surfaceAlt: palette.leafLow,
+    border: palette.outline,
     text: palette.ink,
-    textMuted: palette.slate,
+    textMuted: palette.inkMuted,
     onPrimary: palette.paper,
-    primary: palette.indus600,
-    primaryPressed: palette.indus700,
-    primarySoft: palette.indus50,
-    accent: palette.marigold500,
-    onAccent: '#2A1900',
-    accentSoft: palette.marigold100,
-    success: palette.leaf500,
-    successSoft: palette.leaf100,
-    danger: palette.coral500,
-    dangerSoft: palette.coral100,
-    info: palette.iris500,
-    infoSoft: palette.iris100,
-    overlay: 'rgba(7, 20, 19, 0.55)',
+    primary: palette.green,
+    primaryPressed: palette.greenMid,
+    primarySoft: palette.greenSoft,
+    accent: palette.goldContainer,
+    onAccent: palette.goldInk,
+    accentSoft: palette.goldSoft,
+    success: palette.leaf,
+    successSoft: palette.leafSoft,
+    danger: palette.coral,
+    dangerSoft: palette.coralSoft,
+    info: palette.skyDeep,
+    infoSoft: palette.skySoft,
+    violet: palette.lavender,
+    violetSoft: palette.lavenderSoft,
+    depth: palette.featherDark,
+    overlay: 'rgba(15, 21, 11, 0.55)',
     onCanvas: palette.mist,
     onCanvasMuted: palette.fog,
     onBrand: '#FFFFFF',
-    onBrandMuted: 'rgba(255, 255, 255, 0.84)',
-    onAccentMuted: 'rgba(42, 25, 0, 0.78)',
+    onBrandMuted: palette.onGreenSoft,
+    onAccentMuted: 'rgba(110, 84, 0, 0.78)',
     glass: 'rgba(255, 255, 255, 0.10)',
     glassStrong: 'rgba(255, 255, 255, 0.18)',
-    learnerBubble: 'rgba(111, 196, 186, 0.22)',
+    learnerBubble: 'rgba(125, 221, 70, 0.22)',
   },
   dark: {
     bg: palette.night,
@@ -143,28 +155,31 @@ export const colors: Record<ColorScheme, Colors> = {
     border: palette.nightLine,
     text: palette.mist,
     textMuted: palette.fog,
-    onPrimary: palette.indus950,
-    primary: palette.indus300,
-    primaryPressed: palette.indus200,
-    primarySoft: '#123A36',
-    accent: palette.marigold400,
-    onAccent: '#2A1900',
-    accentSoft: '#3A2A10',
-    success: palette.leaf300,
+    onPrimary: palette.greenInk,
+    primary: '#7DDD46',
+    primaryPressed: '#48A505',
+    primarySoft: '#16320A',
+    accent: palette.goldContainer,
+    onAccent: palette.goldDeep,
+    accentSoft: '#3E2E00',
+    success: palette.leafBright,
     successSoft: '#133B29',
-    danger: palette.coral300,
+    danger: palette.coralBright,
     dangerSoft: '#3D1C1A',
-    info: palette.iris300,
-    infoSoft: '#20244A',
+    info: palette.skyBright,
+    infoSoft: '#00344D',
+    violet: palette.lavenderBright,
+    violetSoft: '#2A1848',
+    depth: palette.featherDark,
     overlay: 'rgba(0, 0, 0, 0.6)',
     onCanvas: palette.mist,
     onCanvasMuted: palette.fog,
     onBrand: '#FFFFFF',
-    onBrandMuted: 'rgba(255, 255, 255, 0.84)',
-    onAccentMuted: 'rgba(42, 25, 0, 0.78)',
+    onBrandMuted: 'rgba(248, 255, 237, 0.84)',
+    onAccentMuted: 'rgba(62, 46, 0, 0.78)',
     glass: 'rgba(255, 255, 255, 0.10)',
     glassStrong: 'rgba(255, 255, 255, 0.18)',
-    learnerBubble: 'rgba(111, 196, 186, 0.22)',
+    learnerBubble: 'rgba(125, 221, 70, 0.22)',
   },
 };
 
@@ -192,26 +207,26 @@ export interface Gradients {
 
 export const gradients: Record<ColorScheme, Gradients> = {
   light: {
-    brand: `linear-gradient(135deg, ${palette.indus800} 0%, ${palette.indus600} 55%, ${palette.indus400} 100%)`,
-    canvas: `radial-gradient(circle at 50% 35%, ${palette.indus800} 0%, ${palette.night} 70%)`,
-    sunrise: `linear-gradient(135deg, ${palette.marigold400} 0%, ${palette.coral500} 100%)`,
-    wash: `linear-gradient(180deg, ${palette.indus100} 0%, ${palette.ivory} 100%)`,
-    orb: `radial-gradient(circle at 35% 30%, ${palette.marigold300} 0%, ${palette.indus400} 45%, ${palette.indus700} 100%)`,
-    talk: `linear-gradient(135deg, ${palette.indus500} 0%, ${palette.indus700} 100%)`,
-    mock: `linear-gradient(135deg, ${palette.marigold400} 0%, ${palette.marigold500} 100%)`,
-    interview: `linear-gradient(135deg, ${palette.iris300} 0%, ${palette.iris500} 100%)`,
-    drill: `linear-gradient(135deg, ${palette.coral300} 0%, ${palette.coral500} 100%)`,
+    brand: `linear-gradient(180deg, ${palette.greenMid} 0%, ${palette.green} 55%, ${palette.greenInk} 100%)`,
+    canvas: `radial-gradient(circle at 50% 35%, ${palette.nightHigh} 0%, ${palette.night} 70%)`,
+    sunrise: `linear-gradient(180deg, ${palette.gold} 0%, ${palette.goldContainer} 100%)`,
+    wash: `linear-gradient(180deg, ${palette.greenSoft} 0%, ${palette.leafPaper} 100%)`,
+    orb: `radial-gradient(circle at 35% 30%, ${palette.gold} 0%, ${palette.feather} 45%, ${palette.green} 100%)`,
+    talk: `linear-gradient(180deg, ${palette.greenMid} 0%, ${palette.green} 100%)`,
+    mock: `linear-gradient(180deg, ${palette.gold} 0%, ${palette.goldContainer} 100%)`,
+    interview: `linear-gradient(180deg, ${palette.lavenderBright} 0%, ${palette.lavender} 100%)`,
+    drill: `linear-gradient(180deg, ${palette.sky} 0%, ${palette.skyDeep} 100%)`,
   },
   dark: {
-    brand: `linear-gradient(135deg, ${palette.indus900} 0%, ${palette.indus700} 55%, ${palette.indus500} 100%)`,
-    canvas: `radial-gradient(circle at 50% 35%, ${palette.indus800} 0%, ${palette.night} 70%)`,
-    sunrise: `linear-gradient(135deg, ${palette.marigold400} 0%, ${palette.coral500} 100%)`,
+    brand: `linear-gradient(180deg, #48A505 0%, ${palette.green} 55%, ${palette.night} 100%)`,
+    canvas: `radial-gradient(circle at 50% 35%, ${palette.nightLow} 0%, ${palette.night} 70%)`,
+    sunrise: `linear-gradient(180deg, ${palette.gold} 0%, ${palette.goldContainer} 100%)`,
     wash: `linear-gradient(180deg, ${palette.nightHigh} 0%, ${palette.night} 100%)`,
-    orb: `radial-gradient(circle at 35% 30%, ${palette.marigold300} 0%, ${palette.indus400} 45%, ${palette.indus800} 100%)`,
-    talk: `linear-gradient(135deg, ${palette.indus400} 0%, ${palette.indus700} 100%)`,
-    mock: `linear-gradient(135deg, ${palette.marigold400} 0%, ${palette.marigold500} 100%)`,
-    interview: `linear-gradient(135deg, ${palette.iris300} 0%, ${palette.iris500} 100%)`,
-    drill: `linear-gradient(135deg, ${palette.coral300} 0%, ${palette.coral500} 100%)`,
+    orb: `radial-gradient(circle at 35% 30%, ${palette.gold} 0%, #7DDD46 45%, ${palette.greenInk} 100%)`,
+    talk: `linear-gradient(180deg, #7DDD46 0%, ${palette.green} 100%)`,
+    mock: `linear-gradient(180deg, ${palette.gold} 0%, ${palette.goldContainer} 100%)`,
+    interview: `linear-gradient(180deg, ${palette.lavenderBright} 0%, ${palette.lavender} 100%)`,
+    drill: `linear-gradient(180deg, ${palette.skyBright} 0%, ${palette.skyDeep} 100%)`,
   },
 };
 
@@ -267,13 +282,13 @@ export const shadows: Record<ColorScheme, { card: string; raised: string; glow: 
     none: 'none',
     card: '0px 1px 2px rgba(14, 30, 28, 0.06), 0px 4px 14px rgba(14, 30, 28, 0.06)',
     raised: '0px 8px 24px rgba(14, 30, 28, 0.14)',
-    glow: `0px 10px 30px ${palette.marigold500}66`,
+    glow: `0px 8px 0px ${palette.featherDark}`,
   },
   dark: {
     none: 'none',
     card: '0px 1px 0px rgba(255, 255, 255, 0.03)',
     raised: '0px 10px 28px rgba(0, 0, 0, 0.45)',
-    glow: `0px 10px 30px ${palette.marigold400}44`,
+    glow: `0px 8px 0px ${palette.featherDark}`,
   },
 };
 

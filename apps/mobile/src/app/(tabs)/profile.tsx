@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Card, Gradient, ListGroup, ListRow, ProgressBar, Screen, SectionTitle, Txt } from '@/components';
+import { Card, ListGroup, ListRow, ProgressBar, Screen, SectionTitle, Txt } from '@/components';
 import { useAuth } from '@/lib/auth';
 import { formatMinutes } from '@/lib/format';
 import { goalLabel, languageLabel, levelLabel } from '@/lib/labels';
@@ -18,33 +18,46 @@ export default function Profile() {
 
   return (
     <Screen edges={['top', 'left', 'right']} title="Profile" wash>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.lg }}>
-        <Gradient name="brand" style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt variant="title" tone="onBrand">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: t.space.lg,
+          backgroundColor: t.colors.primary,
+          borderRadius: t.radius.xl,
+          borderBottomWidth: 4,
+          borderBottomColor: t.colors.depth,
+          padding: t.space.lg,
+        }}
+      >
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt variant="title" tone="onAccent">
             {initial}
           </Txt>
-        </Gradient>
+        </View>
         <View style={{ flex: 1, gap: t.space.xxs }}>
-          <Txt variant="heading">{me?.name ?? 'Add your name'}</Txt>
-          <Txt variant="small" tone="muted">
+          <Txt variant="heading" tone="onBrand">
+            {me?.name ?? 'Add your name'}
+          </Txt>
+          <Txt variant="small" tone="onBrandMuted">
             {me?.phone ?? me?.email ?? ''}
           </Txt>
           <View
             style={{
               alignSelf: 'flex-start',
               marginTop: t.space.xs,
-              backgroundColor: t.colors.accentSoft,
+              backgroundColor: t.colors.surface,
               borderRadius: t.radius.pill,
               paddingHorizontal: t.space.sm,
               paddingVertical: 2,
             }}
           >
-            <Txt variant="caption" style={{ fontFamily: t.fonts.bold }}>
+            <Txt variant="caption" tone="primary" style={{ fontFamily: t.fonts.bold }}>
               {me?.plan === 'free' ? 'Free plan' : (me?.plan ?? '')}
             </Txt>
           </View>
         </View>
-      </Card>
+      </View>
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

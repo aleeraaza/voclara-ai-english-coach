@@ -4,9 +4,12 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ComponentProps, type ReactNode } from 'react';
+import { brand } from '@/lib/brand';
+
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -149,9 +152,11 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: t.colors.bg }}>
       {wash && (
-        <View
+        <Image
+          source={brand.waves}
           pointerEvents="none"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 260, backgroundImage: t.gradients.wash }}
+          resizeMode="cover"
+          style={[StyleSheet.absoluteFill, { opacity: 0.45 }]}
         />
       )}
       {scroll ? (
@@ -196,7 +201,7 @@ export function Card({ children, tone = 'default', onPress, style, accessibility
   const body: ViewStyle = {
     backgroundColor: tone === 'soft' ? t.colors.primarySoft : tone === 'outline' ? 'transparent' : t.colors.surface,
     borderRadius: t.radius.lg,
-    borderWidth: tone === 'outline' ? 1 : 0,
+    borderWidth: 2,
     borderColor: t.colors.border,
     padding: t.space.lg,
     gap: t.space.md,
@@ -251,8 +256,9 @@ export function Button({
   const c = t.colors;
   const fg =
     variant === 'cta' ? c.onAccent : variant === 'primary' || variant === 'danger' ? c.onPrimary : variant === 'secondary' ? c.text : c.primary;
+  const filled = variant === 'primary' || variant === 'cta' || variant === 'danger' || variant === 'secondary';
   const box: ViewStyle = {
-    minHeight: size === 'lg' ? 58 : t.touch.min + 4,
+    minHeight: size === 'lg' ? 52 : t.touch.min,
     borderRadius: t.radius.pill,
     paddingHorizontal: t.space.xxl,
     flexDirection: 'row',
@@ -260,11 +266,18 @@ export function Button({
     justifyContent: 'center',
     gap: t.space.sm,
     backgroundColor:
-      variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : variant === 'secondary' ? c.surface : 'transparent',
-    backgroundImage: variant === 'cta' ? t.gradients.sunrise : undefined,
-    borderWidth: variant === 'secondary' ? 1 : 0,
-    borderColor: c.border,
-    boxShadow: variant === 'cta' && !disabled ? t.shadows.glow : t.shadows.none,
+      variant === 'primary'
+        ? c.primary
+        : variant === 'cta'
+          ? c.accent
+          : variant === 'danger'
+            ? c.danger
+            : variant === 'secondary'
+              ? c.surface
+              : 'transparent',
+    borderWidth: variant === 'secondary' ? 2 : 0,
+    borderBottomWidth: filled ? 4 : 0,
+    borderColor: variant === 'primary' ? c.depth : variant === 'cta' ? c.onAccent : variant === 'danger' ? c.danger : c.border,
     opacity: disabled ? 0.5 : 1,
   };
   return (

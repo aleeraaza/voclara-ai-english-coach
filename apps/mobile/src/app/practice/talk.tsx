@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
-import { ChipGroup, Field, Gradient, Screen, SectionTitle, Txt, VoiceOrb } from '@/components';
+import { ChipGroup, Field, Screen, SectionTitle, Txt } from '@/components';
 import { StartPanel } from '@/components/StartPanel';
+import { brand } from '@/lib/brand';
 import { useTheme } from '@/theme';
 
 const TOPICS = [
@@ -23,18 +24,33 @@ export default function TalkSetup() {
   const topic = custom.trim() || picked;
 
   return (
-    <Screen>
-      <Gradient name="brand" style={{ borderRadius: t.radius.xl, padding: t.space.xl, flexDirection: 'row', alignItems: 'center' }}>
+    <Screen wash>
+      <View
+        style={{
+          borderRadius: t.radius.xl,
+          padding: t.space.xl,
+          backgroundColor: t.colors.primary,
+          borderBottomWidth: 4,
+          borderBottomColor: t.colors.depth,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: t.space.md,
+        }}
+      >
         <View style={{ flex: 1, gap: t.space.xs }}>
-          <Txt variant="heading" tone="onBrand">
-            A relaxed chat with Sana
+          <Txt variant="title" tone="onBrand">
+            Talk with Maya
           </Txt>
           <Txt variant="small" tone="onBrandMuted">
-            She asks questions, follows up on your answers and gently fixes one mistake at a time.
+            Choose a topic or let Maya pick one for you.
           </Txt>
         </View>
-        <VoiceOrb size={56} state="idle" />
-      </Gradient>
+        <Image
+          source={brand.maya}
+          accessibilityLabel="Maya orb"
+          style={{ width: 56, height: 56, borderRadius: t.radius.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' }}
+        />
+      </View>
 
       <SectionTitle>Pick a topic</SectionTitle>
       <ChipGroup
@@ -46,9 +62,9 @@ export default function TalkSetup() {
         }}
       />
       <Field
-        label="Or type your own"
+        label="Or type your own topic"
         icon="create-outline"
-        placeholder="e.g. my first job interview"
+        placeholder="e.g. Preparing for my UK visa interview"
         value={custom}
         onChangeText={setCustom}
         maxLength={120}

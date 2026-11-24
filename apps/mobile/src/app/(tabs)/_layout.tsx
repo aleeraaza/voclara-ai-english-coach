@@ -22,6 +22,7 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: t.colors.surface,
           borderTopColor: t.colors.border,
+          borderTopWidth: 2,
           height: 68,
           paddingTop: 6,
           boxShadow: t.shadows.raised,

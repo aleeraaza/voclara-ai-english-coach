@@ -63,6 +63,20 @@ relay load test ran 200 concurrent sessions × 10 round trips in 1.4 s
 | Android build memory | The first build failed with *"Could not reserve enough space in CodeHeap"*: the PC (16 GB) ran out of memory with the emulator, Docker, Gradle and Kotlin running together. Build with the emulator closed and lean flags: `.\gradlew.bat assembleDebug --no-parallel --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m" "-Pkotlin.compiler.execution.strategy=in-process"`. To make this permanent, put the same settings in `%USERPROFILE%\.gradle\gradle.properties`. |
 | Android build path length | **Blocks local Android builds right now.** After the memory fix, the build failed with `ninja: error: mkdir(...): No such file or directory`. react-native-audio-api's C++ object folder is **269 characters**, over Windows' 260 limit, and `LongPathsEnabled` is 0 on this PC. What does not work: `subst` to a short drive (Expo autolinking resolves the real `E:\...` path, and at a drive root it cannot find `package.json` at all), or moving the repo to `C:\v` (saves only ~12 characters). See "Fixing the Android build" below. |
 
+### Local build that works today (24 Nov 2026)
+
+Long paths are still off. `apps/mobile/scripts/android-short-paths.gradle`
+passes `-DCMAKE_OBJECT_PATH_MAX=240` to the two C++ builds that hit the limit
+(react-native-audio-api and the app's codegen), so CMake hashes the long object
+paths. Build a phone APK (arm64 + 32-bit arm, ~15 min the first time):
+
+```powershell
+$env:Path = "C:\Program Files\Git\bin;$env:Path"
+cd apps/mobile/android
+.\gradlew.bat assembleDebug --init-script ..\scripts\android-short-paths.gradle --no-parallel --max-workers=2 "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a" "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m" "-Pkotlin.compiler.execution.strategy=in-process"
+```
+Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
 ### Fixing the Android build (pick one)
 
 **A. EAS cloud build (recommended; it is also what the guide plans for releases).**

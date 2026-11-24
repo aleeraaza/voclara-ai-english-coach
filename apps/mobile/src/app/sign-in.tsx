@@ -1,11 +1,12 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Field, Notice, Txt, VoiceOrb } from '@/components';
+import { Button, Card, Field, Notice, Txt } from '@/components';
 import { errorMessage, publicApi } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth';
+import { brand } from '@/lib/brand';
 import { toE164 } from '@/lib/phone';
 import { useTheme } from '@/theme';
 
@@ -50,21 +51,25 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 340, backgroundImage: t.gradients.wash }} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, padding: t.space.xxl, justifyContent: 'space-between' }}>
-        <View style={{ alignItems: 'center', gap: t.space.sm, marginTop: t.space.xl }}>
-          <VoiceOrb size={96} state="idle" icon="mic" />
+      <Image source={brand.waves} pointerEvents="none" resizeMode="cover" style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, padding: t.space.xl, justifyContent: 'space-between' }}>
+        <View style={{ alignItems: 'center', gap: t.space.md, marginTop: t.space.lg }}>
+          <Image
+            source={brand.logo}
+            accessibilityLabel="Voclara voice coach emblem"
+            style={{ width: 80, height: 80, borderRadius: t.radius.xl, borderWidth: 2, borderColor: t.colors.border }}
+          />
           <Txt variant="title" align="center" accessibilityRole="header">
-            {step === 'phone' ? 'Welcome to Voclara' : 'Enter your code'}
+            {step === 'phone' ? 'Welcome to Voclara' : 'Enter your 6-digit code'}
           </Txt>
           <Txt tone="muted" align="center">
             {step === 'phone'
-              ? 'Sign in with your mobile number. No password needed.'
-              : `We sent a 6-digit code to ${e164}.`}
+              ? 'Sign in or create your account in seconds. No password needed.'
+              : `We sent an SMS verification code to ${e164}.`}
           </Txt>
         </View>
 
-        <View style={{ gap: t.space.lg }}>
+        <Card style={{ gap: t.space.lg }}>
           {step === 'phone' ? (
             <Field
               label="Mobile number"
@@ -95,18 +100,18 @@ export default function SignIn() {
           <Notice>{error}</Notice>
           {step === 'phone' ? (
             <Button
-              title="Send code"
+              title="Send OTP code"
               size="lg"
-              icon="paper-plane"
+              icon="chatbubble-ellipses"
               loading={busy}
               disabled={phone.replace(/\D/g, '').length < 8}
               onPress={sendCode}
             />
           ) : (
             <>
-              <Button title="Sign in" size="lg" icon="log-in" loading={busy} disabled={code.trim().length !== 6} onPress={verify} />
+              <Button title="Verify & Sign in" size="lg" icon="checkmark-circle" loading={busy} disabled={code.trim().length !== 6} onPress={verify} />
               <Button
-                title="Use a different number"
+                title="Edit number"
                 variant="ghost"
                 onPress={() => {
                   setStep('phone');
@@ -116,10 +121,10 @@ export default function SignIn() {
               />
             </>
           )}
-        </View>
+        </Card>
 
-        <Txt variant="caption" tone="muted" align="center">
-          IELTS-style practice. Voclara is not affiliated with IELTS. By continuing you agree to our terms.
+        <Txt variant="small" tone="muted" align="center">
+          IELTS-style practice. Voclara is not affiliated with IELTS. By continuing you agree to our Terms & Privacy.
         </Txt>
       </KeyboardAvoidingView>
     </SafeAreaView>

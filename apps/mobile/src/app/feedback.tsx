@@ -21,7 +21,7 @@ export default function AfterSession() {
 
   if (!s) {
     return (
-      <Screen>
+      <Screen wash>
         <EmptyState icon="chatbubbles" title="No session to show" body="Start a practice session from Home." />
         <Button title="Go home" onPress={() => router.replace('/')} />
       </Screen>
@@ -32,7 +32,7 @@ export default function AfterSession() {
   const words = learnerTurns.reduce((n, x) => n + x.text.split(/\s+/).filter(Boolean).length, 0);
 
   return (
-    <Screen>
+    <Screen wash>
       <View style={{ flexDirection: 'row', gap: t.space.md }}>
         <Card style={{ flex: 1, gap: t.space.xs }}>
           <Icon name="checkmark-done" color={t.colors.success} />

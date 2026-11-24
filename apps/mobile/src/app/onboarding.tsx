@@ -1,92 +1,162 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BandBadge, Button, Gradient, Icon, ProgressBar, Txt, VoiceOrb } from '@/components';
+import { Button, Icon, Txt, type IconName } from '@/components';
 import { useOnboarding } from '@/lib/auth';
+import { brand } from '@/lib/brand';
 import { useTheme } from '@/theme';
 
-function Bubble({ text, align, tone }: { text: string; align: 'left' | 'right'; tone: 'tutor' | 'learner' }) {
+function Frame({ source, label }: { source: ImageSourcePropType; label: string }) {
   const t = useTheme();
   return (
     <View
       style={{
-        alignSelf: align === 'left' ? 'flex-start' : 'flex-end',
-        maxWidth: '78%',
-        backgroundColor: tone === 'learner' ? t.colors.primary : t.colors.surface,
-        borderRadius: t.radius.lg,
-        borderBottomLeftRadius: align === 'left' ? 4 : t.radius.lg,
-        borderBottomRightRadius: align === 'right' ? 4 : t.radius.lg,
-        paddingHorizontal: t.space.lg,
-        paddingVertical: t.space.md,
-        boxShadow: t.shadows.raised,
+        width: '100%',
+        maxHeight: 220,
+        aspectRatio: 1.4,
+        borderRadius: t.radius.xl,
+        overflow: 'hidden',
+        borderWidth: 2,
+        borderColor: t.colors.border,
+        backgroundColor: t.colors.surface,
       }}
     >
-      <Txt variant="small" tone={tone === 'learner' ? 'onPrimary' : 'default'}>
-        {text}
+      <Image source={source} accessibilityLabel={label} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+    </View>
+  );
+}
+
+function SlideTalk() {
+  const t = useTheme();
+  return (
+    <View style={{ width: '100%', gap: t.space.md }}>
+      <Frame source={brand.talk} label="Glowing green and gold AI voice orb with sound waves" />
+      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pulse" size={18} color={t.colors.primary} />
+          </View>
+          <View style={{ flex: 1, backgroundColor: t.colors.surfaceAlt, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }}>
+            <Txt variant="small">Hi! I&apos;m Maya. Tell me about your day.</Txt>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: t.space.sm }}>
+          <View style={{ backgroundColor: t.colors.primary, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }}>
+            <Txt variant="small" tone="onPrimary">
+              I went to university and...
+            </Txt>
+          </View>
+          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="mic" size={18} color={t.colors.onAccent} />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function SlideBand() {
+  const t = useTheme();
+  return (
+    <View style={{ width: '100%', gap: t.space.md }}>
+      <Frame source={brand.band} label="Golden band medallion with rising green progress bars" />
+      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="ribbon" size={18} color={t.colors.onAccent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt variant="label" tone="muted">
+              Estimated band
+            </Txt>
+            <Txt variant="caption" tone="muted">
+              IELTS-style practice
+            </Txt>
+          </View>
+          <Txt variant="title" tone="primary">
+            6.5
+          </Txt>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function SlideUrdu() {
+  const t = useTheme();
+  return (
+    <View style={{ width: '100%', gap: t.space.md }}>
+      <Frame source={brand.urdu} label="Two overlapping speech cards connected by a glowing translation arc" />
+      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <Icon name="close-circle" color={t.colors.danger} />
+          <Txt style={{ textDecorationLine: 'line-through', color: t.colors.danger }}>I go yesterday</Txt>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <Icon name="checkmark-circle" color={t.colors.primary} />
+          <Txt variant="bodyStrong" tone="primary">
+            I went yesterday
+          </Txt>
+        </View>
+        <View style={{ backgroundColor: t.colors.surfaceAlt, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.border, padding: t.space.md }}>
+          <Txt style={{ fontSize: 16, lineHeight: 26, writingDirection: 'rtl', textAlign: 'right' }}>
+            “کل” ماضی ہے، اس لیے go کی جگہ went بولیں۔
+          </Txt>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Chip({ icon, label, color }: { icon: IconName; label: string; color: string }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.space.xs,
+        backgroundColor: t.colors.surfaceAlt,
+        borderWidth: 1,
+        borderColor: t.colors.border,
+        borderRadius: t.radius.pill,
+        paddingHorizontal: t.space.md,
+        paddingVertical: t.space.xs,
+      }}
+    >
+      <Icon name={icon} size={16} color={color} />
+      <Txt variant="caption" style={{ fontFamily: t.fonts.bold }}>
+        {label}
       </Txt>
     </View>
   );
 }
 
-function ArtTalk() {
+function SlideInterview() {
   const t = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: t.space.md, width: '100%' }}>
-      <VoiceOrb size={130} state="speaking" icon="mic" />
-      <View style={{ width: '100%', gap: t.space.sm, marginTop: -t.space.xxl }}>
-        <Bubble tone="tutor" align="left" text="Hi! I'm Sana. Tell me about your day 🙂" />
-        <Bubble tone="learner" align="right" text="I went to university and…" />
-      </View>
-    </View>
-  );
-}
-
-function ArtBand() {
-  const t = useTheme();
-  const rows = [
-    ['Fluency', 0.72],
-    ['Vocabulary', 0.66],
-    ['Grammar', 0.6],
-  ] as const;
-  return (
-    <View style={{ alignItems: 'center', gap: t.space.xl, width: '100%' }}>
-      <BandBadge band={6.5} size={124} />
-      <View style={{ width: '100%', gap: t.space.md, backgroundColor: t.colors.surface, padding: t.space.lg, borderRadius: t.radius.lg, boxShadow: t.shadows.raised }}>
-        {rows.map(([label, v]) => (
-          <View key={label} style={{ gap: t.space.xs }}>
-            <Txt variant="small" style={{ fontFamily: t.fonts.semibold }}>
-              {label}
-            </Txt>
-            <ProgressBar value={v} />
+    <View style={{ width: '100%', gap: t.space.md }}>
+      <Frame source={brand.interview} label="Career briefcase, golden studio microphone, and rising star badge" />
+      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.violetSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="briefcase" size={18} color={t.colors.violet} />
           </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function ArtUrdu() {
-  const t = useTheme();
-  return (
-    <View style={{ width: '100%', gap: t.space.md, backgroundColor: t.colors.surface, padding: t.space.xl, borderRadius: t.radius.xl, boxShadow: t.shadows.raised }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-        <Icon name="close-circle" color={t.colors.danger} />
-        <Txt style={{ textDecorationLine: 'line-through', color: t.colors.danger }}>I go to office yesterday</Txt>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-        <Icon name="checkmark-circle" color={t.colors.success} />
-        <Txt variant="bodyStrong" style={{ color: t.colors.success }}>
-          I went to the office yesterday
-        </Txt>
-      </View>
-      <View style={{ backgroundColor: t.colors.accentSoft, borderRadius: t.radius.md, padding: t.space.md, gap: t.space.xs }}>
-        <Txt variant="label" tone="muted">
-          Explained in Urdu
-        </Txt>
-        <Txt style={{ fontSize: 18, lineHeight: 30, writingDirection: 'rtl', textAlign: 'right' }}>
-          “کل” ماضی ہے، اس لیے go کی جگہ went بولیں۔
-        </Txt>
+          <Txt variant="heading" style={{ flex: 1 }}>
+            Field Interview
+          </Txt>
+          <View style={{ backgroundColor: t.colors.primarySoft, borderRadius: t.radius.pill, paddingHorizontal: t.space.sm, paddingVertical: 2 }}>
+            <Txt variant="caption" tone="primary" style={{ fontFamily: t.fonts.bold }}>
+              8–10 Qs
+            </Txt>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+          <Chip icon="laptop-outline" label="Software" color={t.colors.primary} />
+          <Chip icon="business-outline" label="Banking" color={t.colors.info} />
+          <Chip icon="medkit-outline" label="Nursing" color={t.colors.violet} />
+        </View>
       </View>
     </View>
   );
@@ -94,19 +164,24 @@ function ArtUrdu() {
 
 const SLIDES = [
   {
-    art: <ArtTalk />,
-    title: 'Speak with Sana, any time',
-    body: 'A patient AI speaking coach for daily talk, job interviews and IELTS-style tests. No judgement, no appointments.',
+    art: <SlideTalk />,
+    title: "Talk, don't type.",
+    body: 'Have real spoken conversations with Maya, your AI English coach, any time.',
   },
   {
-    art: <ArtBand />,
-    title: 'See your band grow',
-    body: 'After every session you get an estimated band for fluency, vocabulary and grammar, with the exact lines to improve.',
+    art: <SlideBand />,
+    title: 'Ace IELTS & speaking exams.',
+    body: 'IELTS-style mocks give you an estimated band and the 3 fixes that matter most.',
   },
   {
-    art: <ArtUrdu />,
-    title: 'Mistakes explained in your language',
-    body: 'Tap any correction to hear why, in Urdu or Hindi. Learn the rule once, use it forever.',
+    art: <SlideUrdu />,
+    title: 'Explained in Urdu.',
+    body: 'Every correction comes with a simple explanation in your own language.',
+  },
+  {
+    art: <SlideInterview />,
+    title: 'Practise for your field interview.',
+    body: 'Answer realistic role-specific questions with Maya and get clear feedback before the real day.',
   },
 ];
 
@@ -125,15 +200,17 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: '55%', backgroundImage: t.gradients.wash }]} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.lg, paddingTop: t.space.sm }}>
+      <Image source={brand.waves} pointerEvents="none" resizeMode="cover" style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.xl, paddingTop: t.space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <Gradient name="brand" style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="mic" size={16} color={t.colors.onBrand} />
-          </Gradient>
+          <Image
+            source={brand.logo}
+            accessibilityLabel="Voclara logo"
+            style={{ width: 36, height: 36, borderRadius: t.radius.sm, borderWidth: 1, borderColor: t.colors.border }}
+          />
           <Txt variant="heading">Voclara</Txt>
         </View>
-        {!last && <Button title="Skip" variant="ghost" onPress={finishOnboarding} />}
+        <Button title="Skip" variant="ghost" onPress={finishOnboarding} />
       </View>
 
       <ScrollView
@@ -145,8 +222,8 @@ export default function Onboarding() {
         style={{ flex: 1 }}
       >
         {SLIDES.map((s, i) => (
-          <View key={i} style={{ width, paddingHorizontal: t.space.xxl, justifyContent: 'center', gap: t.space.xxxl }}>
-            <View style={{ alignItems: 'center', minHeight: 320, justifyContent: 'center' }}>{s.art}</View>
+          <View key={i} style={{ width, paddingHorizontal: t.space.xl, justifyContent: 'center', gap: t.space.xl }}>
+            {s.art}
             <View style={{ gap: t.space.sm }}>
               <Txt variant="title" align="center" accessibilityRole="header">
                 {s.title}
@@ -159,13 +236,13 @@ export default function Onboarding() {
         ))}
       </ScrollView>
 
-      <View style={{ padding: t.space.xxl, gap: t.space.xl }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space.sm }} accessibilityLabel={`Page ${index + 1} of ${SLIDES.length}`}>
+      <View style={{ paddingHorizontal: t.space.xl, paddingBottom: t.space.xl, gap: t.space.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space.sm }} accessibilityLabel={`Onboarding step ${index + 1} of ${SLIDES.length}`}>
           {SLIDES.map((_, i) => (
             <View
               key={i}
               style={{
-                width: i === index ? 26 : 8,
+                width: i === index ? 24 : 8,
                 height: 8,
                 borderRadius: 4,
                 backgroundColor: i === index ? t.colors.primary : t.colors.border,
@@ -175,9 +252,8 @@ export default function Onboarding() {
         </View>
         <Button
           title={last ? 'Get started' : 'Next'}
-          variant={last ? 'cta' : 'primary'}
           size="lg"
-          icon={last ? 'sparkles' : 'arrow-forward'}
+          icon={last ? 'rocket-outline' : 'arrow-forward'}
           onPress={() => (last ? finishOnboarding() : go(index + 1))}
         />
       </View>

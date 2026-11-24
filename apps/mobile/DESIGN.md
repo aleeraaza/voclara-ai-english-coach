@@ -1,4 +1,4 @@
-# Voclara design system — "Indus & Marigold"
+# Voclara design system — playful green & gold
 
 Read this before changing any screen. It is the contract for humans and AI
 agents. Tokens live in [`src/theme/tokens.ts`](src/theme/tokens.ts);
@@ -11,9 +11,9 @@ Keep it in step when you add a screen or change a token.
 
 ## 1. Principles
 
-1. **One thing per screen.** Each screen has one job and at most one primary
-   (marigold-glow or brand) call to action. Secondary paths are tiles, rows or
-   tabs that lead to their own screen. Do not stack features on one screen.
+1. **One thing per screen.** Each screen has one job and one chunky green
+   button. Gold is for the button that sits on a green hero, and for wins.
+   Secondary paths are tiles, rows or tabs. Do not stack features on one screen.
 2. **Voice first.** The live session is an immersive, dark, calm canvas: an
    orb, captions and one big talk button. No chrome competes with speaking.
 3. **Warm and encouraging.** Learners are nervous speakers. Copy is short,
@@ -39,12 +39,17 @@ Keep it in step when you add a screen or change a token.
 
 | Role | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `primary` (Indus) | #0B7369 | #6FC4BA | Brand, links, selected state, progress |
-| `accent` (Marigold) | #EE9B1F | #F5B14A | Streaks, wins, the one hero CTA glow |
-| `bg` | #F7F5EF ivory | #071413 night | Screen background |
-| `surface` | #FFFFFF | #0E201E | Cards, sheets, inputs |
-| `success` / `danger` | leaf / coral | lighter tints | Corrections (said vs better), states |
-| `info` (Iris) | #5560D6 | #8F96EC | Charts, interview mode |
+| `primary` (feather green) | #2A6900 | #7DDD46 | Brand, the main button, links, selected state |
+| `accent` (gold) | #FEC700 | #FEC700 | Wins, streaks, the button on a green hero |
+| `violet` | #8942E5 | #D4B4FF | Interview mode |
+| `bg` | #F5FCEB leaf paper | #0F150B | Screen background |
+| `surface` | #FFFFFF | #171D13 | Cards, sheets, inputs. Cards use a 2 px outline. |
+| `success` / `danger` | leaf / #BA1A1A | lighter tints | Corrections (said vs better), states |
+| `info` (sky) | #00628C | #88CEFF | Drills, charts, info notices |
+
+Art from Stitch lives in `assets/brand` and is referenced from `src/lib/brand.ts`
+(wave background, logo, Maya orb, onboarding illustrations). The coach's name
+in the UI is Maya.
 
 The live-session screen always uses the dark `gradients.canvas` with
 `colors.onCanvas` text, in both themes.
@@ -55,7 +60,7 @@ The live-session screen always uses the dark `gradients.canvas` with
 | --- | --- | --- | --- |
 | `Screen` | `scroll`, `padded`, `header` | Every screen root. Handles safe area and background. | — |
 | `Txt` | `variant`, `tone` (default, muted, primary, accent, danger, success, onPrimary, onCanvas) | All text. Never `<Text>` with ad-hoc styles. | — |
-| `Button` | `primary` (brand), `cta` (marigold, glow), `secondary` (outline), `ghost`, `danger`; `size` md/lg; `icon`; `loading` | Actions. One `cta` per screen at most. | pressed (scale 0.98), disabled (50% opacity), loading (spinner) |
+| `Button` | `primary` (green, 3D lip), `cta` (gold, on a green hero), `secondary` (outline), `ghost`, `danger`; `size` md/lg; `icon`; `loading` | Actions. The main button is green. Gold is only the button on a green hero. | pressed, disabled (50% opacity), loading (spinner) |
 | `IconButton` | `tone`, `size` | Toolbar actions (close, back, settings). Always pass `label`. | pressed |
 | `Card` | `tone` (default, soft, outline), `onPress` | Grouping content; tappable cards navigate. Layout props in `style` (flex, width) apply to the tappable wrapper too. | pressed |
 | `Gradient` | `name` (a gradients key), `radius` | Hero cards, mode tiles, splash, canvas. | — |
@@ -87,7 +92,7 @@ Do's and don'ts:
 ```
 Splash (animated) -> Onboarding (first launch) -> Sign in -> Tabs
 Tabs:  Home | Practice | Progress | Profile
-Home      -> hero "Talk with Sana", widgets, quick tiles -> setup screens
+Home      -> hero "Talk with Maya", widgets, quick tiles -> setup screens
 Practice  -> mode tiles -> /practice/talk | /practice/mock | /practice/interview -> /talk (live)
 /talk     -> on end -> /feedback (polls grading)
 Progress  -> band chart, history rows -> /session/[id]

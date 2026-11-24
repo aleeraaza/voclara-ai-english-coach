@@ -41,22 +41,44 @@ interface ModeTileProps {
 /** Entry point to a practice mode. */
 export function ModeTile({ gradient, icon, title, subtitle, onPress, badge, disabled, compact }: ModeTileProps) {
   const t = useTheme();
+  const tone = {
+    talk: { card: t.colors.surface, iconBg: t.colors.primary, iconFg: t.colors.onPrimary, badgeBg: t.colors.primarySoft, badgeFg: t.colors.primary },
+    mock: { card: compact ? t.colors.accentSoft : t.colors.surface, iconBg: t.colors.accent, iconFg: t.colors.onAccent, badgeBg: t.colors.accentSoft, badgeFg: t.colors.onAccent },
+    interview: { card: compact ? t.colors.violetSoft : t.colors.surface, iconBg: t.colors.violet, iconFg: t.colors.onPrimary, badgeBg: t.colors.violetSoft, badgeFg: t.colors.violet },
+    drill: { card: t.colors.surfaceAlt, iconBg: t.colors.info, iconFg: t.colors.onPrimary, badgeBg: t.colors.infoSoft, badgeFg: t.colors.info },
+    brand: { card: t.colors.surface, iconBg: t.colors.primary, iconFg: t.colors.onPrimary, badgeBg: t.colors.primarySoft, badgeFg: t.colors.primary },
+    canvas: { card: t.colors.surface, iconBg: t.colors.primary, iconFg: t.colors.onPrimary, badgeBg: t.colors.primarySoft, badgeFg: t.colors.primary },
+    sunrise: { card: t.colors.accentSoft, iconBg: t.colors.accent, iconFg: t.colors.onAccent, badgeBg: t.colors.accentSoft, badgeFg: t.colors.onAccent },
+    wash: { card: t.colors.surface, iconBg: t.colors.primary, iconFg: t.colors.onPrimary, badgeBg: t.colors.primarySoft, badgeFg: t.colors.primary },
+    orb: { card: t.colors.surface, iconBg: t.colors.primary, iconFg: t.colors.onPrimary, badgeBg: t.colors.primarySoft, badgeFg: t.colors.primary },
+  }[gradient];
   return (
     <Card
       onPress={disabled ? undefined : onPress}
       accessibilityLabel={`${title}. ${subtitle}`}
       style={[
-        { flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'flex-start' : 'center' },
-        disabled ? { opacity: 0.6 } : null,
+        {
+          flexDirection: compact ? 'column' : 'row',
+          alignItems: compact ? 'flex-start' : 'center',
+          backgroundColor: tone.card,
+          borderBottomWidth: disabled ? 2 : 4,
+        },
+        disabled ? { opacity: 0.7 } : null,
         compact ? { flex: 1 } : null,
       ]}
     >
-      <Gradient
-        name={gradient}
-        style={{ width: 52, height: 52, borderRadius: t.radius.md, alignItems: 'center', justifyContent: 'center' }}
+      <View
+        style={{
+          width: compact ? 40 : 44,
+          height: compact ? 40 : 44,
+          borderRadius: t.radius.pill,
+          backgroundColor: tone.iconBg,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
-        <Icon name={icon} size={26} color={t.colors.onBrand} />
-      </Gradient>
+        <Icon name={icon} size={22} color={tone.iconFg} />
+      </View>
       <View style={{ flex: compact ? undefined : 1, gap: t.space.xxs }}>
         <Txt variant="heading">{title}</Txt>
         <Txt variant="small" tone="muted" numberOfLines={2}>
@@ -66,18 +88,16 @@ export function ModeTile({ gradient, icon, title, subtitle, onPress, badge, disa
       {badge ? (
         <View
           style={{
-            backgroundColor: disabled ? t.colors.surfaceAlt : t.colors.accentSoft,
+            backgroundColor: tone.badgeBg,
             borderRadius: t.radius.pill,
             paddingHorizontal: t.space.sm,
             paddingVertical: t.space.xxs,
           }}
         >
-          <Txt variant="caption" tone={disabled ? 'muted' : 'default'} style={{ fontFamily: t.fonts.bold }}>
+          <Txt variant="caption" style={{ fontFamily: t.fonts.bold, color: tone.badgeFg }}>
             {badge}
           </Txt>
         </View>
-      ) : !compact && !disabled ? (
-        <Icon name="chevron-forward" size={20} color={t.colors.textMuted} />
       ) : null}
     </Card>
   );
@@ -97,16 +117,16 @@ export function StatWidget({ icon, value, label, tone = 'primary', onPress }: St
   const t = useTheme();
   const soft = { primary: t.colors.primarySoft, accent: t.colors.accentSoft, info: t.colors.infoSoft, success: t.colors.successSoft }[tone];
   return (
-    <Card onPress={onPress} accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, gap: t.space.sm }}>
+    <Card onPress={onPress} accessibilityLabel={`${label}: ${value}`} style={{ flex: 1, gap: t.space.xs, alignItems: 'center' }}>
       <View
-        style={{ width: 36, height: 36, borderRadius: t.radius.sm, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: 36, height: 36, borderRadius: t.radius.pill, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name={icon} size={20} color={toneColor(t, tone)} />
+        <Icon name={icon} size={20} color={tone === 'accent' ? t.colors.onAccent : toneColor(t, tone)} />
       </View>
-      <Txt variant="title" style={{ fontFamily: t.fonts.extrabold }}>
+      <Txt variant="heading" align="center" style={{ fontFamily: t.fonts.extrabold }}>
         {value}
       </Txt>
-      <Txt variant="caption" tone="muted">
+      <Txt variant="caption" tone="muted" align="center">
         {label}
       </Txt>
     </Card>

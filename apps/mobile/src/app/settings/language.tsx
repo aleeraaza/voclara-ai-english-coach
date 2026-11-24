@@ -26,7 +26,7 @@ export default function LanguageSettings() {
   }
 
   return (
-    <Screen>
+    <Screen wash>
       <Txt tone="muted">Corrections are explained in English and in this language.</Txt>
       <View style={{ gap: t.space.sm }}>
         {LANGUAGES.map((l) => {

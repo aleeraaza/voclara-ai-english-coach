@@ -1,5 +1,11 @@
 # Voclara — complete app design brief (for Google Stitch)
 
+> The live Stitch project ("Playful Onboarding and Auth Flow") replaced the
+> teal "Indus & Marigold" palette below with feather green, gold, sky and
+> lavender, and names the coach Maya. The app tokens in
+> `apps/mobile/src/theme/tokens.ts` follow that live project. Treat the colour
+> tables in this file as the earlier brief.
+
 > **How to use this file.** Give this whole document to Stitch as the design
 > context. Then design one screen at a time using the **Stitch prompt** line at
 > the end of each screen section (section 7). Every colour, font size, radius
