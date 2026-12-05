@@ -1,6 +1,6 @@
 // Screen A3: Sign Up / Register
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import {
@@ -14,6 +14,7 @@ import {
   Notice,
   PageTitle,
   Screen,
+  type FieldRef,
   TextField,
   TopBar,
 } from "@/components/ui";
@@ -42,6 +43,10 @@ export default function Register() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"form" | "google" | null>(null);
+  // "Next" on the keyboard moves down the form; "Done" on the last field submits.
+  const emailRef = useRef<FieldRef>(null);
+  const passwordRef = useRef<FieldRef>(null);
+  const confirmRef = useRef<FieldRef>(null);
 
   const checks = passwordChecks(password, confirm);
   const canSubmit =
@@ -99,6 +104,9 @@ export default function Register() {
             onChangeText={setName}
             autoComplete="name"
             textContentType="name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => emailRef.current?.focus()}
           />
           <TextField
             label="Email"
@@ -110,6 +118,10 @@ export default function Register() {
             keyboardType="email-address"
             autoComplete="email"
             textContentType="emailAddress"
+            ref={emailRef}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
           />
           <View className="gap-2">
             <TextField
@@ -121,6 +133,10 @@ export default function Register() {
               secure
               autoComplete="new-password"
               textContentType="newPassword"
+              ref={passwordRef}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => confirmRef.current?.focus()}
             />
             <StrengthBars password={password} />
           </View>
@@ -132,6 +148,11 @@ export default function Register() {
             onChangeText={setConfirm}
             secure
             autoComplete="new-password"
+            ref={confirmRef}
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              if (canSubmit && busy === null) void onCreate();
+            }}
             error={confirm.length > 0 && !checks.match ? "Passwords don't match." : null}
           />
           {error ? <Notice text={error} /> : null}

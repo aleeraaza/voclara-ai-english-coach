@@ -1,8 +1,8 @@
 // Screen A6: Set New Password (after a verified reset code)
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, CheckItem, Emblem, Notice, PageTitle, Screen, TextField, TopBar } from "@/components/ui";
+import { Button, Card, CheckItem, Emblem, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, passwordChecks } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -17,6 +17,7 @@ export default function NewPassword() {
 
   const checks = passwordChecks(password, confirm);
   const valid = checks.length && checks.number && checks.letter && checks.match;
+  const confirmRef = useRef<FieldRef>(null);
 
   async function onUpdate() {
     setError(null);
@@ -54,6 +55,9 @@ export default function NewPassword() {
             secure
             autoComplete="new-password"
             textContentType="newPassword"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => confirmRef.current?.focus()}
           />
           <TextField
             label="Confirm new password"
@@ -63,6 +67,11 @@ export default function NewPassword() {
             onChangeText={setConfirm}
             secure
             autoComplete="new-password"
+            ref={confirmRef}
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              if (valid && !busy) void onUpdate();
+            }}
           />
           <View className="gap-2 rounded-field bg-field p-4">
             <CheckItem ok={checks.length} label="At least 8 characters" />

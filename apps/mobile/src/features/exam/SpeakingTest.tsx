@@ -173,7 +173,7 @@ export function SpeakingTest({
   if (evaluate.isPending) {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-surface px-8">
-        <Mascot mood="think" size={110} glow />
+        <Mascot mood="listen" size={110} glow />
         <Text className="text-center font-bold text-xl text-ink">The examiner is listening to your answers</Text>
         <Text className="text-center font-regular text-base text-muted">This can take up to a minute.</Text>
         <ActivityIndicator color={colors.ink} />

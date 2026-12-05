@@ -3,8 +3,8 @@
 // hover and focus states; layouts follow the Stitch designs and colours follow PRD 9.1
 // through the Tailwind theme names.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type ComponentProps, type ReactNode, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, type TextInputProps, View } from "react-native";
+import { type ComponentProps, type ReactNode, type Ref, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, Text, type TextInputInstance, type TextInputProps, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button as ShadButton } from "@/components/shadcn/button";
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
+import { KeyboardScroll } from "./KeyboardScroll";
 import { BrandPanel, Container, type ScreenWidth, useBreakpoint } from "./layout";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -58,15 +59,14 @@ export function Screen({
     </Container>
   );
   const body = scroll ? (
-    <ScrollView
+    <KeyboardScroll
       className="flex-1"
       contentContainerClassName={isTablet ? "px-8" : "px-5"}
       contentContainerStyle={{ paddingBottom: bottomInset ? 32 : isDesktop ? 48 : 120, flexGrow: 1 }}
-      keyboardShouldPersistTaps="handled"
     >
       {content}
       {footer && centreVertically ? <Container width={width} className="pb-10">{footer}</Container> : null}
-    </ScrollView>
+    </KeyboardScroll>
   ) : (
     <View className={cn("flex-1", isTablet ? "px-8" : "px-5")}>{content}</View>
   );
@@ -212,6 +212,9 @@ export function LinkButton({ label, onPress, tone = "accent" }: { label: string;
   );
 }
 
+/** What a TextField ref points at; use with useRef<FieldRef>(null) to move focus. */
+export type FieldRef = TextInputInstance;
+
 export function TextField({
   label,
   icon,
@@ -219,8 +222,10 @@ export function TextField({
   secure = false,
   trailing,
   hint,
+  ref,
   ...input
 }: TextInputProps & {
+  ref?: Ref<FieldRef>;
   label?: string;
   icon?: IconName;
   error?: string | null;
@@ -241,6 +246,7 @@ export function TextField({
           </View>
         ) : null}
         <Input
+          ref={ref}
           placeholderTextColor={colors.muted}
           secureTextEntry={hidden}
           autoCorrect={false}

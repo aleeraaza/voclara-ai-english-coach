@@ -15,6 +15,27 @@ export const brand = {
   white: "#FFFFFF",
 } as const;
 
+/** Mascot artwork (src/components/Mascot.tsx). Fixed in both themes, like an illustration. */
+export const mascotColors = {
+  bodyLight: "#B9EC6E",
+  bodyMid: "#86CB45",
+  bodyDark: "#5E9F2E",
+  bellyLight: "#F7FFE4",
+  bellyDark: "#D6F09A",
+  bellyLine: "#BFDD7E",
+  limb: "#6DB33F",
+  limbLine: "#3F7A1C",
+  feet: "#4E8A25",
+  spikeLine: "#E07800",
+  blush: "#FF7B7B",
+  mouth: "#7A1F2B",
+  tongue: "#FF7B8A",
+  flameTop: "#FFC24D",
+  flameBottom: "#FF7A00",
+  flameCore: "#FFD27A",
+  sweat: "#7FD3FF",
+} as const;
+
 export const palette = {
   light: {
     surface: "#F6F6F6",

@@ -14,6 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { vars } from "nativewind";
 import { useEffect, useMemo } from "react";
 import { Text, View } from "react-native";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useProfile } from "@/lib/profile";
@@ -37,10 +38,13 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        {/* Theme colours for every className below come from these variables. */}
-        <View style={[{ flex: 1 }, themeStyle]}>{fontsLoaded ? <AppNavigator /> : null}</View>
-      </QueryClientProvider>
+      {/* Tracks the keyboard so KeyboardScroll can keep the focused field visible. */}
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          {/* Theme colours for every className below come from these variables. */}
+          <View style={[{ flex: 1 }, themeStyle]}>{fontsLoaded ? <AppNavigator /> : null}</View>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

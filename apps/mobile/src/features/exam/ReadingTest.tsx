@@ -2,10 +2,11 @@
 // toggle on phones and sit side by side on desktop. The highlighter marks sentences the
 // student taps, like a pen on paper.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type ComponentRef, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KeyboardScroll, type KeyboardScrollRef } from "@/components/KeyboardScroll";
 import { Container, useBreakpoint } from "@/components/layout";
 import { Button, Notice } from "@/components/ui";
 import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
@@ -56,7 +57,7 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
   const [error, setError] = useState<string | null>(null);
   const submit = useSubmitObjective();
   const elapsed = useElapsed();
-  const qScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const qScroll = useRef<KeyboardScrollRef>(null);
   const positions = useRef<Record<string, number>>({});
 
   async function send() {
@@ -152,25 +153,24 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
             <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 24 }}>
               {passage}
             </ScrollView>
-            <ScrollView ref={qScroll} className="flex-1" contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+            <KeyboardScroll ref={qScroll} className="flex-1" contentContainerStyle={{ paddingBottom: 24 }}>
               {questions}
-            </ScrollView>
+            </KeyboardScroll>
           </Container>
         </View>
       ) : (
-        <ScrollView
+        <KeyboardScroll
           ref={qScroll}
           key={view}
           className="flex-1"
           contentContainerClassName={pad}
           contentContainerStyle={{ paddingBottom: 24 }}
-          keyboardShouldPersistTaps="handled"
         >
           <Container width="form" className="gap-4">
             {instructionsOnly ? <Text className="font-medium text-base text-muted">{test.passage_or_prompt}</Text> : null}
             {instructionsOnly || view === "questions" ? questions : passage}
           </Container>
-        </ScrollView>
+        </KeyboardScroll>
       )}
       <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">

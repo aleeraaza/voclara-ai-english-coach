@@ -1,10 +1,10 @@
 // Screen A2: Login
 import { router } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
-import { Button, Card, Divider, GoogleButton, LinkButton, Notice, PageTitle, Screen, TextField, TopBar } from "@/components/ui";
+import { Button, Card, Divider, GoogleButton, LinkButton, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, isValidEmail, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -17,6 +17,7 @@ export default function Login() {
   const [busy, setBusy] = useState<"password" | "google" | null>(null);
 
   const canSubmit = isValidEmail(email) && password.length > 0;
+  const passwordRef = useRef<FieldRef>(null);
 
   async function onLogin() {
     setError(null);
@@ -67,6 +68,9 @@ export default function Login() {
             keyboardType="email-address"
             autoComplete="email"
             textContentType="emailAddress"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
           />
           <TextField
             label="Password"
@@ -77,6 +81,8 @@ export default function Login() {
             secure
             autoComplete="current-password"
             textContentType="password"
+            ref={passwordRef}
+            returnKeyType="go"
             onSubmitEditing={() => canSubmit && void onLogin()}
           />
           <View className="self-end">

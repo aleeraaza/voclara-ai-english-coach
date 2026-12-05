@@ -46,7 +46,7 @@ export default function TestScreen() {
     return (
       <Screen width="form">
         <View className="flex-1 items-center justify-center gap-2">
-          <Mascot mood="puzzled" size={90} />
+          <Mascot mood="think" size={90} />
           <ExamMessage
             title={`${data.title} is part of Pro`}
             body="Free plans include 2 Listening and 2 Reading sets. Upgrade to unlock every set and the full mock exam."

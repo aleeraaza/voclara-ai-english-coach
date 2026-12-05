@@ -157,7 +157,7 @@ export default function Home() {
                     : "Start your streak today."}
             </Text>
           </View>
-          <Mascot mood={atRisk ? "puzzled" : "fire"} size={56} />
+          <Mascot mood={atRisk ? "worried" : "fire"} size={56} />
         </View>
         <View className="flex-row justify-between">
           {WEEK.map((d, i) => (

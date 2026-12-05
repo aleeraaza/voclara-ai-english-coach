@@ -33,7 +33,7 @@ export default function ForgotPassword() {
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
-          <Mascot mood="puzzled" size={72} />
+          <Mascot mood="oops" size={72} />
           <PageTitle
             center
             title="Forgot Password?"

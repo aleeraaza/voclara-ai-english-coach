@@ -121,7 +121,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
         ) : null}
       </View>
       <View className="flex-row items-start gap-3 rounded-field bg-field p-3">
-        <Mascot mood={current.correct ? "celebrate" : "think"} size={32} />
+        <Mascot mood={current.correct ? "celebrate" : "oops"} size={32} />
         <View className="flex-1 gap-1">
           {current.trap && !current.correct ? (
             <Text className="font-bold text-sm text-accent-text">Trap alert: {current.trap}</Text>

@@ -4,9 +4,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KeyboardScroll } from "@/components/KeyboardScroll";
 import { BarChart } from "@/components/BarChart";
 import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
@@ -114,7 +115,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
           />
         </Container>
       </View>
-      <ScrollView className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <KeyboardScroll className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
         <Container width="form" className="gap-4">
           <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
             <Pressable
@@ -159,7 +160,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
           </View>
           {pasteBlocked ? <Notice text="Pasting is turned off in exam mode. Type your answer." /> : null}
         </Container>
-      </ScrollView>
+      </KeyboardScroll>
       <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? (

@@ -2,10 +2,11 @@
 // timer starts with it. Answers are marked on the server, then the review shows the
 // transcript with a replay button for each wrong answer.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { KeyboardScroll, type KeyboardScrollRef } from "@/components/KeyboardScroll";
 import { Container, useBreakpoint } from "@/components/layout";
 import { Button, Notice, ProgressBar } from "@/components/ui";
 import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
@@ -27,7 +28,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
   const submit = useSubmitObjective();
   const elapsed = useElapsed();
   const cancelled = useRef(false);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = useRef<KeyboardScrollRef>(null);
   const positions = useRef<Record<string, number>>({});
 
   const lines = test.transcript;
@@ -78,12 +79,11 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
           />
         </Container>
       </View>
-      <ScrollView
+      <KeyboardScroll
         ref={scroll}
         className="flex-1"
         contentContainerClassName={isTablet ? "px-8" : "px-5"}
         contentContainerStyle={{ paddingBottom: 24 }}
-        keyboardShouldPersistTaps="handled"
       >
         <Container width="form" className="gap-4">
           <View className="gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
@@ -128,7 +128,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
             </View>
           ))}
         </Container>
-      </ScrollView>
+      </KeyboardScroll>
       <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
