@@ -42,6 +42,8 @@ export function authErrorMessage(err: unknown): string {
   if (/already registered/i.test(message)) return "An account with this email already exists. Log in instead.";
   if (/token has expired|invalid.*otp|otp.*invalid/i.test(message)) return "That code is wrong or expired.";
   if (/rate limit/i.test(message)) return "Too many tries. Please wait a minute.";
+  // Supabase reports mail-provider failures as "Error sending confirmation/recovery/... email".
+  if (/error sending .*email/i.test(message)) return "We couldn't send your code right now. Please try again in a few minutes.";
   if (/network|fetch/i.test(message)) return "No connection. Check your internet and try again.";
   return message;
 }
@@ -55,6 +57,17 @@ export function passwordChecks(password: string, confirm: string) {
     match: password.length > 0 && password === confirm,
   };
 }
+
+/**
+ * True when signUp hit an email that already has a confirmed account. Supabase then
+ * returns a fake success (no error, no email) with an empty identities list; this is
+ * the check its docs suggest, so the app can say "log in instead".
+ */
+export function isExistingAccount(user: { identities?: unknown[] | null } | null | undefined): boolean {
+  return !!user && Array.isArray(user.identities) && user.identities.length === 0;
+}
+
+export const EXISTING_ACCOUNT_MESSAGE = "This email already has an account. Log in, or reset your password if you forgot it.";
 
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { Mascot } from "@/components/Mascot";
 import { useFormMascot } from "@/components/useFormMascot";
-import { authErrorMessage, isValidEmail, passwordChecks, signInWithGoogle } from "@/lib/auth";
+import { authErrorMessage, EXISTING_ACCOUNT_MESSAGE, isExistingAccount, isValidEmail, passwordChecks, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
 
@@ -69,6 +69,11 @@ export default function Register() {
     setBusy(null);
     if (err) {
       setError(authErrorMessage(err));
+      return;
+    }
+    // Supabase sends no email in this case, so don't wait on the code screen.
+    if (isExistingAccount(data.user)) {
+      setError(EXISTING_ACCOUNT_MESSAGE);
       return;
     }
     // With email confirmation on, there is no session until the 6-digit code is entered.
