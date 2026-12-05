@@ -223,6 +223,7 @@ export function TextField({
   trailing,
   hint,
   ref,
+  onReveal,
   ...input
 }: TextInputProps & {
   ref?: Ref<FieldRef>;
@@ -232,9 +233,15 @@ export function TextField({
   secure?: boolean;
   trailing?: ReactNode;
   hint?: string;
+  /** Called when the show/hide password button flips (true = password visible). */
+  onReveal?: (visible: boolean) => void;
 }) {
   const { colors } = useAppTheme();
   const [hidden, setHidden] = useState(secure);
+  const toggle = () => {
+    setHidden(!hidden);
+    onReveal?.(hidden);
+  };
   return (
     <View className="gap-2">
       {label ? <Label className="font-semibold text-sm text-ink">{label}</Label> : null}
@@ -261,7 +268,7 @@ export function TextField({
         />
         {secure ? (
           <Pressable
-            onPress={() => setHidden((h) => !h)}
+            onPress={toggle}
             accessibilityRole="button"
             accessibilityLabel={hidden ? "Show password" : "Hide password"}
             hitSlop={10}

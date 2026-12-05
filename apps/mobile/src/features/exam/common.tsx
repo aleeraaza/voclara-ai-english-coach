@@ -2,9 +2,10 @@
 // cards with pill options or a gap input, and the question jumper.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
+import { Mascot, type MascotMood } from "@/components/Mascot";
 import { IconButton, Tag } from "@/components/ui";
 import { confirmAsync } from "@/lib/confirm";
 import { formatClock, overWordLimit } from "@/lib/exam";
@@ -14,6 +15,27 @@ import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const web = (c: string) => (Platform.OS === "web" ? c : "");
+
+/**
+ * Small mascot beside Submit that reacts to effort, never to correctness (marking is
+ * server-side, so it must not hint): a happy hop when progress goes up, a cheer when
+ * everything is done, worry in the last minute.
+ */
+export function ExamBuddy({ progress, total, secondsLeft }: { progress: number; total: number; secondsLeft: number }) {
+  const [hop, setHop] = useState(false);
+  const last = useRef(progress);
+  useEffect(() => {
+    const grew = progress > last.current;
+    last.current = progress;
+    if (!grew) return;
+    setHop(true);
+    const t = setTimeout(() => setHop(false), 900);
+    return () => clearTimeout(t);
+  }, [progress]);
+  const mood: MascotMood =
+    secondsLeft <= 60 ? "worried" : total > 0 && progress >= total ? "celebrate" : hop ? "wave" : "curious";
+  return <Mascot mood={mood} size={30} />;
+}
 
 /** Where to go once an attempt is saved. */
 export function goAfterAttempt(attemptId: string, context: AttemptContext, mockId?: string | null) {

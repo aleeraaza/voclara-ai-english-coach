@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   Divider,
-  Emblem,
   GoogleButton,
   LegalNote,
   LinkButton,
@@ -18,6 +17,8 @@ import {
   TextField,
   TopBar,
 } from "@/components/ui";
+import { Mascot } from "@/components/Mascot";
+import { useFormMascot } from "@/components/useFormMascot";
 import { authErrorMessage, isValidEmail, passwordChecks, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -51,6 +52,11 @@ export default function Register() {
   const checks = passwordChecks(password, confirm);
   const canSubmit =
     name.trim().length > 0 && isValidEmail(email) && checks.length && checks.number && checks.letter && checks.match;
+  const mismatch = confirm.length > 0 && !checks.match;
+  const buddy = useFormMascot(
+    { name, email, password, confirm },
+    { secret: ["password", "confirm"], error: error ?? (mismatch ? "mismatch" : null), busy: busy !== null, done: canSubmit },
+  );
 
   async function onCreate() {
     setError(null);
@@ -89,7 +95,7 @@ export default function Register() {
       <TopBar onBack={() => router.back()} />
       <View className="gap-6 pb-2 pt-2">
         <View className="items-center gap-3">
-          <Emblem icon="person-add-outline" />
+          <Mascot mood={buddy.mood} look={buddy.look} size={64} />
           <PageTitle center title="Create Your Account" subtitle="Start with a free 15-minute IELTS band check." />
         </View>
 
@@ -104,6 +110,7 @@ export default function Register() {
             onChangeText={setName}
             autoComplete="name"
             textContentType="name"
+            {...buddy.field("name")}
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => emailRef.current?.focus()}
@@ -118,6 +125,7 @@ export default function Register() {
             keyboardType="email-address"
             autoComplete="email"
             textContentType="emailAddress"
+            {...buddy.field("email")}
             ref={emailRef}
             returnKeyType="next"
             submitBehavior="submit"
@@ -133,6 +141,8 @@ export default function Register() {
               secure
               autoComplete="new-password"
               textContentType="newPassword"
+              {...buddy.field("password")}
+              onReveal={buddy.onPeek}
               ref={passwordRef}
               returnKeyType="next"
               submitBehavior="submit"
@@ -148,12 +158,14 @@ export default function Register() {
             onChangeText={setConfirm}
             secure
             autoComplete="new-password"
+            {...buddy.field("confirm")}
+            onReveal={buddy.onPeek}
             ref={confirmRef}
             returnKeyType="done"
             onSubmitEditing={() => {
               if (canSubmit && busy === null) void onCreate();
             }}
-            error={confirm.length > 0 && !checks.match ? "Passwords don't match." : null}
+            error={mismatch ? "Passwords don't match." : null}
           />
           {error ? <Notice text={error} /> : null}
           <Button

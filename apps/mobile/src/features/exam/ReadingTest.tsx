@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { confirmExit, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { confirmExit, ExamBuddy, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
 
 /** Paragraphs split into sentences, so each can be highlighted on its own. */
 export function sentencesOf(passage: string): string[][] {
@@ -175,7 +175,12 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
       <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
-          <Button variant="lime" label={`Submit answers (${answered}/${qs.length})`} onPress={() => void send()} loading={submit.isPending} />
+          <View className="flex-row items-center gap-2">
+            <ExamBuddy progress={answered} total={qs.length} secondsLeft={timer.left} />
+            <View className="flex-1">
+              <Button variant="lime" label={`Submit answers (${answered}/${qs.length})`} onPress={() => void send()} loading={submit.isPending} />
+            </View>
+          </View>
         </Container>
       </View>
     </View>

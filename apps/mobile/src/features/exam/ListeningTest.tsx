@@ -13,7 +13,7 @@ import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
 import { apiErrorMessage, type AttemptContext, type TestDetail, useSubmitObjective } from "@/lib/tests";
 import { brand } from "@/theme/tokens";
 
-import { confirmExit, ExamModePill, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
 import { speakersOf, speakLine, stopSpeaking } from "./speech";
 
 type Phase = "ready" | "playing" | "answering";
@@ -132,13 +132,18 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
       <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
-          <Button
-            variant="lime"
-            label={`Submit answers (${answered}/${test.questions.length})`}
-            onPress={() => void send()}
-            loading={submit.isPending}
-            disabled={phase === "ready"}
-          />
+          <View className="flex-row items-center gap-2">
+            <ExamBuddy progress={answered} total={test.questions.length} secondsLeft={phase === "ready" ? limit : timer.left} />
+            <View className="flex-1">
+              <Button
+                variant="lime"
+                label={`Submit answers (${answered}/${test.questions.length})`}
+                onPress={() => void send()}
+                loading={submit.isPending}
+                disabled={phase === "ready"}
+              />
+            </View>
+          </View>
         </Container>
       </View>
     </View>

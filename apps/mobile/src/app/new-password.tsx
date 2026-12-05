@@ -2,7 +2,9 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { Button, Card, CheckItem, Emblem, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
+import { Mascot } from "@/components/Mascot";
+import { Button, Card, CheckItem, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
+import { useFormMascot } from "@/components/useFormMascot";
 import { authErrorMessage, passwordChecks } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -18,6 +20,7 @@ export default function NewPassword() {
   const checks = passwordChecks(password, confirm);
   const valid = checks.length && checks.number && checks.letter && checks.match;
   const confirmRef = useRef<FieldRef>(null);
+  const buddy = useFormMascot({ password, confirm }, { secret: ["password", "confirm"], error, busy, done: valid });
 
   async function onUpdate() {
     setError(null);
@@ -42,7 +45,7 @@ export default function NewPassword() {
       <TopBar onBack={onCancel} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
-          <Emblem icon="key-outline" />
+          <Mascot mood={buddy.mood} look={buddy.look} size={64} />
           <PageTitle center title="Set New Password" subtitle="Choose a strong password with at least 8 characters." />
         </View>
         <Card className="gap-4">
@@ -55,6 +58,8 @@ export default function NewPassword() {
             secure
             autoComplete="new-password"
             textContentType="newPassword"
+            {...buddy.field("password")}
+            onReveal={buddy.onPeek}
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => confirmRef.current?.focus()}
@@ -67,6 +72,8 @@ export default function NewPassword() {
             onChangeText={setConfirm}
             secure
             autoComplete="new-password"
+            {...buddy.field("confirm")}
+            onReveal={buddy.onPeek}
             ref={confirmRef}
             returnKeyType="done"
             onSubmitEditing={() => {

@@ -17,7 +17,7 @@ import { apiErrorMessage, type AttemptContext, type TestDetail, useEvaluateWriti
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { confirmExit, ExamModePill, ExamTopBar, goAfterAttempt } from "./common";
+import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt } from "./common";
 
 /** A jump of more than this many characters in one change is treated as a paste. */
 const PASTE_JUMP = 25;
@@ -171,7 +171,13 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
               ) : null}
             </View>
           ) : null}
-          <Button variant="lime" icon="sparkles" label="Submit for AI Examiner Grading" onPress={() => void send()} />
+          <View className="flex-row items-center gap-2">
+            {/* Hops every 50 words, cheers at the word target. */}
+            <ExamBuddy progress={Math.floor(words / 50)} total={Math.ceil(target / 50)} secondsLeft={timer.left} />
+            <View className="flex-1">
+              <Button variant="lime" icon="sparkles" label="Submit for AI Examiner Grading" onPress={() => void send()} />
+            </View>
+          </View>
         </Container>
       </View>
     </View>

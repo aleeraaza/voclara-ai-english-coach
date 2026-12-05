@@ -4,6 +4,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
+import { useFormMascot } from "@/components/useFormMascot";
 import { Button, Card, LinkButton, Notice, PageTitle, Screen, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, isValidEmail } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +15,7 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const buddy = useFormMascot({ email }, { error, busy });
 
   async function onSend() {
     setError(null);
@@ -33,7 +35,8 @@ export default function ForgotPassword() {
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
-          <Mascot mood="oops" size={72} />
+          {/* Puzzled until the student starts typing: they've forgotten something. */}
+          <Mascot mood={buddy.mood === "wave" ? "oops" : buddy.mood} look={buddy.look} size={72} />
           <PageTitle
             center
             title="Forgot Password?"
@@ -50,6 +53,7 @@ export default function ForgotPassword() {
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
+            {...buddy.field("email")}
           />
           {error ? <Notice text={error} /> : null}
           <Button

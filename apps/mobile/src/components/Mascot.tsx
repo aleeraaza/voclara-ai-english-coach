@@ -1,15 +1,17 @@
-// The app's mascot: an original green study-buddy dino with glasses (our own artwork, no
-// third-party assets). Drawn with react-native-svg and animated with Reanimated, in layers:
-// each moving part (body, tail, arms, eyes, effects) is a full-size SVG in its own
-// Animated.View, so it can rotate around its joint without any SVG transform maths.
+// The app's mascot: an original round lime "bun" (our own artwork, no third-party assets).
+// No arms or legs: emotion comes from the eyes, mouth, blush and squash-and-stretch, so
+// nothing can look detached. Drawn with react-native-svg, animated with Reanimated:
+//   - mood    -> face + body motion (a short "pop" plays when it changes, so the mascot
+//                visibly reacts to what the user just did)
+//   - look    -> where the eyes point (-1..1), e.g. following text as the user types
+//   - talking -> the mouth moves while a speech bubble types (see MascotSay)
 // Every screen renders the mascot through this component, so a future Rive version can
 // replace this file without touching the screens.
-import { type ReactNode, useEffect, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
-  interpolate,
   type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
@@ -17,16 +19,30 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 
 import { brand, mascotColors as c } from "@/theme/tokens";
 
-export type MascotMood = "wave" | "celebrate" | "fire" | "think" | "oops" | "listen" | "sleepy" | "worried";
+export type MascotMood =
+  | "wave"
+  | "celebrate"
+  | "fire"
+  | "think"
+  | "oops"
+  | "listen"
+  | "sleepy"
+  | "worried"
+  | "curious"
+  | "shy"
+  | "peek";
+
+export type MascotLook = { x: number; y: number };
 
 const LABEL: Record<MascotMood, string> = {
-  wave: "Mascot waving hello",
+  wave: "Mascot smiling hello",
   celebrate: "Mascot celebrating",
   fire: "Mascot cheering your streak",
   think: "Mascot thinking",
@@ -34,42 +50,95 @@ const LABEL: Record<MascotMood, string> = {
   listen: "Mascot listening with headphones",
   sleepy: "Mascot sleeping",
   worried: "Mascot looking worried",
+  curious: "Mascot watching you type",
+  shy: "Mascot covering its eyes",
+  peek: "Mascot peeking",
 };
 
-type Motion = { kind: "ty" | "tx" | "rot" | "scale"; range: [number, number]; ms: number };
-type ArmMotion = { range: [number, number]; ms: number } | null;
-
-/** Per mood: whole-body loop, left arm, right arm (degrees, clockwise positive). */
-const MOTION: Record<MascotMood, { body: Motion; armL: ArmMotion; armR: ArmMotion }> = {
-  wave: { body: { kind: "ty", range: [0, -5], ms: 2400 }, armL: null, armR: { range: [-75, -115], ms: 700 } },
-  celebrate: {
-    body: { kind: "ty", range: [0, -24], ms: 1000 },
-    armL: { range: [84, 104], ms: 500 },
-    armR: { range: [-84, -104], ms: 500 },
-  },
-  fire: { body: { kind: "ty", range: [0, -9], ms: 600 }, armL: null, armR: { range: [-80, -115], ms: 600 } },
-  think: { body: { kind: "rot", range: [-4, 4], ms: 3000 }, armL: { range: [-150, -158], ms: 1600 }, armR: null },
-  oops: { body: { kind: "rot", range: [3, -3], ms: 2400 }, armL: null, armR: { range: [-135, -150], ms: 350 } },
-  listen: { body: { kind: "rot", range: [-5, 5], ms: 2000 }, armL: null, armR: null },
-  sleepy: { body: { kind: "scale", range: [1, 1.035], ms: 3200 }, armL: null, armR: null },
-  worried: {
-    body: { kind: "tx", range: [-3, 3], ms: 250 },
-    armL: { range: [98, 106], ms: 500 },
-    armR: { range: [-98, -106], ms: 500 },
-  },
+/** Loop length per mood (ms). */
+const LOOP: Record<MascotMood, number> = {
+  wave: 1800,
+  celebrate: 900,
+  fire: 520,
+  think: 3000,
+  oops: 1100,
+  listen: 2000,
+  sleepy: 3600,
+  worried: 320,
+  curious: 2600,
+  shy: 2400,
+  peek: 2400,
 };
 
-// The artwork uses viewBox -10 -10 220 220. A joint at artwork point (x, y) becomes a
-// transform-origin percentage of the layer, so pivots stay right at every size.
-const origin = (x: number, y: number) => `${((x + 10) / 220) * 100}% ${((y + 10) / 220) * 100}%`;
+/** Default gaze per mood when the screen doesn't steer it. */
+const GAZE: Partial<Record<MascotMood, MascotLook>> = { think: { x: 0.6, y: -0.7 }, worried: { x: 0, y: 0.3 } };
 
-/** A value that swings 0 -> 1 -> 0 forever (or stays 0 when motion is off). */
-function useSwing(ms: number, on: boolean): SharedValue<number> {
+/** Body pose for a mood at loop time t (0..1). Runs on the UI thread. */
+function pose(mood: MascotMood, t: number) {
+  "worklet";
+  const s = Math.sin(2 * Math.PI * t);
+  const up = Math.sin(Math.PI * t); // 0 -> 1 -> 0, for hops
+  let tx = 0;
+  let ty = 0;
+  let rot = 0;
+  let sx = 1 + 0.025 * s; // gentle breathing by default
+  let sy = 1 - 0.025 * s;
+  switch (mood) {
+    case "wave":
+      rot = 7 * s;
+      break;
+    case "celebrate":
+      ty = -26 * up;
+      sy = 0.92 + 0.12 * up;
+      sx = 1.08 - 0.1 * up;
+      break;
+    case "fire":
+      ty = -8 * up;
+      sy = 0.96 + 0.06 * up;
+      sx = 1.04 - 0.05 * up;
+      break;
+    case "think":
+      rot = -6 + 3 * s;
+      break;
+    case "oops":
+      rot = 6 * s;
+      break;
+    case "listen":
+      rot = 5 * s;
+      ty = -2 * Math.abs(s);
+      break;
+    case "sleepy":
+      sx = 1 + 0.05 * s;
+      sy = 1 - 0.05 * s;
+      break;
+    case "worried":
+      tx = 2.5 * s;
+      break;
+    case "shy":
+    case "peek":
+      ty = 4;
+      sx = 1.04 + 0.01 * s;
+      sy = 0.95 - 0.01 * s;
+      break;
+    default:
+      break;
+  }
+  return { tx, ty, rot, sx, sy };
+}
+
+const INK = brand.charcoal;
+const line = { stroke: INK, strokeWidth: 5, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+// Joint positions in the 200x200 artwork, as transform-origin percentages of a layer.
+const pct = (x: number, y: number) => `${x / 2}% ${y / 2}%`;
+const EYE_Y = 104;
+const MOUTH_Y = 132;
+
+function useLoop(ms: number, on: boolean): SharedValue<number> {
   const v = useSharedValue(0);
   useEffect(() => {
     cancelAnimation(v);
     v.value = 0;
-    if (on && ms > 0) v.value = withRepeat(withTiming(1, { duration: ms / 2, easing: Easing.inOut(Easing.sin) }), -1, true);
+    if (on) v.value = withRepeat(withTiming(1, { duration: ms, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(v);
   }, [ms, on, v]);
   return v;
@@ -78,85 +147,178 @@ function useSwing(ms: number, on: boolean): SharedValue<number> {
 function Layer({ size, children, style }: { size: number; children: ReactNode; style?: object }) {
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
-      <Svg width={size} height={size} viewBox="-10 -10 220 220">
+      <Svg width={size} height={size} viewBox="0 0 200 200">
         {children}
       </Svg>
     </Animated.View>
   );
 }
 
-function Arm({ side }: { side: "l" | "r" }) {
-  const sx = side === "l" ? 62 : 138;
-  const hx = side === "l" ? 40 : 160;
-  const d = `M${sx} 118 L${hx} 147`;
+function OpenEye({ cx, r = 1 }: { cx: number; r?: number }) {
   return (
     <G>
-      <Path d={d} stroke={c.limbLine} strokeWidth={20} strokeLinecap="round" />
-      <Circle cx={hx} cy={147} r={11} fill={c.limbLine} />
-      <Path d={d} stroke={c.limb} strokeWidth={15} strokeLinecap="round" />
-      <Circle cx={hx} cy={147} r={8.5} fill={c.limb} />
-      <Circle cx={hx + (side === "l" ? -2 : 2)} cy={144} r={3} fill={c.bodyLight} opacity={0.7} />
+      <Ellipse cx={cx} cy={EYE_Y} rx={12 * r} ry={15 * r} fill={INK} />
+      <Circle cx={cx + 4 * r} cy={EYE_Y - 6 * r} r={4.6 * r} fill={brand.white} />
+      <Circle cx={cx - 3.5 * r} cy={EYE_Y + 5 * r} r={2.2 * r} fill={brand.white} />
     </G>
   );
 }
 
-const INK = brand.charcoal;
-const line = { stroke: INK, strokeWidth: 4, fill: "none", strokeLinecap: "round" as const };
+function Eyes({ mood }: { mood: MascotMood }) {
+  switch (mood) {
+    case "celebrate":
+    case "listen":
+      return <Path d={`M64 ${EYE_Y + 4} Q74 ${EYE_Y - 9} 84 ${EYE_Y + 4} M116 ${EYE_Y + 4} Q126 ${EYE_Y - 9} 136 ${EYE_Y + 4}`} {...line} />;
+    case "sleepy":
+      return <Path d={`M64 ${EYE_Y} Q74 ${EYE_Y + 8} 84 ${EYE_Y} M116 ${EYE_Y} Q126 ${EYE_Y + 8} 136 ${EYE_Y}`} {...line} />;
+    case "shy":
+      return <Path d={`M66 ${EYE_Y - 8} L80 ${EYE_Y} L66 ${EYE_Y + 8} M134 ${EYE_Y - 8} L120 ${EYE_Y} L134 ${EYE_Y + 8}`} {...line} />;
+    case "peek":
+      return (
+        <G>
+          <Path d={`M66 ${EYE_Y - 8} L80 ${EYE_Y} L66 ${EYE_Y + 8}`} {...line} />
+          <OpenEye cx={126} r={0.85} />
+        </G>
+      );
+    case "oops":
+      return (
+        <G>
+          <Circle cx={74} cy={EYE_Y} r={13} fill={brand.white} stroke={INK} strokeWidth={3} />
+          <Circle cx={126} cy={EYE_Y} r={13} fill={brand.white} stroke={INK} strokeWidth={3} />
+          <Circle cx={74} cy={EYE_Y + 1} r={5.5} fill={INK} />
+          <Circle cx={126} cy={EYE_Y + 1} r={5.5} fill={INK} />
+        </G>
+      );
+    default:
+      return (
+        <G>
+          <OpenEye cx={74} />
+          <OpenEye cx={126} />
+        </G>
+      );
+  }
+}
 
-export function Mascot({ mood = "wave", size = 120, glow = false }: { mood?: MascotMood; size?: number; glow?: boolean }) {
+function Brows({ mood }: { mood: MascotMood }) {
+  if (mood === "fire") return <Path d="M60 84 L86 90 M140 84 L114 90" {...line} />;
+  if (mood === "worried") return <Path d="M62 90 L86 82 M138 90 L114 82" {...line} />;
+  if (mood === "think") return <Path d="M114 82 Q126 76 138 82" {...line} />;
+  if (mood === "oops") return <Path d="M62 80 Q74 72 86 80 M114 80 Q126 72 138 80" {...line} />;
+  return null;
+}
+
+function Mouth({ mood }: { mood: MascotMood }) {
+  const y = MOUTH_Y;
+  switch (mood) {
+    case "celebrate":
+    case "fire":
+      return (
+        <G>
+          <Path d={`M86 ${y - 4} Q100 ${y + 22} 114 ${y - 4} Z`} fill={c.mouth} stroke={INK} strokeWidth={3.5} strokeLinejoin="round" />
+          <Path d={`M93 ${y + 7} Q100 ${y + 2} 107 ${y + 7} Q103 ${y + 13} 100 ${y + 13} Q97 ${y + 13} 93 ${y + 7} Z`} fill={c.tongue} />
+        </G>
+      );
+    case "oops":
+      return <Ellipse cx={100} cy={y + 4} rx={6} ry={7} fill={c.mouth} stroke={INK} strokeWidth={3.5} />;
+    case "think":
+      return <Path d={`M92 ${y + 2} Q100 ${y - 2} 108 ${y + 1}`} {...line} />;
+    case "worried":
+      return <Path d={`M88 ${y + 4} Q94 ${y - 1} 100 ${y + 4} Q106 ${y + 9} 112 ${y + 4}`} {...line} />;
+    case "sleepy":
+      return <Ellipse cx={100} cy={y + 2} rx={4} ry={3} fill={c.mouth} />;
+    case "shy":
+    case "peek":
+      return <Path d={`M90 ${y} Q95 ${y + 6} 100 ${y} Q105 ${y + 6} 110 ${y}`} {...line} strokeWidth={4} />;
+    case "curious":
+      return <Ellipse cx={100} cy={y + 2} rx={4.5} ry={5} fill={c.mouth} stroke={INK} strokeWidth={3} />;
+    default:
+      return <Path d={`M88 ${y - 2} Q100 ${y + 12} 112 ${y - 2}`} {...line} />;
+  }
+}
+
+export function Mascot({
+  mood = "wave",
+  size = 120,
+  glow = false,
+  look,
+  talking = false,
+}: {
+  mood?: MascotMood;
+  size?: number;
+  glow?: boolean;
+  look?: MascotLook;
+  talking?: boolean;
+}) {
   const box = size * 1.4;
-  const k = box / 220; // artwork units -> pixels
+  const k = box / 200; // artwork units -> pixels
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const reduced = useReducedMotion();
   const on = !reduced;
-  const m = MOTION[mood];
 
-  const body = useSwing(m.body.ms, on);
-  const armL = useSwing(m.armL?.ms ?? 0, on);
-  const armR = useSwing(m.armR?.ms ?? 0, on);
-  const tail = useSwing(1600, on);
-  const fx = useSwing(1200, on);
+  const t = useLoop(LOOP[mood], on);
+  const fx = useLoop(1200, on);
   const blink = useSharedValue(1);
+  const pop = useSharedValue(1);
+  const talk = useSharedValue(0);
+  const lookX = useSharedValue(0);
+  const lookY = useSharedValue(0);
 
+  // A quick squash-pop whenever the mood changes, so a reaction is noticeable.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (on) pop.value = withSequence(withTiming(0.86, { duration: 90 }), withSpring(1, { damping: 6, stiffness: 220 }));
+  }, [mood, on, pop]);
+
+  const gaze = look ?? GAZE[mood] ?? { x: 0, y: 0 };
+  useEffect(() => {
+    const d = { duration: on ? 160 : 0 };
+    lookX.value = withTiming(Math.max(-1, Math.min(1, gaze.x)), d);
+    lookY.value = withTiming(Math.max(-1, Math.min(1, gaze.y)), d);
+  }, [gaze.x, gaze.y, lookX, lookY, on]);
+
+  const blinks = mood === "wave" || mood === "fire" || mood === "think" || mood === "worried" || mood === "curious";
   useEffect(() => {
     cancelAnimation(blink);
     blink.value = 1;
-    if (on && mood !== "sleepy") {
-      blink.value = withRepeat(
-        withSequence(withDelay(3600, withTiming(0.1, { duration: 90 })), withTiming(1, { duration: 110 })),
-        -1,
-      );
+    if (on && blinks) {
+      // Each mascot gets its own rhythm, so several on one screen do not blink in sync.
+      const gap = 2600 + Math.random() * 2200;
+      blink.value = withRepeat(withSequence(withDelay(gap, withTiming(0.1, { duration: 80 })), withTiming(1, { duration: 100 })), -1);
     }
     return () => cancelAnimation(blink);
-  }, [blink, mood, on]);
+  }, [blink, blinks, on]);
+
+  useEffect(() => {
+    cancelAnimation(talk);
+    talk.value = 0;
+    if (talking && on) talk.value = withRepeat(withTiming(1, { duration: 130 }), -1, true);
+    return () => cancelAnimation(talk);
+  }, [talk, talking, on]);
 
   const bodyStyle = useAnimatedStyle(() => {
-    const t = interpolate(body.value, [0, 1], m.body.range);
-    switch (m.body.kind) {
-      case "ty":
-        return { transform: [{ translateY: t * k }] };
-      case "tx":
-        return { transform: [{ translateX: t * k }] };
-      case "rot":
-        return { transform: [{ rotate: `${t}deg` }] };
-      default:
-        return { transform: [{ scaleX: t }, { scaleY: 2 - t }] };
-    }
+    const p = pose(mood, t.value);
+    const lean = mood === "curious" ? lookX.value * 5 : 0;
+    return {
+      transform: [
+        { translateX: p.tx * k },
+        { translateY: p.ty * k },
+        { rotate: `${p.rot + lean}deg` },
+        { scaleX: p.sx * pop.value },
+        { scaleY: p.sy * (2 - pop.value) },
+      ],
+    };
   });
-  const armLStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${m.armL ? interpolate(armL.value, [0, 1], m.armL.range) : 0}deg` }],
-  }));
-  const armRStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${m.armR ? interpolate(armR.value, [0, 1], m.armR.range) : 0}deg` }],
-  }));
-  const tailStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(tail.value, [0, 1], [0, -14])}deg` }] }));
-  const eyeStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
-  const fxStyle = useAnimatedStyle(() => ({ opacity: interpolate(fx.value, [0, 1], [0.5, 1]) }));
-  const flameStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: interpolate(fx.value, [0, 1], [1, 1.1]) }] }));
+  const lookStyle = useAnimatedStyle(() => ({ transform: [{ translateX: lookX.value * 7 * k }, { translateY: lookY.value * 5 * k }] }));
+  const blinkStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
+  const talkStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: 0.25 + 0.75 * talk.value }] }));
+  const fxStyle = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * Math.sin(Math.PI * fx.value) }));
+  const flameStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: 1 + 0.08 * Math.sin(Math.PI * fx.value) }] }));
 
-  const eyesOpen = mood === "wave" || mood === "fire" || mood === "think" || mood === "oops" || mood === "worried";
-  const look = mood === "think" ? { x: 3, y: -4 } : { x: 0, y: 0 };
-  const pupil = mood === "worried" ? 5 : 6.5;
+  const blush = mood === "shy" || mood === "peek" ? 0.85 : 0.5;
 
   return (
     <View
@@ -169,7 +331,7 @@ export function Mascot({ mood = "wave", size = 120, glow = false }: { mood?: Mas
       {glow ? <View className="absolute rounded-full bg-lime/25" style={{ width: box, height: box }} /> : null}
 
       {mood === "fire" ? (
-        <Layer size={box} style={[{ transformOrigin: origin(100, 198) }, flameStyle]}>
+        <Layer size={box} style={[{ transformOrigin: pct(100, 186) }, flameStyle]}>
           <Defs>
             <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={c.flameTop} />
@@ -177,167 +339,108 @@ export function Mascot({ mood = "wave", size = 120, glow = false }: { mood?: Mas
             </LinearGradient>
           </Defs>
           <Path
-            d="M100 0 C126 28 172 50 170 112 C168 162 138 198 100 198 C62 198 32 162 30 112 C28 70 58 56 70 26 C78 50 88 54 92 42 C96 30 96 16 100 0 Z"
+            d="M100 6 C124 30 170 52 172 116 C174 160 142 188 100 188 C58 188 26 160 28 116 C30 74 58 62 70 34 C78 56 88 60 92 48 C96 36 96 22 100 6 Z"
             fill={`url(#${id}f)`}
             opacity={0.9}
-          />
-          <Path
-            d="M100 40 C118 62 146 78 144 120 C142 156 124 180 100 180 C76 180 58 156 56 120 C55 92 74 82 82 64 C88 78 94 76 96 66 Z"
-            fill={c.flameCore}
-            opacity={0.85}
           />
         </Layer>
       ) : null}
 
       <Layer size={box}>
-        <Ellipse cx={100} cy={192} rx={46} ry={7} fill={brand.shade} opacity={0.22} />
+        <Ellipse cx={100} cy={184} rx={58} ry={7} fill={brand.shade} opacity={0.18} />
       </Layer>
 
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: origin(100, 184) }, bodyStyle]}>
-        <Layer size={box} style={[{ transformOrigin: origin(146, 148) }, tailStyle]}>
-          <Path d="M146 148 C174 150 186 134 190 112 C178 128 166 134 148 132 Z" fill={c.bodyDark} />
-        </Layer>
-
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: pct(100, 178) }, bodyStyle]}>
         <Layer size={box}>
           <Defs>
-            <RadialGradient id={`${id}b`} cx="38%" cy="28%" r="80%">
-              <Stop offset="0" stopColor={c.bodyLight} />
-              <Stop offset="0.55" stopColor={c.bodyMid} />
+            <RadialGradient id={`${id}b`} cx="36%" cy="30%" r="78%">
+              <Stop offset="0" stopColor={c.bellyLight} />
+              <Stop offset="0.35" stopColor={c.bodyLight} />
+              <Stop offset="0.8" stopColor={c.bodyMid} />
               <Stop offset="1" stopColor={c.bodyDark} />
             </RadialGradient>
-            <RadialGradient id={`${id}y`} cx="45%" cy="35%" r="70%">
-              <Stop offset="0" stopColor={c.bellyLight} />
-              <Stop offset="1" stopColor={c.bellyDark} />
-            </RadialGradient>
           </Defs>
+          {/* Bun body: a soft dome on a flat-ish base. */}
           <Path
-            d="M76 32 L83 13 L93 28 Z M91 27 L100 6 L109 27 Z M107 28 L117 13 L124 32 Z"
-            fill={brand.orange}
-            stroke={c.spikeLine}
-            strokeWidth={2}
-            strokeLinejoin="round"
-          />
-          <Ellipse cx={80} cy={184} rx={15} ry={8} fill={c.feet} />
-          <Ellipse cx={120} cy={184} rx={15} ry={8} fill={c.feet} />
-          <Path
-            d="M100 22 C141 22 157 51 155 82 C154 100 151 108 153 122 C157 161 133 184 100 184 C67 184 43 161 47 122 C49 108 46 100 45 82 C43 51 59 22 100 22 Z"
+            d="M100 46 C152 46 184 82 184 128 C184 166 150 180 100 180 C50 180 16 166 16 128 C16 82 48 46 100 46 Z"
             fill={`url(#${id}b)`}
+            stroke={c.outline}
+            strokeWidth={3}
           />
-          <Ellipse cx={100} cy={144} rx={31} ry={32} fill={`url(#${id}y)`} />
-          <Path
-            d="M88 132 Q100 136 112 132 M86 146 Q100 150 114 146 M88 160 Q100 164 112 160"
-            stroke={c.bellyLine}
-            strokeWidth={2.5}
-            fill="none"
-            strokeLinecap="round"
-          />
-        </Layer>
-
-        <Layer size={box} style={[{ transformOrigin: origin(62, 118) }, armLStyle]}>
-          <Arm side="l" />
-        </Layer>
-        <Layer size={box} style={[{ transformOrigin: origin(138, 118) }, armRStyle]}>
-          <Arm side="r" />
-        </Layer>
-
-        <Layer size={box}>
-          <Ellipse cx={64} cy={106} rx={8} ry={5} fill={c.blush} opacity={0.55} />
-          <Ellipse cx={136} cy={106} rx={8} ry={5} fill={c.blush} opacity={0.55} />
-        </Layer>
-
-        <Layer size={box} style={[{ transformOrigin: origin(100, 82) }, eyeStyle]}>
-          {eyesOpen ? (
-            <G>
-              <Ellipse cx={80} cy={82} rx={12.5} ry={13.5} fill={brand.white} />
-              <Ellipse cx={120} cy={82} rx={12.5} ry={13.5} fill={brand.white} />
-              <Circle cx={82 + look.x} cy={84 + look.y} r={pupil} fill={INK} />
-              <Circle cx={122 + look.x} cy={84 + look.y} r={pupil} fill={INK} />
-              <Circle cx={84.5 + look.x} cy={81 + look.y} r={2.2} fill={brand.white} />
-              <Circle cx={124.5 + look.x} cy={81 + look.y} r={2.2} fill={brand.white} />
-            </G>
-          ) : mood === "sleepy" ? (
-            <Path d="M71 84 Q80 90 89 84 M111 84 Q120 90 129 84" {...line} />
-          ) : (
-            <Path d="M71 86 Q80 75 89 86 M111 86 Q120 75 129 86" {...line} />
-          )}
-        </Layer>
-
-        <Layer size={box}>
-          <Circle cx={80} cy={82} r={18} fill={brand.white} fillOpacity={0.14} stroke={INK} strokeWidth={4} />
-          <Circle cx={120} cy={82} r={18} fill={brand.white} fillOpacity={0.14} stroke={INK} strokeWidth={4} />
-          <Path d="M98 80 Q100 76 102 80 M62 80 L49 75 M138 80 L151 75" {...line} />
-          <Path d="M69 72 L75 69" stroke={brand.white} strokeWidth={3} strokeLinecap="round" opacity={0.8} />
-          {mood === "fire" ? <Path d="M64 58 L90 64 M136 58 L110 64" {...line} strokeWidth={5} /> : null}
-          {mood === "oops" ? <Path d="M106 56 Q120 48 134 56" {...line} strokeWidth={4.5} /> : null}
-          {mood === "worried" ? <Path d="M66 62 L90 56 M134 62 L110 56" {...line} strokeWidth={4.5} /> : null}
-          {mood === "wave" || mood === "listen" ? <Path d="M89 107 Q100 118 111 107" {...line} /> : null}
-          {mood === "celebrate" || mood === "fire" ? (
-            <G>
-              <Path d="M86 104 Q100 128 114 104 Z" fill={c.mouth} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-              <Path d="M93 115 Q100 110 107 115 Q103 121 100 121 Q97 121 93 115 Z" fill={c.tongue} />
-            </G>
-          ) : null}
-          {mood === "oops" ? <Ellipse cx={100} cy={112} rx={5.5} ry={6.5} fill={c.mouth} stroke={INK} strokeWidth={3} /> : null}
-          {mood === "think" ? <Path d="M92 111 Q100 107 109 110" {...line} /> : null}
-          {mood === "worried" ? <Path d="M88 112 Q94 107 100 112 Q106 117 112 112" {...line} /> : null}
-          {mood === "sleepy" ? <Path d="M95 110 Q100 113 105 110" {...line} strokeWidth={3.5} /> : null}
+          {/* Top swirl, like the pinch on a steamed bun. */}
+          <Path d="M88 50 C86 36 98 28 108 34 C116 39 112 49 103 47" stroke={c.outline} strokeWidth={4} fill="none" strokeLinecap="round" />
+          <Ellipse cx={62} cy={78} rx={16} ry={9} fill={brand.white} opacity={0.45} transform="rotate(-28 62 78)" />
+          <Ellipse cx={52} cy={128} rx={11} ry={7} fill={c.blush} opacity={blush} />
+          <Ellipse cx={148} cy={128} rx={11} ry={7} fill={c.blush} opacity={blush} />
+          <Brows mood={mood} />
+          {talking ? null : <Mouth mood={mood} />}
           {mood === "listen" ? (
             <G>
-              <Path d="M47 84 C47 26 153 26 153 84" {...line} strokeWidth={7} />
-              <Rect x={37} y={72} width={17} height={30} rx={8} fill={brand.purple} stroke={INK} strokeWidth={3} />
-              <Rect x={146} y={72} width={17} height={30} rx={8} fill={brand.purple} stroke={INK} strokeWidth={3} />
+              <Path d="M24 120 C24 40 176 40 176 120" {...line} strokeWidth={8} />
+              <Rect x={12} y={104} width={20} height={34} rx={9} fill={brand.purple} stroke={INK} strokeWidth={3} />
+              <Rect x={168} y={104} width={20} height={34} rx={9} fill={brand.purple} stroke={INK} strokeWidth={3} />
             </G>
           ) : null}
         </Layer>
+
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, lookStyle]}>
+          <Layer size={box} style={[{ transformOrigin: pct(100, EYE_Y) }, blinkStyle]}>
+            <Eyes mood={mood} />
+          </Layer>
+        </Animated.View>
+
+        {talking ? (
+          <Layer size={box} style={[{ transformOrigin: pct(100, MOUTH_Y + 4) }, talkStyle]}>
+            <Ellipse cx={100} cy={MOUTH_Y + 4} rx={9} ry={8} fill={c.mouth} stroke={INK} strokeWidth={3.5} />
+          </Layer>
+        ) : null}
       </Animated.View>
 
       <Layer size={box} style={fxStyle}>
         {mood === "celebrate" ? (
           <G>
-            <Rect x={34} y={20} width={8} height={12} rx={2} fill={brand.lime} transform="rotate(-20 38 26)" />
-            <Rect x={158} y={14} width={8} height={12} rx={2} fill={brand.orange} transform="rotate(25 162 20)" />
-            <Rect x={66} y={-2} width={7} height={11} rx={2} fill={brand.purple} transform="rotate(15 70 3)" />
-            <Rect x={132} y={-4} width={7} height={11} rx={2} fill={c.blush} transform="rotate(-30 136 1)" />
-            <Path d="M172 30 L176 40 L186 44 L176 48 L172 58 L168 48 L158 44 L168 40 Z" fill={c.flameTop} />
-            <Path d="M26 30 L29 37 L36 40 L29 43 L26 50 L23 43 L16 40 L23 37 Z" fill={c.flameTop} />
+            <Rect x={22} y={30} width={9} height={13} rx={2} fill={brand.lime} transform="rotate(-20 26 36)" />
+            <Rect x={170} y={26} width={9} height={13} rx={2} fill={brand.orange} transform="rotate(25 174 32)" />
+            <Rect x={54} y={8} width={8} height={12} rx={2} fill={brand.purple} transform="rotate(15 58 14)" />
+            <Rect x={140} y={6} width={8} height={12} rx={2} fill={c.blush} transform="rotate(-30 144 12)" />
+            <Path d="M182 60 L186 70 L196 74 L186 78 L182 88 L178 78 L168 74 L178 70 Z" fill={c.flameTop} />
+            <Path d="M14 62 L17 69 L24 72 L17 75 L14 82 L11 75 L4 72 L11 69 Z" fill={c.flameTop} />
           </G>
         ) : null}
         {mood === "think" ? (
           <G>
-            <Circle cx={150} cy={44} r={4} fill={brand.white} stroke={INK} strokeWidth={2.5} />
-            <Circle cx={161} cy={30} r={6} fill={brand.white} stroke={INK} strokeWidth={2.5} />
-            <Rect x={160} y={-4} width={44} height={26} rx={13} fill={brand.white} stroke={INK} strokeWidth={2.5} />
-            <Circle cx={172} cy={9} r={3} fill={INK} />
-            <Circle cx={182} cy={9} r={3} fill={INK} />
-            <Circle cx={192} cy={9} r={3} fill={INK} />
+            <Circle cx={160} cy={46} r={4} fill={brand.white} stroke={INK} strokeWidth={2.5} />
+            <Circle cx={170} cy={32} r={6} fill={brand.white} stroke={INK} strokeWidth={2.5} />
+            <Rect x={150} y={2} width={46} height={24} rx={12} fill={brand.white} stroke={INK} strokeWidth={2.5} />
+            <Circle cx={163} cy={14} r={3} fill={INK} />
+            <Circle cx={173} cy={14} r={3} fill={INK} />
+            <Circle cx={183} cy={14} r={3} fill={INK} />
           </G>
         ) : null}
         {mood === "oops" ? (
-          <SvgText x={158} y={44} fontSize={40} fontWeight="700" fill={brand.purple} stroke={INK} strokeWidth={2}>
+          <SvgText x={162} y={50} fontSize={40} fontWeight="700" fill={brand.purple} stroke={INK} strokeWidth={2}>
             ?
           </SvgText>
         ) : null}
         {mood === "oops" || mood === "worried" ? (
-          <Path d="M48 50 C44 58 42 62 45 66 C48 69 53 67 53 62 C53 58 50 55 48 50 Z" fill={c.sweat} stroke={INK} strokeWidth={2} />
+          <Path d="M36 62 C32 70 30 74 33 78 C36 81 41 79 41 74 C41 70 38 67 36 62 Z" fill={c.sweat} stroke={INK} strokeWidth={2} />
         ) : null}
         {mood === "listen" ? (
           <G>
-            <Path d="M164 52 L164 30 L176 26 L176 46" stroke={INK} strokeWidth={3} fill="none" />
-            <Circle cx={160} cy={53} r={5} fill={INK} />
-            <Circle cx={172} cy={47} r={5} fill={INK} />
-            <Path d="M32 46 L32 28" stroke={INK} strokeWidth={3} />
-            <Circle cx={28} cy={47} r={5} fill={INK} />
+            <Path d="M170 40 L170 18 L182 14 L182 34" stroke={INK} strokeWidth={3} fill="none" />
+            <Circle cx={166} cy={41} r={5} fill={INK} />
+            <Circle cx={178} cy={35} r={5} fill={INK} />
           </G>
         ) : null}
         {mood === "sleepy" ? (
           <G>
-            <SvgText x={146} y={56} fontSize={16} fontWeight="700" fill={brand.purple}>
+            <SvgText x={150} y={52} fontSize={16} fontWeight="700" fill={brand.purple}>
               z
             </SvgText>
-            <SvgText x={158} y={40} fontSize={20} fontWeight="700" fill={brand.purple}>
+            <SvgText x={162} y={36} fontSize={20} fontWeight="700" fill={brand.purple}>
               z
             </SvgText>
-            <SvgText x={172} y={22} fontSize={24} fontWeight="700" fill={brand.purple}>
+            <SvgText x={176} y={18} fontSize={24} fontWeight="700" fill={brand.purple}>
               z
             </SvgText>
           </G>

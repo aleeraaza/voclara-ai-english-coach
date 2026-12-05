@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
+import { useFormMascot } from "@/components/useFormMascot";
 import { Button, Card, Divider, GoogleButton, LinkButton, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, isValidEmail, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -18,6 +19,7 @@ export default function Login() {
 
   const canSubmit = isValidEmail(email) && password.length > 0;
   const passwordRef = useRef<FieldRef>(null);
+  const buddy = useFormMascot({ email, password }, { secret: ["password"], error, busy: busy !== null, done: canSubmit });
 
   async function onLogin() {
     setError(null);
@@ -51,7 +53,7 @@ export default function Login() {
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
-          <Mascot mood="wave" size={64} />
+          <Mascot mood={buddy.mood} look={buddy.look} size={64} />
           <PageTitle center title="Welcome Back" subtitle="Log in to continue your IELTS streak." />
         </View>
 
@@ -68,6 +70,7 @@ export default function Login() {
             keyboardType="email-address"
             autoComplete="email"
             textContentType="emailAddress"
+            {...buddy.field("email")}
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => passwordRef.current?.focus()}
@@ -81,6 +84,8 @@ export default function Login() {
             secure
             autoComplete="current-password"
             textContentType="password"
+            {...buddy.field("password")}
+            onReveal={buddy.onPeek}
             ref={passwordRef}
             returnKeyType="go"
             onSubmitEditing={() => canSubmit && void onLogin()}

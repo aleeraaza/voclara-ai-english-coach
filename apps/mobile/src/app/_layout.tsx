@@ -106,6 +106,9 @@ function AppNavigator() {
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Screen name="index" />
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="mascot-lab" />
+        </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="welcome" />
           <Stack.Screen name="(auth)" />

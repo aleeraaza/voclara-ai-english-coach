@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useBreakpoint } from "@/components/layout";
+import { MascotSay } from "@/components/MascotSay";
 import type { IconName } from "@/components/ui";
 import { cx, PageTitle, Screen, SectionLabel, Tag } from "@/components/ui";
 import { type Module, useModuleCounts, useRecentAttempts } from "@/lib/practice";
@@ -58,6 +59,16 @@ export default function Practice() {
     <Screen bottomInset={false}>
       <View className="pb-2 pt-4">
         <PageTitle title="Practice Hub" subtitle="Choose a skill to work on today." />
+      </View>
+      <View className="mt-2">
+        {/* The mascot suggests a next step from what the student has done so far. */}
+        {!profile?.diagnostic_completed_at ? (
+          <MascotSay mood="wave" text="New here? Start with the free band check. It finds your weak spots." />
+        ) : lastObjective ? (
+          <MascotSay mood="curious" text="Welcome back! Pick a skill, or fix your recent mistakes below." />
+        ) : (
+          <MascotSay mood="think" text="Pick a skill to practise. Short on time? Try a 5-minute drill." />
+        )}
       </View>
 
       <View className="mt-4 flex-row flex-wrap gap-3">
