@@ -1,71 +1,90 @@
-# Voclara — project rules for AI assistants
+# IELTS Prep Engine: project rules for AI assistants
 
 ## What this is
-Urdu-first AI English speaking coach: live conversation, IELTS-style speaking
-mocks, interview simulator, pronunciation drills. Android app first, small web
-layer (landing, quiz funnel, checkout, account, SEO). One Rust API for both.
+An Android-first IELTS-style practice app for Pakistan, India and South Asia: all four
+skills, practice with diagnosis (proof sentences, audio replays), AI-graded Writing and
+Speaking, a weakness tracker and a daily 3-task roadmap. The source of truth for features,
+screens, schema and prompts is the PRD:
+"IELTS Preparation Android App - Product Requirements & Technical Documentation (PRD).docx".
+Screen designs come from Stitch (Google) via the `stitch` MCP server, styled with PRD section 9.
 
 ## Layout
-- apps/api: Rust (axum) control plane — auth, sessions, minutes, grading jobs, billing
-- apps/mobile: Expo SDK 58 (React Native 0.88) — the product. Routes in src/app,
-  logic in src/lib. Read apps/mobile/AGENTS.md: always `npx expo install`, check
-  versioned Expo docs, never edit the generated android/ ios/ folders.
-- apps/web: Next.js — landing, quiz funnel, checkout, account, SEO (not built yet)
-- packages/prompts: tutor personas and grader rubrics, versioned
-- packages/content: IELTS cue cards, interview banks, role-plays
-- packages/api-types: TypeScript types generated from the API's OpenAPI spec
+- apps/mobile: Expo SDK 58 (React Native 0.88), TypeScript strict, Expo Router.
+  Routes in src/app, logic in src/lib, stores in src/store, shared UI in src/components.
+  Read apps/mobile/AGENTS.md: always `npx expo install`, check the versioned Expo docs,
+  never edit the generated android/ ios/ folders.
+- supabase: Postgres migrations, auth config (config.jsonc), email templates, and Deno
+  Edge Functions (evaluate-writing now; evaluate-speaking in Sprint 4).
 
-## Stack
-- apps/api: Rust stable, axum (ws), tokio, tokio-tungstenite, sqlx (Postgres),
-  serde, reqwest, thiserror/anyhow, tracing, jsonwebtoken, aws-sdk-s3 (R2), utoipa
-- apps/mobile: Expo (React Native), TypeScript strict, expo-router,
-  react-native-webrtc (or provider RN SDK), expo-notifications, EAS Build
-- apps/web: Next.js App Router, TypeScript strict, Tailwind, shadcn/ui
-- packages/api-types: TypeScript types generated from the API's OpenAPI spec
+## Stack (PRD 7.1)
+- Mobile: Expo Router, NativeWind v4 (Tailwind 3), Zustand (client state),
+  TanStack Query v5 (server data), expo-audio, supabase-js.
+- Backend: Supabase (Postgres + RLS, Auth, Storage, Edge Functions). No other server.
+- Grading: Gemini (writing, speaking content) + Azure Speech pronunciation (speaking).
+- Builds: EAS (`npx eas-cli@latest build -p android --profile preview`).
+- Payments (Sprint 5): RevenueCat + Google Play; JazzCash/Easypaisa/UPI via web access keys.
 
 ## Rules
-- Auth is bearer JWT (15-min access + rotating refresh token) for app AND web.
-- Access is decided only by the entitlements table, whatever the payment source
-  (Google Play, Safepay, Paddle/Lemon Squeezy).
-- Voice providers, grader, pronunciation and TTS sit behind traits
-  (VoiceProvider, Grader, PronunciationScorer, Tts) with fake impls for tests.
-- Minutes are integers of seconds; debit atomically in SQL; no session may run
-  past minutes_remaining.
-- Log cost per session (provider, seconds in/out, tokens, USD) to session_costs.
-- Never store raw audio longer than 30 days; never log transcripts at info level.
-- Explanation language is a user setting (ur first; hi, bn, ar later). No hard-coded Urdu.
-- No unwrap()/expect() outside tests. AppError -> IntoResponse.
-- Prompts live in packages/prompts with a version string stored on every graded session.
-- Model names come from config/env, never hard-coded.
-- Say "IELTS-style practice"; never claim affiliation with IELTS.
-- Run `cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test` before finishing.
-- After any API change: `cargo run -p voclara-api --bin export_openapi`, then in
-  apps/mobile `npm run gen:api`; CI fails if either file is stale.
-- Mobile checks: `npm run typecheck && npm test && npx expo lint` in apps/mobile.
-- Mobile UI follows apps/mobile/DESIGN.md: every colour, gradient, space, radius, font
-  and duration comes from `useTheme()` (src/theme/tokens.ts is the only place raw values
-  live); build screens from src/components; one marigold `cta` per screen; keep
-  src/theme/theme.test.ts (AA contrast) passing when adding colour pairs.
-- Request bodies use `AppJson<T>` (not `axum::Json`) so bad JSON gets our error format.
-- Relay mode (src/relay.rs): the server always sends its own setup/prompt upstream;
-  never forward a client setup. No unbounded queues: await sends in the select loop.
-  Relay sessions are completed by the server, never by the app's /complete.
-- Never log URLs with query strings (relay tickets travel in `?ticket=`).
-- Grading: the LLM only judges; bands are snapped, the overall band, fillers and
-  wpm are computed in domain/metrics.rs. Background work goes through the jobs
-  table (src/worker.rs), never ad-hoc tokio::spawn from handlers.
-- Tests in one file that drain the job queue must serialise (see tests/grading.rs).
-- Integration tests use TEST_DATABASE_URL (a database whose name ends in _test,
-  e.g. voclara_test on localhost:5433), never DATABASE_URL or the dev data.
+- Security model: the app only reads its own rows and edits its own goal columns
+  (column grants in the migrations). Scores, attempts, weakness rows, credits and
+  plan_status are written only by Edge Functions with the service role. Never loosen this.
+- tests_bank answers_json / explanations_json never reach the app; marking is server-side.
+- The model only judges. Snap criteria to half bands and compute the overall band in
+  supabase/functions/_shared/band.ts (PRD 10.3). Never ask the model for overall_band.
+- Grader prompts live in supabase/functions/_shared/prompts with a version string that is
+  saved on every attempt (user_attempts.prompt_version). Bump it when the text changes.
+- Model names and providers come from env (GEMINI_MODEL, GRADER_PROVIDER), never code.
+  GRADER_PROVIDER=fake is free and deterministic: use it for development and tests.
+- Never log essays or transcripts. Never keep raw speaking audio longer than 30 days.
+- Explanation language is a user setting (en | ur_hi). No hard-coded Urdu in the UI.
+- Say "IELTS-style practice"; never claim affiliation with IELTS, British Council or IDP.
+- UI: colours and fonts only through Tailwind theme names (bg-surface, text-ink, bg-lime,
+  font-bold ...). Raw values live only in src/theme/tokens.ts (+ light defaults in
+  global.css). Build screens from src/components (ui.tsx, Mascot). One primary CTA per
+  screen. Support light and dark. Keep src/theme/tokens.test.ts (AA contrast) passing.
+- The mascot is a placeholder in src/components/Mascot.tsx; swap artwork there only.
+- shadcn: controls are React Native Reusables (shadcn/ui for React Native) in
+  src/components/shadcn, added with `npx @react-native-reusables/cli@latest add <name> --yes`
+  (components.json). Their theme names (primary, background, border ...) are mapped onto
+  the PRD tokens in tailwind.config.js. Screens use the wrappers in src/components/ui.tsx.
+- Web/tablet layout: every screen passes a `width` to `<Screen>` ("auth" | "form" | "wide",
+  src/components/layout.tsx). "auth" shows the brand panel beside the form at 1024px+; tab
+  screens get a left sidebar instead of the floating pill at 1024px+. Never let content
+  stretch full width on desktop.
+- Secrets: apps/mobile/.env.local and supabase/.env (both git-ignored). Only the Supabase
+  URL and anon key may be EXPO_PUBLIC_*.
 
-## Local dev
-- `docker compose up -d db` starts Postgres 16 on localhost:5433 (5432 is taken by other local Postgres).
-- Windows toolchain: Rust stable-x86_64-pc-windows-gnu with MSYS2 MinGW GCC (C:\msys64\mingw64\bin on PATH).
-  The MSVC Build Tools installer hangs on this machine, so do not switch to the msvc toolchain.
+## Checks before finishing
+- Mobile (in apps/mobile): `npm run typecheck && npm test && npx expo lint`
+- Functions (repo root): `npx deno test supabase/functions/_shared` and
+  `npx deno check supabase/functions/*/index.ts`
+- Schema changes: add a new file in supabase/migrations (never edit an applied one).
+- Integration (local stack only, fake grader): see the header of supabase/tests/integration.test.ts.
+
+## Local dev (Windows)
+- Local Supabase needs Docker Desktop running: `npx supabase start` (prints the local URL
+  and anon key for apps/mobile/.env.local), `npx supabase functions serve`.
+- Web preview: `npx expo start --web --port 8081` in apps/mobile (launch config "mobile-web").
 - Android native builds need Git Bash ahead of WSL's bash on PATH:
   `$env:Path = "C:\Program Files\Git\bin;$env:Path"`. Emulator AVD: Pixel_4_API_35.
-- Copy `.env.example` to `.env`, then `cargo run -p voclara-api`.
-- Migrations live in apps/api/migrations and run on startup when RUN_MIGRATIONS=true.
 
-## I am learning Rust
-Explain each borrow-checker or lifetime fix in 2-3 lines.
+## Build order (PRD 8.1)
+1. Sprint 1 (done): auth (email/password, 6-digit email codes, Google), onboarding, 4 tabs.
+2. Sprint 2 (done): band check, Listening (device TTS, plays once) and Reading engines,
+   server-side marking (submit_objective_attempt), proof highlights, original content.
+3. Sprint 3 (done): writing editor (no autocorrect/paste) + 4-criteria report.
+4. Sprint 4 (done): speaking Parts 1-3, private storage upload, evaluate-speaking (Gemini hears
+   the audio, then grades; Azure pronunciation can replace the listening step later).
+5. Sprint 5 (done in code): daily roadmap, streaks, mock exam, progress, access keys,
+   RevenueCat webhook. Store billing needs Play Console + RevenueCat + an EAS build.
+
+## Content
+- Tests live in supabase/content/*.mjs (original writing only, never copied IELTS papers).
+  `node supabase/content/build-seed.mjs` validates them (every proof must appear in its
+  passage or transcript line) and regenerates the seed migration. After content is applied
+  to the hosted project, put new content in a NEW migration (copy the output to a new name).
+- tests_bank.purpose: practice | diagnostic | drill | mock. Free plan: is_free practice sets,
+  the band check and drills; writing/speaking are metered by credits; mock sets need Pro.
+
+## I am learning
+Explain non-obvious TypeScript, React or SQL fixes in 2-3 lines.

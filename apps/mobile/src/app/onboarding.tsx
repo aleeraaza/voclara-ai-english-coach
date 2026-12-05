@@ -1,262 +1,225 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Flow 1: Smart Onboarding wizard (5 steps), saved to the users table.
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { useState } from "react";
+import { Platform, Text, View } from "react-native";
 
-import { Button, Icon, Txt, type IconName } from '@/components';
-import { useOnboarding } from '@/lib/auth';
-import { brand } from '@/lib/brand';
-import { useTheme } from '@/theme';
+import { Mascot } from "@/components/Mascot";
+import { Button, Notice, ProgressBar, Screen, SectionLabel, SelectCard, Tag, TopBar } from "@/components/ui";
+import {
+  type DailyMinutes,
+  type ExplanationLang,
+  isoDateFromToday,
+  type TestType,
+  useProfile,
+  useUpdateProfile,
+} from "@/lib/profile";
 
-function Frame({ source, label }: { source: ImageSourcePropType; label: string }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        width: '100%',
-        maxHeight: 220,
-        aspectRatio: 1.4,
-        borderRadius: t.radius.xl,
-        overflow: 'hidden',
-        borderWidth: 2,
-        borderColor: t.colors.border,
-        backgroundColor: t.colors.surface,
-      }}
-    >
-      <Image source={source} accessibilityLabel={label} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-    </View>
-  );
-}
+const STEPS = 5;
 
-function SlideTalk() {
-  const t = useTheme();
-  return (
-    <View style={{ width: '100%', gap: t.space.md }}>
-      <Frame source={brand.talk} label="Glowing green and gold AI voice orb with sound waves" />
-      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="pulse" size={18} color={t.colors.primary} />
-          </View>
-          <View style={{ flex: 1, backgroundColor: t.colors.surfaceAlt, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }}>
-            <Txt variant="small">Hi! I&apos;m Maya. Tell me about your day.</Txt>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: t.space.sm }}>
-          <View style={{ backgroundColor: t.colors.primary, borderRadius: t.radius.md, paddingHorizontal: t.space.md, paddingVertical: t.space.sm }}>
-            <Txt variant="small" tone="onPrimary">
-              I went to university and...
-            </Txt>
-          </View>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="mic" size={18} color={t.colors.onAccent} />
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function SlideBand() {
-  const t = useTheme();
-  return (
-    <View style={{ width: '100%', gap: t.space.md }}>
-      <Frame source={brand.band} label="Golden band medallion with rising green progress bars" />
-      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="ribbon" size={18} color={t.colors.onAccent} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="label" tone="muted">
-              Estimated band
-            </Txt>
-            <Txt variant="caption" tone="muted">
-              IELTS-style practice
-            </Txt>
-          </View>
-          <Txt variant="title" tone="primary">
-            6.5
-          </Txt>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function SlideUrdu() {
-  const t = useTheme();
-  return (
-    <View style={{ width: '100%', gap: t.space.md }}>
-      <Frame source={brand.urdu} label="Two overlapping speech cards connected by a glowing translation arc" />
-      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <Icon name="close-circle" color={t.colors.danger} />
-          <Txt style={{ textDecorationLine: 'line-through', color: t.colors.danger }}>I go yesterday</Txt>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <Icon name="checkmark-circle" color={t.colors.primary} />
-          <Txt variant="bodyStrong" tone="primary">
-            I went yesterday
-          </Txt>
-        </View>
-        <View style={{ backgroundColor: t.colors.surfaceAlt, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.border, padding: t.space.md }}>
-          <Txt style={{ fontSize: 16, lineHeight: 26, writingDirection: 'rtl', textAlign: 'right' }}>
-            “کل” ماضی ہے، اس لیے go کی جگہ went بولیں۔
-          </Txt>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function Chip({ icon, label, color }: { icon: IconName; label: string; color: string }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: t.space.xs,
-        backgroundColor: t.colors.surfaceAlt,
-        borderWidth: 1,
-        borderColor: t.colors.border,
-        borderRadius: t.radius.pill,
-        paddingHorizontal: t.space.md,
-        paddingVertical: t.space.xs,
-      }}
-    >
-      <Icon name={icon} size={16} color={color} />
-      <Txt variant="caption" style={{ fontFamily: t.fonts.bold }}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
-function SlideInterview() {
-  const t = useTheme();
-  return (
-    <View style={{ width: '100%', gap: t.space.md }}>
-      <Frame source={brand.interview} label="Career briefcase, golden studio microphone, and rising star badge" />
-      <View style={{ backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border, borderRadius: t.radius.lg, padding: t.space.lg, gap: t.space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.colors.violetSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="briefcase" size={18} color={t.colors.violet} />
-          </View>
-          <Txt variant="heading" style={{ flex: 1 }}>
-            Field Interview
-          </Txt>
-          <View style={{ backgroundColor: t.colors.primarySoft, borderRadius: t.radius.pill, paddingHorizontal: t.space.sm, paddingVertical: 2 }}>
-            <Txt variant="caption" tone="primary" style={{ fontFamily: t.fonts.bold }}>
-              8–10 Qs
-            </Txt>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
-          <Chip icon="laptop-outline" label="Software" color={t.colors.primary} />
-          <Chip icon="business-outline" label="Banking" color={t.colors.info} />
-          <Chip icon="medkit-outline" label="Nursing" color={t.colors.violet} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-const SLIDES = [
-  {
-    art: <SlideTalk />,
-    title: "Talk, don't type.",
-    body: 'Have real spoken conversations with Maya, your AI English coach, any time.',
-  },
-  {
-    art: <SlideBand />,
-    title: 'Ace IELTS & speaking exams.',
-    body: 'IELTS-style mocks give you an estimated band and the 3 fixes that matter most.',
-  },
-  {
-    art: <SlideUrdu />,
-    title: 'Explained in Urdu.',
-    body: 'Every correction comes with a simple explanation in your own language.',
-  },
-  {
-    art: <SlideInterview />,
-    title: 'Practise for your field interview.',
-    body: 'Answer realistic role-specific questions with Maya and get clear feedback before the real day.',
-  },
+const BANDS = [
+  { value: 6.0, label: "Band 6.0", sub: "Competent" },
+  { value: 6.5, label: "Band 6.5", sub: "University standard" },
+  { value: 7.0, label: "Band 7.0", sub: "Good user - most popular" },
+  { value: 7.5, label: "Band 7.5", sub: "Very good" },
+  { value: 8.0, label: "Band 8.0+", sub: "Immigration pro" },
 ];
 
-export default function Onboarding() {
-  const t = useTheme();
-  const { width } = useWindowDimensions();
-  const { finishOnboarding } = useOnboarding();
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [index, setIndex] = useState(0);
-  const last = index === SLIDES.length - 1;
+const EXAM_OFFSETS = [30, 60, 90, 120];
 
-  const go = (i: number) => {
-    scroller.current?.scrollTo({ x: i * width, animated: true });
-    setIndex(i);
-  };
+const SECTION = ["Test type", "Target band", "Exam date", "Daily study time", "Explanation language"];
+
+function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+
+export default function Onboarding() {
+  const profile = useProfile();
+  const update = useUpdateProfile();
+  const [step, setStep] = useState(0);
+  const [testType, setTestType] = useState<TestType>("academic");
+  const [band, setBand] = useState(7.0);
+  // PRD: defaults to +60 days if the exam isn't booked.
+  const [examDate, setExamDate] = useState(isoDateFromToday(60));
+  const [showPicker, setShowPicker] = useState(false);
+  const [minutes, setMinutes] = useState<DailyMinutes>(45);
+  const [lang, setLang] = useState<ExplanationLang>("en");
+
+  const firstName = profile.data?.full_name?.split(" ")[0];
+
+  const questions = [
+    `${firstName ? `Hi ${firstName}! ` : ""}Which IELTS test are you taking?`,
+    "What is your target IELTS band?",
+    "When is your exam?",
+    "How much time can you study each day?",
+    "How should we explain things?",
+  ];
+
+  function onContinue() {
+    if (step < STEPS - 1) {
+      setStep(step + 1);
+      return;
+    }
+    update.mutate({
+      test_type: testType,
+      target_band: band,
+      exam_date: examDate,
+      daily_minutes: minutes,
+      explanation_lang: lang,
+      onboarded_at: new Date().toISOString(),
+    });
+    // The root layout opens Home once the profile shows onboarded_at.
+  }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <Image source={brand.waves} pointerEvents="none" resizeMode="cover" style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.space.xl, paddingTop: t.space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <Image
-            source={brand.logo}
-            accessibilityLabel="Voclara logo"
-            style={{ width: 36, height: 36, borderRadius: t.radius.sm, borderWidth: 1, borderColor: t.colors.border }}
+    <Screen width="form"
+      footer={
+        <View className="gap-3">
+          {update.isError ? <Notice text="Couldn't save your goals. Check your connection and try again." /> : null}
+          <Button
+            label={step === STEPS - 1 ? "Finish" : "Continue"}
+            icon={step === STEPS - 1 ? "checkmark-circle-outline" : "arrow-forward"}
+            onPress={onContinue}
+            loading={update.isPending}
           />
-          <Txt variant="heading">Voclara</Txt>
         </View>
-        <Button title="Skip" variant="ghost" onPress={finishOnboarding} />
+      }
+    >
+      <TopBar
+        onBack={step > 0 ? () => setStep(step - 1) : undefined}
+        title="Your IELTS goal"
+        right={<Tag tone="lime" label={`${step + 1} / ${STEPS}`} />}
+      />
+      <ProgressBar value={(step + 1) / STEPS} />
+
+      <View className="mt-6 flex-row items-end gap-2">
+        <Mascot mood="wave" size={52} />
+        <View className="mb-3 flex-1 rounded-card rounded-bl-md border-2 border-line bg-card px-4 py-3">
+          <Text className="font-bold text-lg text-ink">{questions[step]}</Text>
+        </View>
       </View>
 
-      <ScrollView
-        ref={scroller}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-        style={{ flex: 1 }}
-      >
-        {SLIDES.map((s, i) => (
-          <View key={i} style={{ width, paddingHorizontal: t.space.xl, justifyContent: 'center', gap: t.space.xl }}>
-            {s.art}
-            <View style={{ gap: t.space.sm }}>
-              <Txt variant="title" align="center" accessibilityRole="header">
-                {s.title}
-              </Txt>
-              <Txt tone="muted" align="center">
-                {s.body}
-              </Txt>
-            </View>
-          </View>
-        ))}
-      </ScrollView>
-
-      <View style={{ paddingHorizontal: t.space.xl, paddingBottom: t.space.xl, gap: t.space.lg }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.space.sm }} accessibilityLabel={`Onboarding step ${index + 1} of ${SLIDES.length}`}>
-          {SLIDES.map((_, i) => (
-            <View
-              key={i}
-              style={{
-                width: i === index ? 24 : 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: i === index ? t.colors.primary : t.colors.border,
-              }}
+      <View className="mt-6">
+        <SectionLabel label={SECTION[step]} />
+      </View>
+      <View className="mt-3 gap-3">
+        {step === 0 ? (
+          <>
+            <SelectCard
+              icon="school-outline"
+              label="Academic"
+              sublabel="University admission, professional registration"
+              selected={testType === "academic"}
+              onPress={() => setTestType("academic")}
             />
-          ))}
-        </View>
-        <Button
-          title={last ? 'Get started' : 'Next'}
-          size="lg"
-          icon={last ? 'rocket-outline' : 'arrow-forward'}
-          onPress={() => (last ? finishOnboarding() : go(index + 1))}
-        />
+            <SelectCard
+              icon="airplane-outline"
+              label="General Training"
+              sublabel="Migration, PR, work visas"
+              selected={testType === "general"}
+              onPress={() => setTestType("general")}
+            />
+          </>
+        ) : null}
+
+        {step === 1
+          ? BANDS.map((b) => (
+              <SelectCard
+                key={b.value}
+                label={b.label}
+                sublabel={b.sub}
+                selected={band === b.value}
+                onPress={() => setBand(b.value)}
+              />
+            ))
+          : null}
+
+        {step === 2 ? (
+          <>
+            {EXAM_OFFSETS.map((days) => {
+              const iso = isoDateFromToday(days);
+              return (
+                <SelectCard
+                  key={days}
+                  label={`In ${days} days`}
+                  sublabel={formatDate(iso)}
+                  selected={examDate === iso}
+                  onPress={() => setExamDate(iso)}
+                />
+              );
+            })}
+            {Platform.OS !== "web" ? (
+              <SelectCard
+                icon="calendar-outline"
+                label="Pick my exam date"
+                sublabel={EXAM_OFFSETS.some((d) => isoDateFromToday(d) === examDate) ? undefined : formatDate(examDate)}
+                selected={!EXAM_OFFSETS.some((d) => isoDateFromToday(d) === examDate)}
+                onPress={() => setShowPicker(true)}
+              />
+            ) : null}
+            <Text className="font-regular text-sm text-muted">Not booked yet? Keep 60 days: you can change it later.</Text>
+            {showPicker ? (
+              <DateTimePicker
+                value={new Date(`${examDate}T00:00:00`)}
+                mode="date"
+                minimumDate={new Date()}
+                onChange={(event, date) => {
+                  setShowPicker(false);
+                  if (event.type === "set" && date) {
+                    const pad = (n: number) => String(n).padStart(2, "0");
+                    setExamDate(`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`);
+                  }
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <SelectCard
+              icon="cafe-outline"
+              label="20 mins / day"
+              sublabel="Light: a micro-drill and one practice task"
+              selected={minutes === 20}
+              onPress={() => setMinutes(20)}
+            />
+            <SelectCard
+              icon="book-outline"
+              label="45 mins / day"
+              sublabel="Steady: the full daily plan"
+              selected={minutes === 45}
+              onPress={() => setMinutes(45)}
+            />
+            <SelectCard
+              icon="rocket-outline"
+              label="60+ mins / day"
+              sublabel="Intensive: daily plan plus extra practice"
+              selected={minutes === 60}
+              onPress={() => setMinutes(60)}
+            />
+          </>
+        ) : null}
+
+        {step === 4 ? (
+          <>
+            <SelectCard
+              icon="chatbubble-outline"
+              label="Simple English"
+              sublabel="All tips and feedback in plain English"
+              selected={lang === "en"}
+              onPress={() => setLang("en")}
+            />
+            <SelectCard
+              icon="language-outline"
+              label="English + Urdu/Hindi"
+              sublabel="Extra hints in Roman Urdu/Hindi for tricky rules"
+              selected={lang === "ur_hi"}
+              onPress={() => setLang("ur_hi")}
+            />
+          </>
+        ) : null}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,0 +1,500 @@
+// Data access for tests, attempts, the daily roadmap, mocks and Pro access. Answers and
+// explanations never come to the app: the server marks objective tests and returns the
+// review only after submission (see the practice_engine migration).
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+
+import { useAuthStore } from "@/store/useAuthStore";
+
+import type { Module } from "./practice";
+import { supabase } from "./supabase";
+
+export type Purpose = "practice" | "diagnostic" | "drill" | "mock";
+export type AttemptContext = "practice" | "diagnostic" | "mock" | "drill";
+
+export interface TestSummary {
+  id: string;
+  slug: string;
+  module: Module;
+  purpose: Purpose;
+  title: string;
+  difficulty: "easy" | "medium" | "hard";
+  test_type: "academic" | "general" | "both";
+  is_free: boolean;
+  skill_tags: string[];
+  time_limit_seconds: number | null;
+}
+
+export interface QuestionOption {
+  key: string;
+  text: string;
+}
+
+export interface Question {
+  id: string;
+  number: number;
+  type: "mcq" | "heading" | "tfng" | "gap";
+  prompt: string;
+  options?: QuestionOption[];
+  word_limit?: number;
+  skill_tag: string;
+}
+
+export interface TranscriptLine {
+  id: string;
+  speaker: string;
+  text: string;
+}
+
+export interface ChartData {
+  kind: "bar";
+  title: string;
+  unit: string;
+  categories: string[];
+  series: { name: string; values: number[] }[];
+}
+
+export interface TestDetail {
+  locked: false;
+  id: string;
+  slug: string;
+  module: Module;
+  purpose: Purpose;
+  test_type: string;
+  title: string;
+  passage_or_prompt: string | null;
+  audio_url: string | null;
+  questions: Question[];
+  skill_tags: string[];
+  extra: {
+    min_words?: number;
+    chart?: ChartData;
+    part1?: string[];
+    part3?: string[];
+    cue?: { topic: string; bullets: string[]; explain: string };
+    part2_seconds?: number;
+  };
+  time_limit_seconds: number | null;
+  transcript: TranscriptLine[];
+}
+
+export type TestResponse = TestDetail | { locked: true; id: string; title: string; module: Module };
+
+export interface QuestionResult {
+  id: string;
+  given: string;
+  correct: boolean;
+  answer: string;
+  explanation: string;
+  explanation_ur: string | null;
+  proof: string | null;
+  segment: string | null;
+  trap: string | null;
+  skill_tag: string;
+}
+
+/** What the review screen needs for any module. */
+export interface AttemptReview {
+  attempt_id: string;
+  module: Module;
+  band: number;
+  correct: number | null;
+  total: number | null;
+  criteria: Record<string, number>;
+  feedback: Record<string, unknown>;
+  results: QuestionResult[] | null;
+  transcript: TranscriptLine[];
+  passage: string | null;
+  test_title: string | null;
+  test_id: string | null;
+  questions: Question[];
+  user_input_text: string | null;
+  created_at: string;
+  extra: TestDetail["extra"];
+}
+
+const SUMMARY = "id, slug, module, purpose, title, difficulty, test_type, is_free, skill_tags, time_limit_seconds";
+
+/** Practice sets of one module, in the order they were written. */
+export function useTestList(module: Module, purpose: Purpose = "practice") {
+  return useQuery({
+    queryKey: ["tests", module, purpose],
+    queryFn: async (): Promise<TestSummary[]> => {
+      const { data, error } = await supabase
+        .from("tests_bank")
+        .select(SUMMARY)
+        .eq("module", module)
+        .eq("purpose", purpose)
+        .order("sort_order");
+      if (error) throw error;
+      return data as TestSummary[];
+    },
+  });
+}
+
+/** Drills (5-minute fixes), optionally for one weakness tag. */
+export function useDrills(tag?: string) {
+  return useQuery({
+    queryKey: ["drills", tag ?? "all"],
+    queryFn: async (): Promise<TestSummary[]> => {
+      let q = supabase.from("tests_bank").select(SUMMARY).eq("purpose", "drill").order("sort_order");
+      if (tag) q = q.contains("skill_tags", [tag]);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data as TestSummary[];
+    },
+  });
+}
+
+export function useTest(id: string | undefined) {
+  return useQuery({
+    queryKey: ["test", id],
+    enabled: !!id,
+    staleTime: Infinity,
+    queryFn: async (): Promise<TestResponse | null> => {
+      const { data, error } = await supabase.rpc("get_test", { p_test: id });
+      if (error) throw error;
+      return data as TestResponse | null;
+    },
+  });
+}
+
+/** Tests by slug (band check and mock sets). */
+export function useTestsBySlug(slugs: string[]) {
+  return useQuery({
+    queryKey: ["tests-by-slug", slugs.join(",")],
+    queryFn: async (): Promise<Record<string, TestSummary>> => {
+      const { data, error } = await supabase.from("tests_bank").select(SUMMARY).in("slug", slugs);
+      if (error) throw error;
+      return Object.fromEntries((data as TestSummary[]).map((t) => [t.slug, t]));
+    },
+  });
+}
+
+/** Turns an Edge Function / RPC error into a message the student can act on. */
+export async function apiErrorMessage(err: unknown): Promise<{ code: string; message: string }> {
+  if (err instanceof FunctionsHttpError) {
+    try {
+      const body = await err.context.json();
+      return { code: body?.error ?? "error", message: body?.message ?? "Something went wrong. Please try again." };
+    } catch {
+      return { code: "error", message: "Something went wrong. Please try again." };
+    }
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes("pro_required")) return { code: "pro_required", message: "This set is part of Pro." };
+  if (/fetch|network/i.test(msg)) return { code: "network", message: "You're offline. Check your connection and try again." };
+  return { code: "error", message: "Something went wrong. Please try again." };
+}
+
+function useInvalidateAfterAttempt() {
+  const qc = useQueryClient();
+  return () => {
+    for (const key of ["attempts", "weaknesses", "roadmap", "profile", "band-check", "mock", "progress", "best-bands"]) {
+      void qc.invalidateQueries({ queryKey: [key] });
+    }
+  };
+}
+
+export interface SubmitArgs {
+  testId: string;
+  context: AttemptContext;
+  mockId?: string | null;
+  timeSpent: number;
+}
+
+export function useSubmitObjective() {
+  const done = useInvalidateAfterAttempt();
+  return useMutation({
+    mutationFn: async (args: SubmitArgs & { answers: Record<string, string> }) => {
+      const { data, error } = await supabase.rpc("submit_objective_attempt", {
+        p_test: args.testId,
+        p_answers: args.answers,
+        p_time_spent: args.timeSpent,
+        p_context: args.context,
+        p_mock: args.mockId ?? null,
+      });
+      if (error) throw error;
+      return data as { attempt_id: string; band: number };
+    },
+    onSuccess: done,
+  });
+}
+
+export function useEvaluateWriting() {
+  const done = useInvalidateAfterAttempt();
+  return useMutation({
+    mutationFn: async (args: SubmitArgs & { essay: string }) => {
+      const { data, error } = await supabase.functions.invoke("evaluate-writing", {
+        body: {
+          test_id: args.testId,
+          essay: args.essay,
+          time_spent_seconds: args.timeSpent,
+          context: args.context,
+          mock_id: args.mockId ?? null,
+        },
+      });
+      if (error) throw error;
+      return data as { attempt_id: string; overall_band: number };
+    },
+    onSuccess: done,
+  });
+}
+
+export interface RecordedPart {
+  part: 1 | 2 | 3;
+  uri: string;
+  durationSeconds: number;
+}
+
+function audioExtension(uri: string, mime: string): string {
+  if (mime.includes("webm") || uri.endsWith(".webm")) return "webm";
+  if (uri.endsWith(".aac")) return "aac";
+  if (uri.endsWith(".wav")) return "wav";
+  return "m4a";
+}
+
+/** Uploads each recording to "<user id>/<random>.<ext>" in the private bucket. */
+async function uploadRecordings(userId: string, parts: RecordedPart[]) {
+  return Promise.all(
+    parts.map(async (p) => {
+      const res = await fetch(p.uri);
+      const blob = await res.blob();
+      const ext = audioExtension(p.uri, blob.type);
+      const contentType = { webm: "audio/webm", aac: "audio/aac", wav: "audio/wav", m4a: "audio/mp4" }[ext] ?? "audio/mp4";
+      const path = `${userId}/${Date.now()}-${p.part}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const body = await blob.arrayBuffer();
+      const { error } = await supabase.storage.from("speaking-audio").upload(path, body, { contentType });
+      if (error) throw error;
+      return { part: p.part, path, duration_seconds: Math.max(1, Math.round(p.durationSeconds)) };
+    }),
+  );
+}
+
+export function useEvaluateSpeaking() {
+  const done = useInvalidateAfterAttempt();
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useMutation({
+    mutationFn: async (args: SubmitArgs & { parts: RecordedPart[] }) => {
+      if (!userId) throw new Error("Not signed in");
+      const recordings = await uploadRecordings(userId, args.parts);
+      const { data, error } = await supabase.functions.invoke("evaluate-speaking", {
+        body: {
+          test_id: args.testId,
+          recordings,
+          time_spent_seconds: args.timeSpent,
+          context: args.context,
+          mock_id: args.mockId ?? null,
+        },
+      });
+      if (error) throw error;
+      return data as { attempt_id: string; overall_band: number };
+    },
+    onSuccess: done,
+  });
+}
+
+export function useAttemptReview(id: string | undefined) {
+  return useQuery({
+    queryKey: ["review", id],
+    enabled: !!id,
+    staleTime: Infinity,
+    queryFn: async (): Promise<AttemptReview | null> => {
+      const { data, error } = await supabase.rpc("get_attempt_review", { p_attempt: id });
+      if (error) throw error;
+      if (!data) return null;
+      const r = data as AttemptReview & { band: number | string };
+      return { ...r, band: Number(r.band), transcript: r.transcript ?? [], questions: r.questions ?? [], extra: r.extra ?? {} };
+    },
+  });
+}
+
+/** Best band and attempt count per test, for list badges. */
+export function useBestBands() {
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useQuery({
+    queryKey: ["best-bands", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<Record<string, { best: number; count: number; lastId: string }>> => {
+      const { data, error } = await supabase
+        .from("user_attempts")
+        .select("id, test_id, overall_band, created_at")
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      const out: Record<string, { best: number; count: number; lastId: string }> = {};
+      for (const a of data) {
+        if (!a.test_id) continue;
+        const band = Number(a.overall_band);
+        const cur = out[a.test_id];
+        if (!cur) out[a.test_id] = { best: band, count: 1, lastId: a.id };
+        else {
+          cur.best = Math.max(cur.best, band);
+          cur.count += 1;
+        }
+      }
+      return out;
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Daily roadmap (PRD Flow 3)
+
+export interface RoadmapTask {
+  kind: "micro" | "active" | "vocab";
+  test_id: string;
+  module: Module;
+  title: string;
+  minutes: number;
+  skill_tag: string | null;
+  done: boolean;
+}
+
+export interface Roadmap {
+  roadmap_date: string;
+  tasks: RoadmapTask[];
+  completed_count: number;
+  is_completed: boolean;
+}
+
+export function useRoadmap(enabled = true) {
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useQuery({
+    queryKey: ["roadmap", userId],
+    enabled: !!userId && enabled,
+    queryFn: async (): Promise<Roadmap> => {
+      const { data, error } = await supabase.rpc("get_today_roadmap");
+      if (error) throw error;
+      const r = data as Record<string, any>;
+      const tasks = [r.task_1_json, r.task_2_json, r.task_3_json].filter((t) => t && t.test_id) as RoadmapTask[];
+      return { roadmap_date: r.roadmap_date, tasks, completed_count: r.completed_count, is_completed: r.is_completed };
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Band check (PRD Flow 2)
+
+export const BAND_CHECK_ORDER: { module: Module; slug: string }[] = [
+  { module: "listening", slug: "listening-diagnostic" },
+  { module: "reading", slug: "reading-diagnostic" },
+  { module: "writing", slug: "writing-diagnostic" },
+  { module: "speaking", slug: "speaking-diagnostic" },
+];
+
+export interface DiagnosticAttempt {
+  id: string;
+  module: Module;
+  overall_band: number;
+}
+
+/** Latest band-check attempt per module. */
+export function useBandCheck() {
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useQuery({
+    queryKey: ["band-check", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<Partial<Record<Module, DiagnosticAttempt>>> => {
+      const { data, error } = await supabase
+        .from("user_attempts")
+        .select("id, module, overall_band, created_at")
+        .eq("context", "diagnostic")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const out: Partial<Record<Module, DiagnosticAttempt>> = {};
+      for (const a of data) {
+        const m = a.module as Module;
+        if (!out[m]) out[m] = { id: a.id, module: m, overall_band: Number(a.overall_band) };
+      }
+      return out;
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Mock exam (PRD Flow 5)
+
+export const MOCK_ORDER: { module: Module; slug: string; minutes: number; detail: string }[] = [
+  { module: "listening", slug: "listening-mock-1", minutes: 12, detail: "10 questions, plays once" },
+  { module: "reading", slug: "reading-mock-1", minutes: 20, detail: "10 questions" },
+  { module: "writing", slug: "writing-mock-1", minutes: 40, detail: "Task 2 essay" },
+  { module: "speaking", slug: "speaking-mock-1", minutes: 14, detail: "Parts 1-3 with the AI examiner" },
+];
+
+export interface MockSession {
+  id: string;
+  started_at: string;
+  completed_at: string | null;
+  overall_band: number | null;
+  bands: Partial<Record<Module, number>>;
+}
+
+export function useMock(id: string | undefined) {
+  return useQuery({
+    queryKey: ["mock", id],
+    enabled: !!id,
+    queryFn: async (): Promise<MockSession | null> => {
+      const { data, error } = await supabase.from("mock_sessions").select("*").eq("id", id!).maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const bands = Object.fromEntries(Object.entries(data.bands_json ?? {}).map(([k, v]) => [k, Number(v)]));
+      return {
+        id: data.id,
+        started_at: data.started_at,
+        completed_at: data.completed_at,
+        overall_band: data.overall_band === null ? null : Number(data.overall_band),
+        bands,
+      };
+    },
+  });
+}
+
+export function useMocks() {
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useQuery({
+    queryKey: ["mock", "list", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mock_sessions")
+        .select("id, started_at, completed_at, overall_band")
+        .order("started_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data.map((m) => ({ ...m, overall_band: m.overall_band === null ? null : Number(m.overall_band) }));
+    },
+  });
+}
+
+export function useStartMock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("start_mock");
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["mock"] }),
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Pro access
+
+export function useRedeemKey() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { data, error } = await supabase.rpc("redeem_access_key", { p_code: code });
+      if (error) throw error;
+      return data as { ok: boolean; error?: "invalid" | "used"; product?: string };
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["profile"] }),
+  });
+}
+
+/** Drops an expired Pro back to Free when the app starts. */
+export async function refreshMyPlan() {
+  await supabase.rpc("refresh_my_plan");
+}

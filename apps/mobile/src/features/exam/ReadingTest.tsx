@@ -1,0 +1,183 @@
+// Stitch B3: Active Reading Test (Exam Mode). Passage and questions switch with a pill
+// toggle on phones and sit side by side on desktop. The highlighter marks sentences the
+// student taps, like a pen on paper.
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { type ComponentRef, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { Container, useBreakpoint } from "@/components/layout";
+import { Button, Notice } from "@/components/ui";
+import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
+import { apiErrorMessage, type AttemptContext, type TestDetail, useSubmitObjective } from "@/lib/tests";
+import { cn } from "@/lib/utils";
+import { brand } from "@/theme/tokens";
+import { useAppTheme } from "@/theme/useAppTheme";
+
+import { confirmExit, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+
+/** Paragraphs split into sentences, so each can be highlighted on its own. */
+export function sentencesOf(passage: string): string[][] {
+  return passage.split(/\n\s*\n/).map((p) => p.match(/[^.!?]+[.!?]+["')]*\s*|[^.!?]+$/g) ?? [p]);
+}
+
+function Passage({ text, marks, pen, onToggle }: { text: string; marks: Set<string>; pen: boolean; onToggle: (k: string) => void }) {
+  const paras = useMemo(() => sentencesOf(text), [text]);
+  return (
+    <View className="gap-4">
+      {paras.map((sentences, p) => (
+        <Text key={p} selectable={!pen} className="font-regular text-base leading-7 text-ink">
+          {sentences.map((s, i) => {
+            const key = `${p}:${i}`;
+            return (
+              <Text
+                key={key}
+                onPress={pen ? () => onToggle(key) : undefined}
+                className={marks.has(key) ? "bg-lime/50 text-ink" : undefined}
+              >
+                {s}
+              </Text>
+            );
+          })}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+export function ReadingTest({ test, context, mockId }: { test: TestDetail; context: AttemptContext; mockId?: string | null }) {
+  const insets = useSafeAreaInsets();
+  const { isTablet, isDesktop } = useBreakpoint();
+  const { colors } = useAppTheme();
+  const [view, setView] = useState<"passage" | "questions">("passage");
+  const [pen, setPen] = useState(false);
+  const [marks, setMarks] = useState<Set<string>>(new Set());
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const submit = useSubmitObjective();
+  const elapsed = useElapsed();
+  const qScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const positions = useRef<Record<string, number>>({});
+
+  async function send() {
+    if (submit.isPending) return;
+    setError(null);
+    try {
+      const res = await submit.mutateAsync({ testId: test.id, answers, context, mockId, timeSpent: elapsed() });
+      goAfterAttempt(res.attempt_id, context, mockId);
+    } catch (e) {
+      setError((await apiErrorMessage(e)).message);
+    }
+  }
+  const timer = useCountdown(test.time_limit_seconds ?? 1200, true, () => void send());
+  const answered = answeredCount(answers);
+  const qs = test.questions;
+  // Vocabulary and grammar drills have a one-line instruction instead of a passage.
+  const instructionsOnly = (test.passage_or_prompt ?? "").length < 160;
+  const split = isDesktop && !instructionsOnly;
+  const toggle = (k: string) =>
+    setMarks((m) => {
+      const n = new Set(m);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+
+  const penButton = (
+    <Pressable
+      onPress={() => setPen((p) => !p)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: pen }}
+      accessibilityLabel="Highlighter"
+      className={cn("h-10 w-10 items-center justify-center rounded-full border-2", pen ? "border-lime bg-lime" : "border-line bg-card")}
+    >
+      <Ionicons name="color-wand" size={18} color={pen ? brand.charcoal : colors.ink} />
+    </Pressable>
+  );
+
+  const passage = (
+    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+      {pen ? <Text className="font-medium text-xs text-muted">Tap a sentence to highlight it.</Text> : null}
+      <Passage text={test.passage_or_prompt ?? ""} marks={marks} pen={pen} onToggle={toggle} />
+    </View>
+  );
+  const questions = (
+    <View className="gap-4">
+      <QuestionJumper
+        questions={qs}
+        answers={answers}
+        onJump={(id) => qScroll.current?.scrollTo({ y: positions.current[id] ?? 0, animated: true })}
+      />
+      {qs.map((q) => (
+        <View key={q.id} onLayout={(e) => (positions.current[q.id] = e.nativeEvent.layout.y)}>
+          <QuestionCard q={q} value={answers[q.id] ?? ""} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
+        </View>
+      ))}
+    </View>
+  );
+
+  const pad = isTablet ? "px-8" : "px-5";
+  return (
+    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+      <View className={pad}>
+        <Container width="wide">
+          <ExamTopBar
+            title={test.title}
+            secondsLeft={timer.left}
+            onExit={() => void confirmExit(answered > 0)}
+            right={instructionsOnly ? undefined : penButton}
+          />
+          {split || instructionsOnly ? null : (
+            <View className="mb-3 flex-row rounded-full bg-field p-1">
+              {(["passage", "questions"] as const).map((v) => (
+                <Pressable
+                  key={v}
+                  onPress={() => setView(v)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: view === v }}
+                  className={cn("h-10 flex-1 items-center justify-center rounded-full", view === v && "bg-charcoal")}
+                >
+                  <Text className={cn("font-bold text-sm", view === v ? "text-white" : "text-ink")}>
+                    {v === "passage" ? "Reading Passage" : `Questions (1-${qs.length})`}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </Container>
+      </View>
+      {split ? (
+        <View className={cn("flex-1", pad)}>
+          <Container width="wide" className="flex-1 flex-row gap-6">
+            <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: 24 }}>
+              {passage}
+            </ScrollView>
+            <ScrollView ref={qScroll} className="flex-1" contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+              {questions}
+            </ScrollView>
+          </Container>
+        </View>
+      ) : (
+        <ScrollView
+          ref={qScroll}
+          key={view}
+          className="flex-1"
+          contentContainerClassName={pad}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Container width="form" className="gap-4">
+            {instructionsOnly ? <Text className="font-medium text-base text-muted">{test.passage_or_prompt}</Text> : null}
+            {instructionsOnly || view === "questions" ? questions : passage}
+          </Container>
+        </ScrollView>
+      )}
+      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <Container width="form" className="gap-2">
+          {error ? <Notice text={error} /> : null}
+          <Button variant="lime" label={`Submit answers (${answered}/${qs.length})`} onPress={() => void send()} loading={submit.isPending} />
+        </Container>
+      </View>
+    </View>
+  );
+}
