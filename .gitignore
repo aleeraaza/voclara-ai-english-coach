@@ -1,11 +1,5 @@
-# Rust
-/target/
-/target-*/
-**/*.rs.bk
-
 # Node
 node_modules/
-.next/
 .expo/
 dist/
 web-build/
@@ -22,3 +16,6 @@ web-build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local MCP config: holds API keys (e.g. Stitch X-Goog-Api-Key). Never commit.
+.cursor/mcp.json

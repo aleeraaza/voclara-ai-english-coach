@@ -1,0 +1,174 @@
+// Builds supabase/migrations/<stamp>_seed_content.sql from the content files and checks it:
+// every proof sentence must appear in its passage or transcript line, every answer key must
+// be one of the options, and gap answers must respect the word limit.
+//   node supabase/content/build-seed.mjs            -> writes the migration
+//   node supabase/content/build-seed.mjs --check    -> only validates
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { listening, listeningDrills } from "./listening.mjs";
+import { reading, readingDrills, vocabDrills } from "./reading.mjs";
+import { speaking, writing, writingDrills } from "./writing-speaking.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const OUT = join(here, "..", "migrations", "20261206000004_seed_content.sql");
+const TFNG = ["TRUE", "FALSE", "NOT GIVEN"];
+const errors = [];
+const fail = (slug, msg) => errors.push(`${slug}: ${msg}`);
+
+function objective(set, module, purpose) {
+  const lines = (set.script ?? []).map(([id, speaker, text]) => ({ id, speaker, text }));
+  const questions = [];
+  const answers = [];
+  const explanations = [];
+  set.questions.forEach((q, i) => {
+    const id = `q${i + 1}`;
+    let options;
+    if (q.type === "tfng") options = TFNG.map((k) => ({ key: k, text: k }));
+    else if (q.options) options = q.options.map((text, j) => ({ key: String.fromCharCode(65 + j), text }));
+    if (options && !q.answer.every((a) => options.some((o) => o.key === a))) fail(set.slug, `${id} answer not an option`);
+    if (q.type === "gap") {
+      // Only the main answer must fit; the rest are accepted spellings ("7 pm", "rain water").
+      if (q.answer[0].split(/\s+/).length > (q.limit ?? 3)) fail(set.slug, `${id} answer "${q.answer[0]}" over word limit`);
+    }
+    if (q.proof) {
+      const haystack = module === "listening" ? lines.find((l) => l.id === q.segment)?.text : set.passage;
+      if (module === "listening" && !haystack) fail(set.slug, `${id} segment ${q.segment} missing`);
+      else if (!haystack?.includes(q.proof)) fail(set.slug, `${id} proof not found: "${q.proof}"`);
+    }
+    questions.push({
+      id,
+      number: i + 1,
+      type: q.type,
+      prompt: q.prompt,
+      ...(options ? { options } : {}),
+      ...(q.type === "gap" ? { word_limit: q.limit ?? 3 } : {}),
+      skill_tag: q.tag,
+    });
+    answers.push({ id, accepted: q.answer });
+    explanations.push({
+      id,
+      explanation: q.explanation,
+      explanation_ur: q.ur ?? null,
+      proof: q.proof ?? null,
+      segment: q.segment ?? null,
+      trap: q.trap ?? null,
+    });
+  });
+  const tags = set.tags ?? [...new Set(set.questions.map((q) => q.tag))];
+  return {
+    slug: set.slug,
+    module,
+    purpose,
+    test_type: set.test_type ?? "both",
+    difficulty: set.difficulty ?? "medium",
+    title: set.title,
+    passage_or_prompt: set.passage ?? null,
+    questions_json: questions,
+    answers_json: answers,
+    explanations_json: explanations,
+    transcript_json: lines,
+    extra_json: {},
+    skill_tags: tags,
+    is_free: !!set.free,
+    time_limit_seconds: set.time ?? 5 * 60,
+  };
+}
+
+const rows = [
+  ...reading.map((s) => objective(s, "reading", s.purpose)),
+  ...readingDrills.map((s) => objective(s, "reading", "drill")),
+  ...vocabDrills.map((s) => objective(s, "reading", "drill")),
+  ...listening.map((s) => objective(s, "listening", s.purpose)),
+  ...listeningDrills.map((s) => objective(s, "listening", "drill")),
+  ...writingDrills.map((s) => objective(s, "writing", "drill")),
+  ...writing.map((w) => ({
+    slug: w.slug,
+    module: "writing",
+    purpose: w.purpose,
+    test_type: w.test_type ?? "both",
+    difficulty: "medium",
+    title: w.title,
+    passage_or_prompt: w.prompt,
+    questions_json: [],
+    answers_json: [],
+    explanations_json: [],
+    transcript_json: [],
+    extra_json: { min_words: w.min_words, ...(w.chart ? { chart: w.chart } : {}) },
+    skill_tags: w.tags,
+    is_free: !!w.free,
+    time_limit_seconds: w.time,
+  })),
+  ...speaking.map((s) => ({
+    slug: s.slug,
+    module: "speaking",
+    purpose: s.purpose,
+    test_type: "both",
+    difficulty: "medium",
+    title: s.title,
+    passage_or_prompt: s.cue.topic,
+    questions_json: [],
+    answers_json: [],
+    explanations_json: [],
+    transcript_json: [],
+    extra_json: { part1: s.part1, cue: s.cue, part3: s.part3, part2_seconds: s.part2_seconds ?? 120 },
+    skill_tags: ["speaking"],
+    is_free: !!s.free,
+    time_limit_seconds: s.purpose === "diagnostic" ? 3 * 60 : 15 * 60,
+  })),
+];
+
+const slugs = new Set();
+for (const r of rows) {
+  if (slugs.has(r.slug)) fail(r.slug, "duplicate slug");
+  slugs.add(r.slug);
+}
+
+if (errors.length) {
+  console.error(errors.join("\n"));
+  process.exit(1);
+}
+
+const lit = (v) => {
+  const s = JSON.stringify(v);
+  if (s.includes("$j$")) throw new Error("content contains $j$");
+  return `$j$${s}$j$`;
+};
+// Plain text columns are dollar-quoted as-is (lit() JSON-encodes, which is only right for jsonb).
+const text = (v) => {
+  if (v == null) return "null";
+  const str = String(v);
+  if (str.includes("$t$")) throw new Error("content contains the $t$ quote marker");
+  return "$t$" + str + "$t$";
+};
+const values = rows.map(
+  (r, i) =>
+    `(${text(r.slug)}, ${text(r.module)}, ${text(r.purpose)}, ${text(r.test_type)}, ${text(r.difficulty)}, ${text(r.title)}, ` +
+    `${text(r.passage_or_prompt)}, ${lit(r.questions_json)}::jsonb, ${lit(r.answers_json)}::jsonb, ${lit(r.explanations_json)}::jsonb, ` +
+    `${lit(r.transcript_json)}::jsonb, ${lit(r.extra_json)}::jsonb, array[${r.skill_tags.map(text).join(", ")}]::text[], ` +
+    `${r.is_free}, ${r.time_limit_seconds}, ${i})`,
+);
+
+const sql = `-- Generated by supabase/content/build-seed.mjs. Do not edit by hand: change the content
+-- files and add a new migration instead. All passages and scripts are original.
+insert into public.tests_bank (slug, module, purpose, test_type, difficulty, title, passage_or_prompt,
+    questions_json, answers_json, explanations_json, transcript_json, extra_json, skill_tags, is_free,
+    time_limit_seconds, sort_order)
+values
+${values.join(",\n")}
+on conflict (slug) do update set
+    module = excluded.module, purpose = excluded.purpose, test_type = excluded.test_type,
+    difficulty = excluded.difficulty, title = excluded.title, passage_or_prompt = excluded.passage_or_prompt,
+    questions_json = excluded.questions_json, answers_json = excluded.answers_json,
+    explanations_json = excluded.explanations_json, transcript_json = excluded.transcript_json,
+    extra_json = excluded.extra_json, skill_tags = excluded.skill_tags, is_free = excluded.is_free,
+    time_limit_seconds = excluded.time_limit_seconds, sort_order = excluded.sort_order;
+`;
+
+const counts = rows.reduce((acc, r) => ((acc[`${r.module}/${r.purpose}`] = (acc[`${r.module}/${r.purpose}`] ?? 0) + 1), acc), {});
+console.log(`${rows.length} tests OK`, counts);
+if (!process.argv.includes("--check")) {
+  writeFileSync(OUT, sql);
+  console.log("wrote", OUT);
+}
