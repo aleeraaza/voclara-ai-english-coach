@@ -1,5 +1,6 @@
-// Stitch Screen 7: AI Speaking Simulator. Part 1 and Part 3: the examiner voice reads each
-// question (recording pauses while it speaks). Part 2: cue card, 1 minute to prepare, up to
+// Stitch Screen 7 / redesign r-21: AI Speaking Simulator. Parts 1 and 3 run as a chat: the
+// mascot examiner reads each question aloud while its words appear, then the answer records
+// (recording pauses while it speaks) and shows as a bubble. Part 2: cue card, 1 minute to prepare, up to
 // 2 minutes to speak. All parts are graded together, for one speaking credit.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -10,13 +11,14 @@ import {
   useAudioRecorderState,
 } from "expo-audio";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
-import { Button, LinkButton, Notice, Pill } from "@/components/ui";
+import { AnswerBubble, MascotBubble, RecordingBubble } from "@/components/MascotChat";
+import { Button, IconChip, LinkButton, Notice, Pill } from "@/components/ui";
 import { formatClock, useElapsed } from "@/lib/exam";
 import { useProfile } from "@/lib/profile";
 import { apiErrorMessage, type AttemptContext, type RecordedPart, type TestDetail, useEvaluateSpeaking } from "@/lib/tests";
@@ -38,7 +40,7 @@ type Stage =
 const PREP_SECONDS = 60;
 
 /** Live level bars from the recorder's metering (dB, about -60 quiet to 0 loud). */
-function LevelBars({ level, active }: { level: number; active: boolean }) {
+export function LevelBars({ level, active }: { level: number; active: boolean }) {
   const norm = active ? Math.max(0, Math.min(1, (level + 60) / 60)) : 0;
   return (
     <View className="h-16 flex-row items-center justify-center gap-1.5" aria-hidden>
@@ -80,6 +82,11 @@ export function SpeakingTest({
   const [recordings, setRecordings] = useState<RecordedPart[]>([]);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
   const unmounted = useRef(false);
+  // Seconds spent on each answered question of the current part (for the chat bubbles), and
+  // where the recorder's clock stood when the current answer began.
+  const [answerSeconds, setAnswerSeconds] = useState<number[]>([]);
+  const answerStart = useRef(0);
+  const chat = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => () => {
     unmounted.current = true;
@@ -118,6 +125,7 @@ export function SpeakingTest({
       return;
     }
     const questions = (part === 1 ? extra.part1 : extra.part3) ?? [];
+    setAnswerSeconds([]);
     await recorder.prepareToRecordAsync();
     await ask(part, 0, questions);
   }
@@ -127,6 +135,7 @@ export function SpeakingTest({
     if (recorder.isRecording) recorder.pause();
     await speakText(questions[index]);
     if (unmounted.current) return;
+    answerStart.current = recorder.getStatus().durationMillis ?? 0;
     recorder.record();
     setStage({ kind: "questions", part, index, asking: false });
   }
@@ -152,6 +161,8 @@ export function SpeakingTest({
   async function nextQuestion() {
     if (stage.kind !== "questions") return;
     const questions = (stage.part === 1 ? extra.part1 : extra.part3) ?? [];
+    const spent = Math.round(((recorder.getStatus().durationMillis ?? 0) - answerStart.current) / 1000);
+    setAnswerSeconds((a) => [...a, Math.max(0, spent)]);
     if (stage.index + 1 < questions.length) await ask(stage.part, stage.index + 1, questions);
     else await finishPart(stage.part);
   }
@@ -173,7 +184,7 @@ export function SpeakingTest({
   if (evaluate.isPending) {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-surface px-8">
-        <Mascot mood="listen" size={110} glow />
+        <Mascot mood="listen" size={96} />
         <Text className="text-center font-bold text-xl text-ink">The examiner is listening to your answers</Text>
         <Text className="text-center font-regular text-base text-muted">This can take up to a minute.</Text>
         <ActivityIndicator color={colors.ink} />
@@ -183,7 +194,7 @@ export function SpeakingTest({
 
   const recording = rec.isRecording;
   const partLabel =
-    stage.kind === "questions" ? `Speaking Part ${stage.part}` : stage.kind === "prep" || stage.kind === "cue" ? "Speaking Part 2 - Cue Card" : test.title;
+    stage.kind === "questions" ? `Speaking · Part ${stage.part}` : stage.kind === "prep" || stage.kind === "cue" ? "Speaking · Part 2 cue card" : test.title;
   const clock = stage.kind === "prep" || stage.kind === "cue" ? stage.left : null;
   const cue = extra.cue;
   const credits = profile?.speaking_credits ?? 0;
@@ -192,43 +203,56 @@ export function SpeakingTest({
   let body: React.ReactNode = null;
   if (stage.kind === "intro") {
     body = (
-      <View className="gap-4">
-        <View className="items-center gap-3 rounded-card border-b-4 border-shade/40 bg-charcoal p-6">
-          <Mascot mood="wave" size={90} glow />
-          <Text className="text-center font-bold text-xl text-white">{onlyPart2 ? "One cue card" : "Parts 1, 2 and 3"}</Text>
-          <Text className="text-center font-regular text-sm text-white">
+      <View className="gap-6 pt-6">
+        <View className="items-center gap-2">
+          <Mascot mood="wave" size={80} />
+          <Text className="mt-1 text-center font-bold text-2xl text-ink">{onlyPart2 ? "One cue card" : "Parts 1, 2 and 3"}</Text>
+          <Text className="text-center font-regular text-sm text-muted">
             {onlyPart2
-              ? `You get 1 minute to prepare, then speak for up to ${speakSeconds === 60 ? "1 minute" : "2 minutes"}.`
-              : "The examiner asks short questions, then gives you a cue card, then asks follow-up questions. About 12 minutes."}
+              ? `1 minute to prepare, then speak for up to ${speakSeconds === 60 ? "1 minute" : "2 minutes"}.`
+              : "Short questions, then a cue card, then follow-up questions. About 12 minutes."}
           </Text>
         </View>
-        <View className="gap-2 rounded-card border-2 border-line bg-card p-4">
-          {["Find a quiet place and use headphones if you can.", "Speak naturally; accents are never marked down.", "Answers are graded together when you finish."].map(
-            (t) => (
-              <View key={t} className="flex-row items-start gap-2">
-                <Ionicons name="checkmark-circle" size={18} color={colors.limeText} />
-                <Text className="flex-1 font-regular text-sm text-ink">{t}</Text>
-              </View>
-            ),
-          )}
+        <View className="overflow-hidden rounded-card border border-line">
+          {(
+            [
+              ["headset-outline", "Find a quiet place. Headphones help."],
+              ["happy-outline", "Speak naturally. Accents are never marked down."],
+              ["sparkles-outline", "Everything is graded together when you finish."],
+            ] as const
+          ).map(([icon, t], i) => (
+            <View key={t} className={cn("flex-row items-center gap-3 px-3.5 py-3", i < 2 && "border-b border-line")}>
+              <IconChip icon={icon} size={32} />
+              <Text className="flex-1 font-regular text-sm text-ink">{t}</Text>
+            </View>
+          ))}
         </View>
       </View>
     );
   } else if (stage.kind === "questions") {
     const questions = (stage.part === 1 ? extra.part1 : extra.part3) ?? [];
     body = (
-      <View className="gap-4">
+      <View className="gap-3 pt-1">
         <Text className="font-medium text-sm text-muted">
-          Question {stage.index + 1} of {questions.length}
+          Part {stage.part} · question {stage.index + 1} of {questions.length}
         </Text>
-        <View className="rounded-card border-2 border-line bg-card p-5">
-          <Text className="font-bold text-xl leading-8 text-ink">{questions[stage.index]}</Text>
-        </View>
+        {questions.slice(0, stage.index + 1).map((q, i) => (
+          <View key={`${stage.part}-${i}`} className="gap-3">
+            <MascotBubble text={q} typing={i === stage.index} talking={i === stage.index && stage.asking} />
+            {i < stage.index && answerSeconds[i] != null ? <AnswerBubble seconds={answerSeconds[i]} /> : null}
+          </View>
+        ))}
+        {!stage.asking ? (
+          <RecordingBubble
+            seconds={Math.max(0, Math.round(((rec.durationMillis ?? 0) - answerStart.current) / 1000))}
+            level={rec.metering ?? -60}
+          />
+        ) : null}
       </View>
     );
   } else if (stage.kind === "prep" || stage.kind === "cue") {
     body = cue ? (
-      <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+      <View className="gap-3 rounded-card border border-line p-4">
         <Text className="font-bold text-lg text-ink">{cue.topic}</Text>
         <Text className="font-medium text-sm text-muted">You should say:</Text>
         {cue.bullets.map((b) => (
@@ -243,7 +267,7 @@ export function SpeakingTest({
   } else {
     body = (
       <View className="items-center gap-3 py-6">
-        <Mascot mood="celebrate" size={100} glow />
+        <Mascot mood="celebrate" size={88} />
         <Text className="text-center font-bold text-xl text-ink">All parts recorded</Text>
         <Text className="text-center font-regular text-base text-muted">
           {recordings.length} recording{recordings.length === 1 ? "" : "s"},{" "}
@@ -255,16 +279,26 @@ export function SpeakingTest({
   }
 
   const voiceArea =
-    stage.kind === "questions" || stage.kind === "cue" ? (
-      <View className="items-center gap-2 rounded-card bg-charcoal p-5">
+    stage.kind === "cue" ? (
+      <View className="items-center gap-2 rounded-card bg-field p-4">
         <LevelBars level={rec.metering ?? -60} active={recording} />
-        <Text className="font-medium text-sm text-white">
-          {stage.kind === "questions" && stage.asking ? "Examiner is speaking..." : recording ? `Recording ${formatClock((rec.durationMillis ?? 0) / 1000)}` : "Paused"}
-        </Text>
+        <Text className="font-medium text-sm text-ink">{recording ? `Recording ${formatClock((rec.durationMillis ?? 0) / 1000)}` : "Paused"}</Text>
       </View>
     ) : null;
 
-  const pad = isTablet ? "px-8" : "px-5";
+  // Part tabs fill as the test goes (Part 1 by question, Part 2 once recorded).
+  const partFill = (p: Part) => {
+    if (recordings.some((r) => r.part === p)) return 1;
+    if (stage.kind === "questions" && stage.part === p) {
+      const n = ((p === 1 ? extra.part1 : extra.part3) ?? []).length;
+      return n ? stage.index / n : 0;
+    }
+    if ((stage.kind === "prep" || stage.kind === "cue") && p === 2) return stage.kind === "cue" ? 0.5 : 0.1;
+    return 0;
+  };
+  const currentPart: Part | null = stage.kind === "questions" ? stage.part : stage.kind === "prep" || stage.kind === "cue" ? 2 : null;
+
+  const pad = isTablet ? "px-8" : "px-4";
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
       <View className={pad}>
@@ -277,13 +311,33 @@ export function SpeakingTest({
           />
         </Container>
       </View>
-      <ScrollView className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
+      {!onlyPart2 && stage.kind !== "intro" && stage.kind !== "done" ? (
+        <View className={pad}>
+          <Container width="form" className="flex-row gap-2 pb-3">
+            {([1, 2, 3] as Part[]).map((p) => (
+              <View key={p} className="flex-1 gap-1.5">
+                <View className="h-1 overflow-hidden rounded-full bg-field">
+                  <View className="h-full rounded-full bg-lime" style={{ width: `${Math.round(partFill(p) * 100)}%` }} />
+                </View>
+                <Text className={cn("text-center text-xs", currentPart === p ? "font-bold text-ink" : "font-medium text-muted")}>Part {p}</Text>
+              </View>
+            ))}
+          </Container>
+        </View>
+      ) : null}
+      <ScrollView
+        ref={chat}
+        className="flex-1"
+        contentContainerClassName={pad}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        onContentSizeChange={() => stage.kind === "questions" && chat.current?.scrollToEnd({ animated: true })}
+      >
         <Container width="form" className="gap-4">
           {body}
           {voiceArea}
         </Container>
       </ScrollView>
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? (
             <View className="gap-2">
@@ -293,16 +347,24 @@ export function SpeakingTest({
               ) : null}
             </View>
           ) : null}
-          {stage.kind === "intro" ? <Button variant="lime" icon="mic" label="Start speaking test" onPress={() => void begin()} /> : null}
-          {stage.kind === "prep" ? <Button variant="lime" label="I'm ready, start speaking" onPress={() => setStage({ kind: "prep", left: 0 })} /> : null}
+          {stage.kind === "intro" ? <Button icon="mic" label="Start speaking test" onPress={() => void begin()} /> : null}
+          {stage.kind === "prep" ? <Button label="I'm ready, start speaking" onPress={() => setStage({ kind: "prep", left: 0 })} /> : null}
           {stage.kind === "questions" ? (
-            <Button
-              variant="lime"
-              label="Next question"
-              icon="arrow-forward"
-              onPress={() => void nextQuestion()}
-              disabled={stage.asking}
-            />
+            <>
+              <Text className="text-center font-regular text-xs text-muted">
+                {stage.asking ? "Listen to the question..." : "Answer out loud, then tap the button."}
+              </Text>
+              {stage.asking ? (
+                <Button label="Listening..." icon="headset-outline" disabled onPress={() => undefined} />
+              ) : (
+                <Button
+                  label={
+                    stage.index + 1 < ((stage.part === 1 ? extra.part1 : extra.part3) ?? []).length ? "Next question" : `Finish Part ${stage.part}`
+                  }
+                  onPress={() => void nextQuestion()}
+                />
+              )}
+            </>
           ) : null}
           {stage.kind === "cue" ? (
             <View className="flex-row items-center justify-center">
@@ -317,7 +379,7 @@ export function SpeakingTest({
             </View>
           ) : null}
           {stage.kind === "done" ? (
-            <Button variant="lime" icon="sparkles" label="Submit for AI Examiner Grading" onPress={() => void submit()} />
+            <Button label="Submit for AI marking" onPress={() => void submit()} />
           ) : null}
         </Container>
       </View>

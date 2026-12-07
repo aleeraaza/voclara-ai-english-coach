@@ -13,6 +13,17 @@
       "autoPort": false
     },
     {
+      "name": "mobile-web-clear",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location apps/mobile; npx.cmd expo start --web --port 8081 --clear"
+      ],
+      "port": 8081,
+      "autoPort": false
+    },
+    {
       "name": "mobile-web-local",
       "runtimeExecutable": "powershell",
       "runtimeArgs": [

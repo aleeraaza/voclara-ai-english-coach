@@ -15,6 +15,7 @@ module.exports = {
         coral: "#FF5A5F",
         success: "#3FAE5A",
         danger: "#E5484D",
+        "danger-strong": "#C2292E",
         charcoal: "#242424",
         shade: "#000000",
         // Surfaces that switch with the theme (see global.css)
@@ -50,8 +51,8 @@ module.exports = {
         bold: ["Roboto_700Bold"],
       },
       borderRadius: {
-        card: "24px",
-        field: "16px",
+        card: "18px",
+        field: "12px",
       },
     },
   },

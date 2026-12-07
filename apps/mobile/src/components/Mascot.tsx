@@ -242,18 +242,21 @@ export function Mascot({
   glow = false,
   look,
   talking = false,
+  still = false,
 }: {
   mood?: MascotMood;
   size?: number;
   glow?: boolean;
   look?: MascotLook;
   talking?: boolean;
+  /** Freeze the idle motion (the splash art is drawn from a still mascot). */
+  still?: boolean;
 }) {
   const box = size * 1.4;
   const k = box / 200; // artwork units -> pixels
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const reduced = useReducedMotion();
-  const on = !reduced;
+  const on = !reduced && !still;
 
   const t = useLoop(LOOP[mood], on);
   const fx = useLoop(1200, on);

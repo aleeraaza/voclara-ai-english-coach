@@ -1,23 +1,22 @@
 // Screen A5: OTP Verification (sign-up confirmation and password reset)
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, router } from "expo-router";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
 
+import { CODE_LENGTH, CodeInput } from "@/components/authParts";
 import { Button, Card, Emblem, LinkButton, Notice, PageTitle, Screen, TopBar } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
 export default function VerifyOtp() {
   const email = useAuthStore((s) => s.pendingEmail);
   const purpose = useAuthStore((s) => s.pendingPurpose);
   const setRecovering = useAuthStore((s) => s.setRecovering);
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -79,42 +78,7 @@ export default function VerifyOtp() {
         </View>
 
         <Card className="gap-5">
-          <View className="gap-2">
-            <Text className="font-bold text-xs uppercase tracking-wider text-muted">6-digit code</Text>
-            <Pressable
-              onPress={() => inputRef.current?.focus()}
-              accessibilityLabel="Enter the 6-digit code"
-              className="flex-row gap-2"
-            >
-              {Array.from({ length: CODE_LENGTH }, (_, i) => {
-                const filled = i < code.length;
-                const active = i === code.length;
-                return (
-                  <View
-                    key={i}
-                    className={`h-14 flex-1 items-center justify-center rounded-field border-2 ${
-                      active ? "border-ink bg-card" : filled ? "border-lime bg-field" : "border-line bg-field"
-                    }`}
-                  >
-                    <Text className="font-bold text-2xl text-ink">{code[i] ?? ""}</Text>
-                  </View>
-                );
-              })}
-            </Pressable>
-          </View>
-          {/* One real input behind the boxes, so paste and SMS/email autofill work. */}
-          <TextInput
-            ref={inputRef}
-            value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, CODE_LENGTH))}
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            maxLength={CODE_LENGTH}
-            autoFocus
-            accessibilityLabel="6-digit code"
-            className="absolute h-px w-px opacity-0"
-          />
+          <CodeInput code={code} onChange={setCode} />
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-1.5">

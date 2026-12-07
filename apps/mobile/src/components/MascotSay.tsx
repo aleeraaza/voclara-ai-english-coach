@@ -44,6 +44,7 @@ export function MascotSay({
   glow = false,
   tone = "card",
   textClassName,
+  compact = false,
 }: {
   text: string;
   mood?: MascotMood;
@@ -53,22 +54,24 @@ export function MascotSay({
   /** "card" on light surfaces; "dark" on charcoal hero tiles. */
   tone?: "card" | "dark";
   textClassName?: string;
+  /** A one-line tip row (small mascot, small text) for screens that need the space. */
+  compact?: boolean;
 }) {
   const shown = useTypewriter(text);
   const talking = shown < text.length;
   return (
-    <View className="flex-row items-end gap-2">
-      <Mascot mood={mood} size={size} look={look} talking={talking} glow={glow} />
+    <View className={cn("flex-row gap-2", compact ? "items-center" : "items-end")}>
+      <Mascot mood={mood} size={compact ? 36 : size} look={look} talking={talking} glow={glow} />
       <View
         accessible
         accessibilityLabel={text}
         accessibilityLiveRegion="polite"
         className={cn(
-          "mb-3 flex-1 rounded-card rounded-bl-md border-2 px-4 py-3",
+          compact ? "flex-1 rounded-card border-2 px-3 py-2" : "mb-3 flex-1 rounded-card rounded-bl-md border-2 px-4 py-3",
           tone === "dark" ? "border-white/15 bg-white/10" : "border-line bg-card",
         )}
       >
-        <Text className={cn("font-bold text-lg", tone === "dark" ? "text-white" : "text-ink", textClassName)}>
+        <Text className={cn(compact ? "font-semibold text-sm" : "font-bold text-lg", tone === "dark" ? "text-white" : "text-ink", textClassName)}>
           {text.slice(0, shown)}
           <Text style={{ opacity: 0 }}>{text.slice(shown)}</Text>
         </Text>

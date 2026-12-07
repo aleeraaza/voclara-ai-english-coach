@@ -70,7 +70,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
 
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
-      <View className={isTablet ? "px-8" : "px-5"}>
+      <View className={isTablet ? "px-8" : "px-4"}>
         <Container width="form">
           <ExamTopBar
             title={test.title}
@@ -82,11 +82,11 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
       <KeyboardScroll
         ref={scroll}
         className="flex-1"
-        contentContainerClassName={isTablet ? "px-8" : "px-5"}
+        contentContainerClassName={isTablet ? "px-8" : "px-4"}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
         <Container width="form" className="gap-4">
-          <View className="gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
+          <View className="gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-4">
             <View className="flex-row items-center justify-between">
               <ExamModePill label="Exam Mode: Plays Once" />
               <Ionicons name="headset" size={22} color={brand.lime} />
@@ -129,7 +129,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
           ))}
         </Container>
       </KeyboardScroll>
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t-2 border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
           <View className="flex-row items-center gap-2">

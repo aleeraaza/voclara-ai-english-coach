@@ -10,7 +10,14 @@ import { speakText, stopSpeaking } from "@/features/exam/speech";
 import type { AttemptReview } from "@/lib/tests";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { BandHero, ReportShell } from "./parts";
+import { BandHero, CriteriaGrid, ReportShell } from "./parts";
+
+const SHORT: Record<string, string> = {
+  fluency_coherence: "Fluency",
+  lexical_resource: "Vocabulary",
+  grammar_accuracy: "Grammar",
+  pronunciation: "Pronunciation",
+};
 
 const CRITERIA: [string, string][] = [
   ["fluency_coherence", "Fluency & Coherence"],
@@ -60,7 +67,6 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
       footer={
         review.test_id ? (
           <Button
-            variant="lime"
             label={hasPart3 ? "Practise again" : "Try another cue card"}
             onPress={() =>
               hasPart3 ? router.replace({ pathname: "/test/[id]", params: { id: review.test_id! } }) : router.replace({ pathname: "/sets/[module]", params: { module: "speaking" } })
@@ -69,17 +75,22 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
         ) : undefined
       }
     >
-      <BandHero band={review.band} label="Overall speaking band" mood="celebrate" />
+      <BandHero band={review.band} label="Overall speaking band">
+        <CriteriaGrid items={CRITERIA.map(([key, name]) => ({ name: SHORT[key] ?? name, score: Number(review.criteria[key] ?? 0) }))} />
+      </BandHero>
 
-      <View className="flex-row flex-wrap gap-3">
-        {CRITERIA.map(([key, name]) => (
-          <View key={key} className="min-w-[45%] flex-1 gap-1 rounded-card border-2 border-line bg-card p-4">
-            <Text className="font-medium text-xs text-muted">{name}</Text>
-            <Text className="font-bold text-2xl text-ink">{Number(review.criteria[key] ?? 0).toFixed(1)}</Text>
-            {fb.criteria_feedback?.[key] ? <Text className="font-regular text-xs text-muted">{fb.criteria_feedback[key]}</Text> : null}
-          </View>
-        ))}
-      </View>
+      {CRITERIA.some(([key]) => fb.criteria_feedback?.[key]) ? (
+        <View className="gap-3">
+          {CRITERIA.map(([key, name]) =>
+            fb.criteria_feedback?.[key] ? (
+              <View key={key} className="gap-0.5">
+                <Text className="font-semibold text-sm text-ink">{name}</Text>
+                <Text className="font-regular text-sm text-muted">{fb.criteria_feedback[key]}</Text>
+              </View>
+            ) : null,
+          )}
+        </View>
+      ) : null}
 
       {m ? (
         <View className="flex-row gap-3">

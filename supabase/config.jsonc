@@ -206,9 +206,12 @@
     // Allow/disallow new user signups to your project. Existing users can still sign in.
     "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
-    "enable_anonymous_sign_ins": false,
+    // Guest mode: "Get Started" makes an anonymous user; "Save your progress" adds an email
+    // or Google to that same user. Guests can't use AI grading (Edge Functions check).
+    "enable_anonymous_sign_ins": true,
     // Allow/disallow testing manual linking of accounts
-    "enable_manual_linking": false,
+    // Needed for linkIdentity(): a guest saving their progress with Google.
+    "enable_manual_linking": true,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
     // PRD screen A6: at least 8 characters and 1 number.
     "minimum_password_length": 8,
@@ -294,6 +297,11 @@
         "recovery": {
           "subject": "Your password reset code",
           "content_path": "./supabase/templates/recovery.html"
+        },
+        // A guest saving their progress adds an email to their account: same 6-digit code.
+        "email_change": {
+          "subject": "Your verification code",
+          "content_path": "./supabase/templates/email-change.html"
         }
       },
 

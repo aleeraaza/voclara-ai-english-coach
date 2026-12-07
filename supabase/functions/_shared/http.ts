@@ -46,6 +46,23 @@ export async function requireUser(req: Request): Promise<User> {
   return data.user;
 }
 
+/** Guests (anonymous "try before sign-up" users) have no email or Google attached yet. */
+export function isGuest(user: Pick<User, "is_anonymous">): boolean {
+  return user.is_anonymous === true;
+}
+
+/**
+ * Like requireUser, but refuses guests with 403 account_required. Use it for anything that
+ * spends money (AI grading), so a reinstall can't mint endless free credits.
+ */
+export async function requireFullAccount(req: Request): Promise<User> {
+  const user = await requireUser(req);
+  if (isGuest(user)) {
+    throw new HttpError(403, "account_required", "Create a free account to get AI feedback.");
+  }
+  return user;
+}
+
 /** Wraps a handler with CORS, JSON errors and no transcript/essay logging. */
 export function serve(handler: (req: Request) => Promise<Response>) {
   Deno.serve(async (req) => {

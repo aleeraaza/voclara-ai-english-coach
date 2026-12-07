@@ -11,53 +11,58 @@ import { Mascot } from "@/components/Mascot";
 import { Button, IconButton, LinkButton, Notice, Screen, TextField } from "@/components/ui";
 import { notify } from "@/lib/confirm";
 import { useProfile } from "@/lib/profile";
+import { useIsGuest } from "@/store/useAuthStore";
 import { accessKeyUrl, type Currency, type PlanId, PRICES, storeBillingEnabled } from "@/lib/purchases";
 import { apiErrorMessage, useRedeemKey } from "@/lib/tests";
 import { cn } from "@/lib/utils";
-import { brand } from "@/theme/tokens";
+import { useAppTheme } from "@/theme/useAppTheme";
 
 const BENEFITS = [
-  "Unlimited AI Essay Grading & Band 8 Rewrites",
-  "20 AI Speaking Credits + Pronunciation Drills",
+  "Unlimited AI essay grading",
+  "20 AI speaking checks + pronunciation drills",
   "Every Listening and Reading set",
-  "Weekly full-length mock exam",
+  "A full mock test every week",
 ];
 
-function PlanCard({
+function PlanRow({
   id,
   title,
+  sub,
   price,
-  per,
   badge,
   plan,
   onSelect,
 }: {
   id: PlanId;
   title: string;
+  sub: string;
   price: string;
-  per: string;
   badge?: string;
   plan: PlanId;
   onSelect: (p: PlanId) => void;
 }) {
+  const on = plan === id;
   return (
     <Pressable
       onPress={() => onSelect(id)}
       accessibilityRole="radio"
-      accessibilityState={{ checked: plan === id }}
-      accessibilityLabel={`${title}, ${price} ${per}`}
-      className={cn("gap-1 rounded-card border-2 p-4", plan === id ? "border-lime bg-lime/10" : "border-white/15 bg-white/5")}
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={`${title}, ${price}. ${sub}`}
+      className={cn("flex-row items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-3", on ? "border-ink bg-lime/15" : "border-line bg-card")}
     >
-      {badge ? (
-        <View className="absolute -top-3 right-4 rounded-full bg-orange px-3 py-1">
-          <Text className="font-bold text-xs text-charcoal">{badge}</Text>
+      <View className={cn("h-5 w-5 rounded-full", on ? "border-[6px] border-ink" : "border-[1.5px] border-muted")} />
+      <View className="flex-1">
+        <View className="flex-row items-center gap-2">
+          <Text className="font-semibold text-[15px] text-ink">{title}</Text>
+          {badge ? (
+            <View className="rounded-full bg-lime px-2 py-0.5">
+              <Text className="font-semibold text-[11px] text-charcoal">{badge}</Text>
+            </View>
+          ) : null}
         </View>
-      ) : null}
-      <Text className="font-bold text-base text-white">{title}</Text>
-      <Text className="font-bold text-2xl text-white">
-        {price}
-        <Text className="font-regular text-sm text-white/70"> {per}</Text>
-      </Text>
+        <Text className="font-regular text-xs text-muted">{sub}</Text>
+      </View>
+      <Text className="font-bold text-[15px] text-ink">{price}</Text>
     </Pressable>
   );
 }
@@ -69,11 +74,18 @@ export default function Paywall() {
   const [currency, setCurrency] = useState<Currency>("PKR");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const { colors } = useAppTheme();
   const pro = profile?.plan_status === "pro";
+  const guest = useIsGuest();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
 
   async function onRedeem() {
     setMessage(null);
+    if (guest) {
+      router.push("/save-progress");
+      return;
+    }
     if (!code.trim()) {
       setMessage({ tone: "danger", text: "Enter the key from your payment receipt." });
       return;
@@ -95,6 +107,11 @@ export default function Paywall() {
   }
 
   function onStart() {
+    // Pro must belong to a real account, or it would be lost with a guest session.
+    if (guest) {
+      router.push("/save-progress");
+      return;
+    }
     if (storeBillingEnabled) {
       notify("Google Play", "Purchases open in the store version of the app.");
       return;
@@ -103,73 +120,115 @@ export default function Paywall() {
     else notify("Pay with JazzCash, Easypaisa or UPI", "Buy an access key from our payment page, then enter it below. Google Play billing is coming soon.");
   }
 
+  const examLine = profile?.exam_date
+    ? new Date(`${profile.exam_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    : null;
+  const target = (profile?.target_band ?? 7).toFixed(1);
+
   return (
     <Screen
-        width="form"
-        footer={
-          pro ? (
-            <Button variant="lime" label="Back to practice" onPress={close} />
-          ) : (
-            <View className="gap-1">
-              <Button variant="lime" label={storeBillingEnabled ? "Start 3-Day Free Trial" : "Get Pro"} onPress={onStart} />
-              <View className="items-center pt-1">
-                <LinkButton tone="muted" label="No thanks, continue free" onPress={close} />
-              </View>
-            </View>
-          )
-        }
-      >
-        <View className="h-16 flex-row items-center justify-end">
-          <IconButton icon="close" label="Close" onPress={close} />
-        </View>
-        <View className="gap-6">
-          <View className="items-center gap-3">
-            <Mascot mood="celebrate" size={90} glow />
-            <Text className="text-center font-bold text-3xl text-ink">
-              {pro ? "You're a Pro Member" : `Reach Band ${(profile?.target_band ?? 7.5).toFixed(1)}+ Faster with Pro`}
+      width="form"
+      footer={
+        pro ? (
+          <Button label="Back to practice" onPress={close} />
+        ) : (
+          <View className="gap-1">
+            {/* Lead with what they get and what it costs; a guest is sent to save their
+                progress after the tap (onStart), not told about it up front. */}
+            <Button
+              label={
+                storeBillingEnabled ? "Start 3-day free trial" : `Get Pro · ${PRICES[currency][plan]}${plan === "pro_month" ? " a month" : ""}`
+              }
+              onPress={onStart}
+            />
+            <Text className="pt-1 text-center font-regular text-xs text-muted">
+              {storeBillingEnabled
+                ? "Cancel anytime in Google Play."
+                : plan === "pro_quarter"
+                  ? "One payment for 3 months. No auto-renewal."
+                  : "One payment for 1 month. No auto-renewal."}
             </Text>
+            <View className="items-center">
+              <LinkButton tone="muted" label="No thanks, continue free" onPress={close} />
+            </View>
           </View>
+        )
+      }
+    >
+      <View className="h-14 flex-row items-center justify-end">
+        <IconButton icon="close" label="Close" onPress={close} />
+      </View>
+      <View className="gap-6">
+        <View className="items-center gap-1.5">
+          <Mascot mood="celebrate" size={72} />
+          <Text className="mt-1 text-center font-bold text-2xl text-ink">
+            {pro ? "You're on Pro" : examLine ? `Reach ${target} by ${examLine}` : `Reach Band ${target} with Pro`}
+          </Text>
+          <Text className="text-center font-regular text-sm text-muted">
+            {pro && profile?.pro_until
+              ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}`
+              : "Everything you need to practise every day."}
+          </Text>
+        </View>
 
-          <View className="gap-3 rounded-card bg-charcoal p-5">
-            {BENEFITS.map((b) => (
-              <View key={b} className="flex-row items-center gap-3">
-                <Ionicons name="checkmark-circle" size={22} color={brand.lime} />
-                <Text className="flex-1 font-medium text-base text-white">{b}</Text>
-              </View>
-            ))}
-          </View>
+        <View className="overflow-hidden rounded-card border border-line">
+          {BENEFITS.map((b, i) => (
+            <View key={b} className={cn("flex-row items-center gap-3 px-3.5 py-3", i < BENEFITS.length - 1 && "border-b border-line")}>
+              <Ionicons name="checkmark" size={18} color={colors.limeText} />
+              <Text className="flex-1 font-medium text-[15px] text-ink">{b}</Text>
+            </View>
+          ))}
+        </View>
 
-          {pro ? null : (
-            <View className="gap-4 rounded-card bg-charcoal p-5">
-              <View className="flex-row self-center rounded-full bg-white/10 p-1">
+        {pro ? null : (
+          <View className="gap-2.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-semibold text-[17px] text-ink">Choose a plan</Text>
+              <View className="flex-row rounded-full bg-field p-[3px]">
                 {(["PKR", "INR"] as const).map((c) => (
                   <Pressable
                     key={c}
                     onPress={() => setCurrency(c)}
-                    className={cn("rounded-full px-4 py-1.5", currency === c && "bg-lime")}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: currency === c }}
+                    className={cn("rounded-full px-3 py-1", currency === c && "bg-surface")}
                   >
-                    <Text className={cn("font-bold text-xs", currency === c ? "text-charcoal" : "text-white")}>{c}</Text>
+                    <Text className={cn("text-xs", currency === c ? "font-semibold text-ink" : "font-medium text-muted")}>{c}</Text>
                   </Pressable>
                 ))}
               </View>
-              <PlanCard plan={plan} onSelect={setPlan} id="pro_quarter" title="3-Month Exam Pass" price={PRICES[currency].pro_quarter} per="once" badge="Best Value - Save 35%" />
-              <PlanCard plan={plan} onSelect={setPlan} id="pro_month" title="Monthly Plan" price={PRICES[currency].pro_month} per="/ month" />
             </View>
-          )}
-
-          <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
-            <Text className="font-bold text-base text-ink">Have an access key?</Text>
-            <Text className="font-regular text-sm text-muted">
-              Paid with JazzCash, Easypaisa or UPI? Enter the key from your receipt.
-            </Text>
-            <TextField value={code} onChangeText={setCode} placeholder="IP-XXXX-XXXX-XXXX" autoCapitalize="characters" icon="key-outline" />
-            {message ? <Notice tone={message.tone} text={message.text} /> : null}
-            <Button variant="outline" label="Redeem key" onPress={() => void onRedeem()} loading={redeem.isPending} />
+            <PlanRow plan={plan} onSelect={setPlan} id="pro_quarter" title="3-month exam pass" sub="Best value · save 35%" price={PRICES[currency].pro_quarter} />
+            <PlanRow plan={plan} onSelect={setPlan} id="pro_month" title="Monthly" sub="1 month at a time" price={PRICES[currency].pro_month} />
           </View>
-          <Text className="text-center font-regular text-xs text-muted">
-            IELTS-style practice. Not affiliated with IELTS, the British Council or IDP.
-          </Text>
+        )}
+
+        <View className="overflow-hidden rounded-card border border-line">
+          <Pressable
+            onPress={() => setKeyOpen((o) => !o)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: keyOpen }}
+            className="flex-row items-center gap-3 px-3.5 py-3"
+          >
+            <Ionicons name="key-outline" size={18} color={colors.ink} />
+            <View className="flex-1">
+              <Text className="font-semibold text-[15px] text-ink">Have an access key?</Text>
+              <Text className="font-regular text-xs text-muted">Paid with JazzCash, Easypaisa or UPI</Text>
+            </View>
+            <Ionicons name={keyOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+          </Pressable>
+          {keyOpen ? (
+            <View className="gap-3 border-t border-line p-3.5">
+              <TextField value={code} onChangeText={setCode} placeholder="IP-XXXX-XXXX-XXXX" autoCapitalize="characters" icon="key-outline" />
+              {message ? <Notice tone={message.tone} text={message.text} /> : null}
+              <Button variant="outline" label="Redeem key" onPress={() => void onRedeem()} loading={redeem.isPending} />
+            </View>
+          ) : null}
         </View>
+        <Text className="text-center font-regular text-xs text-muted">
+          IELTS-style practice. Not affiliated with IELTS, the British Council or IDP.
+        </Text>
+      </View>
     </Screen>
   );
 }

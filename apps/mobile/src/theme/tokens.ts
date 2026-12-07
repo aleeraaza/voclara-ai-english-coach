@@ -7,6 +7,8 @@ export const brand = {
   coral: "#FF5A5F",
   success: "#3FAE5A",
   danger: "#E5484D",
+  /** Deeper red for filled destructive buttons: white text on it passes AA (danger doesn't). */
+  dangerStrong: "#C2292E",
   /** Fixed dark text/fill used on lime and orange in both themes. */
   charcoal: "#242424",
   /** Darkens the chunky bottom edge of buttons and hero cards (used at 20% alpha). */
@@ -32,12 +34,13 @@ export const mascotColors = {
 
 export const palette = {
   light: {
-    surface: "#F6F6F6",
+    // Redesign v3: white pages; cards and rows are told apart by thin lines, not shadows.
+    surface: "#FFFFFF",
     card: "#FFFFFF",
     ink: "#242424",
     muted: "#6B6B6B",
-    line: "#E4E4E4",
-    field: "#F0F0F0",
+    line: "#EBEBEB",
+    field: "#F4F4F4",
     inverse: "#242424",
     onInverse: "#FFFFFF",
     accentText: "#D67500",
@@ -46,11 +49,11 @@ export const palette = {
   },
   dark: {
     surface: "#121212",
-    card: "#242424",
+    card: "#1A1A1A",
     ink: "#FFFFFF",
     muted: "#AAAAAA",
-    line: "#3A3A3A",
-    field: "#2E2E2E",
+    line: "#2C2C2C",
+    field: "#242424",
     inverse: "#BCEB5B",
     onInverse: "#121212",
     accentText: "#FF910C",

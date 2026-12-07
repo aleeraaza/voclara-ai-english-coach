@@ -5,7 +5,6 @@ import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
 import { Button, Card, IconButton, ListCard, ListRow, Notice, Pill, Screen, SectionLabel, Tag } from "@/components/ui";
-import { formatClock } from "@/lib/exam";
 import { useProfile } from "@/lib/profile";
 import { MODULE_LABEL } from "@/lib/tags";
 import { apiErrorMessage, MOCK_ORDER, useMocks, useStartMock } from "@/lib/tests";
@@ -57,11 +56,11 @@ export default function MockLobby() {
         <Text className="font-bold text-lg text-ink">Full Mock Test #{past.length + 1}</Text>
       </View>
       <View className="gap-5">
-        <View className="flex-row items-center gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
+        <View className="flex-row items-center gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-4">
           <Mascot mood="fire" size={64} glow />
           <View className="flex-1 gap-2">
             <Text className="font-bold text-xl text-white">Exam Simulation</Text>
-            <Pill tone="lime" label={`Total Time: ${formatClock(total * 60)}`} />
+            <Pill tone="lime" label={`About ${total} min`} />
           </View>
         </View>
         <Card className="gap-3">
@@ -88,7 +87,7 @@ export default function MockLobby() {
             </Text>
           ))}
           <Text className="pt-1 font-regular text-xs text-muted">
-            This practice mock is shorter than the real exam (about {Math.round(total / 5) * 5} minutes) and uses one speaking credit.
+            This practice mock takes about {total} minutes, shorter than the real exam (about 2 hours 45 minutes), and uses one speaking credit.
           </Text>
         </Card>
         {past.length ? (

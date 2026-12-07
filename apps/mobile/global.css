@@ -8,12 +8,12 @@
  * Values are "R G B" so Tailwind opacity modifiers (bg-lime/20) work.
  */
 :root {
-  --surface: 246 246 246;
+  --surface: 255 255 255;
   --card: 255 255 255;
   --ink: 36 36 36;
   --muted: 107 107 107;
-  --line: 228 228 228;
-  --field: 240 240 240;
+  --line: 235 235 235;
+  --field: 244 244 244;
   --inverse: 36 36 36;
   --on-inverse: 255 255 255;
   --accent-text: 214 117 0;

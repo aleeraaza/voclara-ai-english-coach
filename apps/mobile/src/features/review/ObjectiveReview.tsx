@@ -53,7 +53,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   const title = review.test_title ?? MODULE_LABEL[review.module];
 
   const context = isListening ? (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
       <Text className="font-bold text-xs uppercase tracking-wider text-muted">Transcript</Text>
       {review.transcript.map((l) => {
         const hit = l.id === current?.segment;
@@ -87,7 +87,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
       })}
     </View>
   ) : (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
       <Text className="font-bold text-xs uppercase tracking-wider text-muted">Passage</Text>
       {(review.passage ?? "").split(/\n\s*\n/).map((para, i) => (
         <Text key={i} selectable className="font-regular text-base leading-7 text-ink">
@@ -102,7 +102,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   );
 
   const diagnosis = current ? (
-    <View className="gap-4 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-4 rounded-card border-2 border-line bg-card p-4">
       <View className="flex-row items-center justify-between gap-2">
         <Text className="font-bold text-base text-ink">Question {question?.number ?? ""}</Text>
         <Tag tone="purple" label={tagLabel(current.skill_tag)} />
@@ -140,7 +140,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
     </View>
   );
 
-  const pad = isTablet ? "px-8" : "px-5";
+  const pad = isTablet ? "px-8" : "px-4";
   const scoreLabel = `Score: ${review.correct ?? 0}/${review.total ?? 0} (Band ${review.band.toFixed(1)})`;
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
@@ -201,7 +201,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
           </Container>
         </ScrollView>
       )}
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t-2 border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {list.length > 1 ? (
             <View className="flex-row gap-2">

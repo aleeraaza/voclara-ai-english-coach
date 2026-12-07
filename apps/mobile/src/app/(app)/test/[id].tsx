@@ -1,10 +1,11 @@
 // Opens any test by id and hands it to the right exam screen.
 //   /test/<id>?context=practice|diagnostic|mock|drill&mock=<mock id>&parts=2
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
-import { Button, Screen } from "@/components/ui";
+import { Button, Card, Screen } from "@/components/ui";
 import { ExamMessage } from "@/features/exam/common";
 import { ListeningTest } from "@/features/exam/ListeningTest";
 import { ReadingTest } from "@/features/exam/ReadingTest";
@@ -12,6 +13,7 @@ import { SpeakingTest } from "@/features/exam/SpeakingTest";
 import { WritingTest } from "@/features/exam/WritingTest";
 import type { AttemptContext } from "@/lib/tests";
 import { useTest } from "@/lib/tests";
+import { useIsGuest } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const CONTEXTS: AttemptContext[] = ["practice", "diagnostic", "mock", "drill"];
@@ -20,6 +22,7 @@ export default function TestScreen() {
   const params = useLocalSearchParams<{ id: string; context?: string; mock?: string; parts?: string }>();
   const { colors } = useAppTheme();
   const test = useTest(params.id);
+  const guest = useIsGuest();
   const context = (CONTEXTS as string[]).includes(params.context ?? "") ? (params.context as AttemptContext) : "practice";
   const mockId = params.mock || null;
 
@@ -57,6 +60,44 @@ export default function TestScreen() {
               </View>
             }
           />
+        </View>
+      </Screen>
+    );
+  }
+
+  // AI grading costs money, so guests save their progress (free) before Writing/Speaking.
+  if (guest && (data.module === "speaking" || (data.module === "writing" && data.purpose !== "drill"))) {
+    const skill = data.module === "speaking" ? "Speaking" : "Writing";
+    return (
+      <Screen
+        width="form"
+        footer={
+          <View className="gap-2">
+            <Button label="Save my progress" onPress={() => router.replace("/save-progress")} />
+            <Button variant="ghost" label="Not now" onPress={() => router.back()} />
+          </View>
+        }
+      >
+        <View className="flex-1 justify-center gap-5 py-6">
+          <View className="items-center gap-3">
+            <Mascot mood="shy" size={96} />
+            <Text className="text-center font-bold text-2xl text-ink">Save your progress to get AI feedback</Text>
+            <Text className="text-center font-regular text-base text-muted">
+              {skill} is graded by our AI examiner. A free account unlocks it and keeps everything you&apos;ve done.
+            </Text>
+          </View>
+          <Card className="gap-3">
+            {[
+              `A band score for ${skill} on all four criteria`,
+              data.module === "speaking" ? "Your transcript, fillers and pronunciation tips" : "Line-by-line fixes and a Band 8 rewrite",
+              "Your band, daily plan and streak, saved to your account",
+            ].map((line) => (
+              <View key={line} className="flex-row items-start gap-3">
+                <Ionicons name="checkmark" size={18} color={colors.limeText} />
+                <Text className="flex-1 font-regular text-[15px] text-ink">{line}</Text>
+              </View>
+            ))}
+          </Card>
         </View>
       </Screen>
     );

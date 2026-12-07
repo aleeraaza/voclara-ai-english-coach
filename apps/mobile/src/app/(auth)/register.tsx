@@ -8,7 +8,7 @@ import {
   Card,
   Divider,
   GoogleButton,
-  LegalNote,
+  AgreeNote,
   LinkButton,
   Notice,
   PageTitle,
@@ -17,24 +17,12 @@ import {
   TextField,
   TopBar,
 } from "@/components/ui";
+import { StrengthBars } from "@/components/authParts";
 import { Mascot } from "@/components/Mascot";
 import { useFormMascot } from "@/components/useFormMascot";
 import { authErrorMessage, EXISTING_ACCOUNT_MESSAGE, isExistingAccount, isValidEmail, passwordChecks, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
-
-function StrengthBars({ password }: { password: string }) {
-  const c = passwordChecks(password, password);
-  const score = [c.length, c.number, c.letter && password.length >= 12].filter(Boolean).length;
-  const fill = score === 3 ? "bg-success" : score === 2 ? "bg-orange" : "bg-danger";
-  return (
-    <View className="flex-row gap-1.5" accessibilityLabel={`Password strength ${score} of 3`}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} className={`h-1.5 flex-1 rounded-full ${i < score ? fill : "bg-field"}`} />
-      ))}
-    </View>
-  );
-}
 
 export default function Register() {
   const setPending = useAuthStore((s) => s.setPending);
@@ -186,7 +174,7 @@ export default function Register() {
           <Text className="font-regular text-base text-muted">Already have an account?</Text>
           <LinkButton label="Log In" onPress={() => router.replace("/login")} />
         </View>
-        <LegalNote text="IELTS-style practice. By continuing you agree to our Terms and Privacy Policy." />
+        <AgreeNote />
       </View>
     </Screen>
   );

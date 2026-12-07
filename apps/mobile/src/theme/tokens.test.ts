@@ -1,4 +1,4 @@
-import { palette, themeVars } from "./tokens";
+import { brand, palette, themeVars } from "./tokens";
 
 // WCAG contrast ratio between two hex colours.
 function luminance(hex: string) {
@@ -41,4 +41,8 @@ describe.each(["light", "dark"] as const)("%s theme", (scheme) => {
 it("dark text on lime and orange accents passes AA", () => {
   expect(contrast("#242424", "#BCEB5B")).toBeGreaterThanOrEqual(4.5);
   expect(contrast("#242424", "#FF910C")).toBeGreaterThanOrEqual(4.5);
+});
+
+it("white text on the delete button's red passes AA", () => {
+  expect(contrast(brand.white, brand.dangerStrong)).toBeGreaterThanOrEqual(4.5);
 });

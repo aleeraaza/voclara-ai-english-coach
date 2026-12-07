@@ -3,6 +3,7 @@
 // hover and focus states; layouts follow the Stitch designs and colours follow PRD 9.1
 // through the Tailwind theme names.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { type ComponentProps, type ReactNode, type Ref, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, type TextInputInstance, type TextInputProps, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -43,7 +44,7 @@ export function Screen({
   children: ReactNode;
   scroll?: boolean;
   footer?: ReactNode;
-  /** Set false on tab screens, where the floating nav bar handles the bottom. */
+  /** Set false on tab screens, where the bottom nav bar handles the bottom inset. */
   bottomInset?: boolean;
   width?: ScreenWidth;
 }) {
@@ -62,7 +63,7 @@ export function Screen({
     <KeyboardScroll
       className="flex-1"
       contentContainerClassName={isTablet ? "px-8" : "px-5"}
-      contentContainerStyle={{ paddingBottom: bottomInset ? 32 : isDesktop ? 48 : 120, flexGrow: 1 }}
+      contentContainerStyle={{ paddingBottom: bottomInset ? 32 : 24, flexGrow: 1 }}
     >
       {content}
       {footer && centreVertically ? <Container width={width} className="pb-10">{footer}</Container> : null}
@@ -93,7 +94,7 @@ export function Screen({
   );
 }
 
-/** Round outlined icon button (back, close ...). */
+/** Plain round icon button (back, close ...): no outline, a soft press state. */
 export function IconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useAppTheme();
   return (
@@ -102,7 +103,7 @@ export function IconButton({ icon, label, onPress }: { icon: IconName; label: st
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      className="h-12 w-12 items-center justify-center rounded-full border-2 border-line bg-card active:opacity-70"
+      className={cn("-ml-2 h-11 w-11 items-center justify-center rounded-full active:bg-field", web("cursor-pointer hover:bg-field"))}
     >
       <Ionicons name={icon} size={22} color={colors.ink} />
     </Pressable>
@@ -111,10 +112,10 @@ export function IconButton({ icon, label, onPress }: { icon: IconName; label: st
 
 export function TopBar({ onBack, title, right }: { onBack?: () => void; title?: string; right?: ReactNode }) {
   return (
-    <View className="h-16 flex-row items-center justify-between gap-3">
-      <View className="flex-1 flex-row items-center gap-3">
+    <View className="h-14 flex-row items-center justify-between gap-2">
+      <View className="flex-1 flex-row items-center gap-1">
         {onBack ? <IconButton icon="arrow-back" label="Back" onPress={onBack} /> : null}
-        {title ? <Text className="font-bold text-lg text-ink">{title}</Text> : null}
+        {title ? <Text className="font-semibold text-lg text-ink" numberOfLines={1}>{title}</Text> : null}
       </View>
       {right}
     </View>
@@ -125,9 +126,9 @@ export function TopBar({ onBack, title, right }: { onBack?: () => void; title?: 
 export function PageTitle({ title, subtitle, center = false }: { title: string; subtitle?: ReactNode; center?: boolean }) {
   return (
     <View className={cx("gap-1.5", center && "items-center")}>
-      <Text className={cx("font-bold text-3xl text-ink", center && "text-center")}>{title}</Text>
+      <Text className={cx("font-bold text-2xl text-ink", center && "text-center")}>{title}</Text>
       {subtitle ? (
-        <Text className={cx("font-regular text-base text-muted", center && "text-center")}>{subtitle}</Text>
+        <Text className={cx("font-regular text-sm text-muted", center && "text-center")}>{subtitle}</Text>
       ) : null}
     </View>
   );
@@ -137,17 +138,16 @@ export function PageTitle({ title, subtitle, center = false }: { title: string; 
 export function SectionLabel({ label, right }: { label: string; right?: ReactNode }) {
   return (
     <View className="flex-row items-center justify-between">
-      <Text className="font-bold text-xs uppercase tracking-wider text-muted">{label}</Text>
+      <Text className="font-semibold text-xs uppercase tracking-wider text-muted">{label}</Text>
       {right}
     </View>
   );
 }
 
-type ButtonVariant = "primary" | "lime" | "outline" | "ghost";
+type ButtonVariant = "primary" | "lime" | "outline" | "ghost" | "danger";
 
 /**
  * primary: #242424 in light mode, #BCEB5B in dark (PRD CTAs). lime: always #BCEB5B.
- * Solid buttons get a darker bottom edge, as in the Stitch designs.
  * Keep one primary/lime button per screen.
  */
 export function Button({
@@ -167,25 +167,39 @@ export function Button({
 }) {
   const { colors } = useAppTheme();
   const inactive = disabled || loading;
-  const shadVariant = { primary: "default", lime: "default", outline: "outline", ghost: "ghost" } as const;
+  const shadVariant = { primary: "default", lime: "default", outline: "outline", ghost: "ghost", danger: "default" } as const;
   const box = {
     primary: "",
     lime: cn("bg-lime active:bg-lime/90", web("hover:bg-lime/90")),
     outline: "border-line bg-card",
     ghost: "",
+    danger: cn("bg-danger-strong active:bg-danger-strong/90", web("hover:bg-danger-strong/90")),
   }[variant];
-  const text = { primary: "text-on-inverse", lime: "text-charcoal", outline: "text-ink", ghost: "text-muted" }[variant];
-  const fg = { primary: colors.onInverse, lime: brand.charcoal, outline: colors.ink, ghost: colors.muted }[variant];
+  const text = { primary: "text-on-inverse", lime: "text-charcoal", outline: "text-ink", ghost: "text-muted", danger: "text-white" }[variant];
+  const fg = { primary: colors.onInverse, lime: brand.charcoal, outline: colors.ink, ghost: colors.muted, danger: brand.white }[variant];
   return (
     <ShadButton
       variant={shadVariant[variant]}
       onPress={onPress}
       disabled={inactive}
+      accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      className={cn("h-12 w-full rounded-full px-6 sm:h-12", box, web("cursor-pointer"))}
+      className={cn("h-[52px] w-full rounded-2xl px-6 shadow-none sm:h-[52px]", box, web("cursor-pointer"))}
     >
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-      <ShadText className={cn("font-bold text-base", text)}>{label}</ShadText>
+      {/* While busy the spinner replaces the label. The label fills the button and centres
+          its text instead of shrinking to fit: on Android a label rendered after the first
+          paint (e.g. once loading ends) was measured a little narrower than it draws, so
+          "Start band check" wrapped inside its own box and got clipped. */}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
+          <ShadText className={cn("font-semibold text-base", text, !icon && "flex-1 text-center")}>
+            {label}
+          </ShadText>
+        </>
+      )}
     </ShadButton>
   );
 }
@@ -259,7 +273,7 @@ export function TextField({
           autoCorrect={false}
           aria-invalid={!!error}
           className={cn(
-            "h-12 rounded-field border-line bg-card font-regular text-base text-ink sm:h-12 md:text-base",
+            "h-12 rounded-field border-line bg-card font-regular text-base text-ink shadow-none sm:h-12 md:text-base",
             icon ? "pl-12" : "pl-4",
             secure || trailing ? "pr-12" : "pr-4",
             error && "border-danger",
@@ -288,9 +302,9 @@ export function TextField({
   );
 }
 
-/** shadcn Card with the PRD's 24px corners. */
+/** shadcn Card: a thin outline and no shadow (redesign v3). */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <ShadCard className={cn("gap-0 rounded-card border-line bg-card p-5 py-5", className)}>{children}</ShadCard>;
+  return <ShadCard className={cn("gap-0 rounded-card border-line bg-card p-4 shadow-none", className)}>{children}</ShadCard>;
 }
 
 export type Tone = "lime" | "orange" | "purple" | "neutral" | "danger" | "success";
@@ -309,7 +323,8 @@ export function Pill({ label, tone = "neutral", icon }: { label: string; tone?: 
   return (
     <View className={cx("flex-row items-center gap-1 self-start rounded-full px-3 py-1.5", box)}>
       {icon ? <Ionicons name={icon} size={14} color={fg ?? colors.ink} /> : null}
-      <Text className="font-bold text-xs" style={{ color: fg ?? colors.ink }}>
+      {/* One line: Android sometimes measures a short bold label too narrow and wraps it. */}
+      <Text numberOfLines={1} className="font-bold text-xs" style={{ color: fg ?? colors.ink }}>
         {label}
       </Text>
     </View>
@@ -338,12 +353,12 @@ function useToneInk(tone: Tone) {
   }[tone];
 }
 
-/** Round soft-tinted icon badge (stat tiles, list rows, tips). */
+/** Soft-tinted rounded-square icon badge (stat tiles, list rows, tips). */
 export function IconChip({ icon, tone = "neutral", size = 40 }: { icon: IconName; tone?: Tone; size?: number }) {
   const ink = useToneInk(tone);
   return (
-    <View className={cx("items-center justify-center rounded-full", softBox[tone])} style={{ width: size, height: size }}>
-      <Ionicons name={icon} size={size * 0.5} color={ink} />
+    <View className={cx("items-center justify-center", softBox[tone])} style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+      <Ionicons name={icon} size={size * 0.48} color={ink} />
     </View>
   );
 }
@@ -363,7 +378,7 @@ export function Tag({ label, tone = "neutral" }: { label: string; tone?: Tone })
 /** One of the three tiles in a stats row (Home, Progress). */
 export function StatTile({ icon, tone = "neutral", value, label }: { icon?: IconName; tone?: Tone; value: string; label: string }) {
   return (
-    <View className="flex-1 items-center gap-1.5 rounded-card border-2 border-line bg-card px-2 py-3">
+    <View className="flex-1 items-center gap-1 rounded-card border border-line bg-card px-2 py-3">
       {icon ? <IconChip icon={icon} tone={tone} size={36} /> : null}
       <Text className="font-bold text-lg text-ink" numberOfLines={1}>
         {value}
@@ -377,7 +392,7 @@ export function StatTile({ icon, tone = "neutral", value, label }: { icon?: Icon
 
 /** Outlined card that holds rows separated by lines (settings, history). */
 export function ListCard({ children }: { children: ReactNode }) {
-  return <View className="overflow-hidden rounded-card border-2 border-line bg-card">{children}</View>;
+  return <View className="overflow-hidden rounded-card border border-line bg-card">{children}</View>;
 }
 
 export function ListRow({
@@ -403,13 +418,13 @@ export function ListRow({
     <>
       {icon ? <IconChip icon={icon} tone={danger ? "danger" : tone} size={36} /> : null}
       <View className="flex-1">
-        <Text className={cx("font-medium text-base", danger ? "text-danger" : "text-ink")}>{title}</Text>
-        {subtitle ? <Text className="font-regular text-sm text-muted">{subtitle}</Text> : null}
+        <Text className={cx("font-semibold text-[15px]", danger ? "text-danger" : "text-ink")}>{title}</Text>
+        {subtitle ? <Text className="mt-0.5 font-regular text-[13px] text-muted">{subtitle}</Text> : null}
       </View>
       {right}
     </>
   );
-  const box = cx("min-h-16 flex-row items-center gap-3 px-4 py-3", !last && "border-b-2 border-line");
+  const box = cx("min-h-14 flex-row items-center gap-3 px-3.5 py-3", !last && "border-b border-line");
   return onPress ? (
     <Pressable
       onPress={onPress}
@@ -428,7 +443,7 @@ export function ListRow({
 export function Emblem({ icon }: { icon: IconName }) {
   const { colors } = useAppTheme();
   return (
-    <View className="h-16 w-16 items-center justify-center rounded-card border-2 border-line bg-card">
+    <View className="h-16 w-16 items-center justify-center rounded-card bg-lime/20">
       <Ionicons name={icon} size={30} color={colors.limeText} />
     </View>
   );
@@ -441,35 +456,41 @@ export function SelectCard({
   selected,
   onPress,
   icon,
+  role = "radio",
 }: {
   label: string;
   sublabel?: string;
   selected: boolean;
   onPress: () => void;
   icon?: IconName;
+  /** "checkbox" for an on/off option that stands alone. */
+  role?: "radio" | "checkbox";
 }) {
   const { colors } = useAppTheme();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
+      accessibilityRole={role}
       accessibilityState={{ checked: selected }}
       accessibilityLabel={sublabel ? `${label}. ${sublabel}` : label}
       className={cx(
-        "min-h-16 flex-row items-center gap-3 rounded-card border-2 px-4 py-3.5 active:opacity-80",
-        selected ? "border-lime bg-lime/15" : "border-line bg-card",
-        web(cn("cursor-pointer transition-colors", !selected && "hover:border-lime/60 hover:bg-lime/5")),
+        "min-h-14 flex-row items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-3 active:opacity-80",
+        selected ? "border-ink bg-lime/15" : "border-line bg-card",
+        web(cn("cursor-pointer transition-colors", !selected && "hover:border-muted")),
       )}
     >
-      {icon ? <IconChip icon={icon} tone={selected ? "lime" : "neutral"} size={40} /> : null}
+      {icon ? <IconChip icon={icon} tone={selected ? "lime" : "neutral"} size={36} /> : null}
       <View className="flex-1">
-        <Text className="font-bold text-base text-ink">{label}</Text>
+        <Text className={cx("text-[15px] text-ink", selected ? "font-semibold" : "font-medium")}>{label}</Text>
         {sublabel ? <Text className="font-regular text-sm text-muted">{sublabel}</Text> : null}
       </View>
-      {selected ? (
-        <Ionicons name="checkmark-circle" size={26} color={colors.limeText} />
+      {/* Radio: a thick ring when chosen. Checkbox: a filled square with a tick. */}
+      {role === "checkbox" ? (
+        <View className={cx("h-5 w-5 items-center justify-center rounded-md border-[1.5px]", selected ? "border-ink bg-ink" : "border-muted")}>
+          {selected ? <Ionicons name="checkmark" size={14} color={colors.surface} /> : null}
+        </View>
       ) : (
-        <View className="h-6 w-6 rounded-full border-2 border-line" />
+        <View className={cx("h-5 w-5 rounded-full", selected ? "border-[6px] border-ink" : "border-[1.5px] border-muted")} />
       )}
     </Pressable>
   );
@@ -478,7 +499,7 @@ export function SelectCard({
 export function ProgressBar({ value, tone = "lime" }: { value: number; tone?: "lime" | "orange" | "purple" }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   const fill = { lime: "bg-lime", orange: "bg-orange", purple: "bg-purple" }[tone];
-  return <Progress value={pct} className="h-2.5 bg-field" indicatorClassName={cn("rounded-full", fill)} />;
+  return <Progress value={pct} className="h-1.5 bg-field" indicatorClassName={cn("rounded-full", fill)} />;
 }
 
 /** One-line inline message, e.g. a form error. */
@@ -518,7 +539,7 @@ export function GoogleButton({ onPress, loading }: { onPress: () => void; loadin
       variant="outline"
       onPress={onPress}
       disabled={loading}
-      className={cn("h-12 w-full gap-3 rounded-full border-line bg-card px-6 sm:h-12", web("cursor-pointer"))}
+      className={cn("h-[52px] w-full gap-3 rounded-2xl border-[1.5px] border-line bg-card px-6 shadow-none sm:h-[52px]", web("cursor-pointer"))}
     >
       {loading ? <ActivityIndicator color={colors.ink} /> : <Ionicons name="logo-google" size={20} color={colors.ink} />}
       <ShadText className="font-semibold text-base text-ink">Continue with Google</ShadText>
@@ -529,4 +550,18 @@ export function GoogleButton({ onPress, loading }: { onPress: () => void; loadin
 /** Small print under auth forms. */
 export function LegalNote({ text }: { text: string }) {
   return <Text className="px-2 text-center font-regular text-xs text-muted">{text}</Text>;
+}
+
+/** "By continuing you agree..." with tappable Terms and Privacy Policy (under sign-up forms). */
+export function AgreeNote() {
+  const link = (label: string, href: "/terms" | "/privacy") => (
+    <Text accessibilityRole="link" onPress={() => router.push(href)} className="font-bold text-xs text-ink underline">
+      {label}
+    </Text>
+  );
+  return (
+    <Text className="px-2 text-center font-regular text-xs text-muted">
+      IELTS-style practice. By continuing you agree to our {link("Terms", "/terms")} and {link("Privacy Policy", "/privacy")}.
+    </Text>
+  );
 }

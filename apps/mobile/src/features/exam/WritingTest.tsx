@@ -4,10 +4,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { KeyboardScroll } from "@/components/KeyboardScroll";
+import { ExamTextInput } from "@/components/ExamTextInput";
 import { BarChart } from "@/components/BarChart";
 import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
@@ -17,7 +18,7 @@ import { apiErrorMessage, type AttemptContext, type TestDetail, useEvaluateWriti
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt } from "./common";
+import { confirmExit, ExamTopBar, goAfterAttempt } from "./common";
 
 /** A jump of more than this many characters in one change is treated as a paste. */
 const PASTE_JUMP = 25;
@@ -88,7 +89,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
   if (evaluate.isPending) {
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-surface px-8">
-        <Mascot mood="think" size={110} glow />
+        <Mascot mood="think" size={96} />
         <Text className="text-center font-bold text-xl text-ink">The examiner is reading your essay</Text>
         <Text className="text-center font-regular text-base text-muted">This usually takes 10 to 30 seconds.</Text>
         <ActivityIndicator color={colors.ink} />
@@ -96,7 +97,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
     );
   }
 
-  const pad = isTablet ? "px-8" : "px-5";
+  const pad = isTablet ? "px-8" : "px-4";
   return (
     <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
       <View className={pad}>
@@ -105,31 +106,27 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
             title={test.title}
             secondsLeft={timer.left}
             onExit={() => void confirmExit(words > 0)}
-            right={
-              <View className={cn("rounded-full px-3 py-1.5", words >= target ? "bg-lime" : "bg-field")}>
-                <Text className={cn("font-bold text-sm", words >= target ? "text-charcoal" : "text-ink")}>
-                  {words} / {target}
-                </Text>
-              </View>
-            }
           />
         </Container>
       </View>
       <KeyboardScroll className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
         <Container width="form" className="gap-4">
-          <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
+          <View className="gap-2 rounded-card border border-line px-3.5 py-3">
             <Pressable
               onPress={() => setOpen((o) => !o)}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
               className="flex-row items-center justify-between"
             >
-              <Text className="font-bold text-xs uppercase tracking-wider text-muted">The task</Text>
-              <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+              <Text className="font-semibold text-[13px] text-ink">Task</Text>
+              <View className="flex-row items-center gap-1">
+                <Text className="font-regular text-xs text-muted">{open ? "Hide" : "Show"}</Text>
+                <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={colors.muted} />
+              </View>
             </Pressable>
             {open ? (
               <>
-                <Text selectable className="font-regular text-base leading-6 text-ink">
+                <Text selectable className="font-regular text-sm leading-[21px] text-muted">
                   {test.passage_or_prompt}
                 </Text>
                 {test.extra.chart ? <BarChart data={test.extra.chart} /> : null}
@@ -140,29 +137,26 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
               </Text>
             )}
           </View>
-          <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
-            <ExamModePill label="Exam Mode: Auto-correct Off" />
-            <TextInput
+          <View>
+            <ExamTextInput
               value={essay}
               onChangeText={onChange}
-              multiline
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              autoCapitalize="sentences"
-              contextMenuHidden
-              textAlignVertical="top"
               placeholder="Start writing your answer here..."
-              placeholderTextColor={colors.muted}
               accessibilityLabel="Essay"
-              className="min-h-[320px] font-regular text-base leading-7 text-ink"
+              className="min-h-[320px]"
             />
           </View>
           {pasteBlocked ? <Notice text="Pasting is turned off in exam mode. Type your answer." /> : null}
         </Container>
       </KeyboardScroll>
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-        <Container width="form" className="gap-2">
+      <View className="border-t border-line bg-surface px-4 pt-2.5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <Container width="form" className="gap-2.5">
+          <View className="flex-row items-center">
+            <Text className="flex-1 font-regular text-sm text-muted" accessibilityLiveRegion="polite">
+              <Text className={cn("font-bold", words >= target ? "text-lime-text" : "text-ink")}>{words}</Text> / {target} words
+            </Text>
+            <Text className="font-regular text-xs text-muted">Autocorrect off, like the real test</Text>
+          </View>
           {error ? (
             <View className="gap-2">
               <Notice text={error.message} />
@@ -171,13 +165,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
               ) : null}
             </View>
           ) : null}
-          <View className="flex-row items-center gap-2">
-            {/* Hops every 50 words, cheers at the word target. */}
-            <ExamBuddy progress={Math.floor(words / 50)} total={Math.ceil(target / 50)} secondsLeft={timer.left} />
-            <View className="flex-1">
-              <Button variant="lime" icon="sparkles" label="Submit for AI Examiner Grading" onPress={() => void send()} />
-            </View>
-          </View>
+          <Button label="Submit for AI marking" onPress={() => void send()} />
         </Container>
       </View>
     </View>

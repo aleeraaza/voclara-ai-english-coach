@@ -1,62 +1,44 @@
-// Screen B1: Profile & Settings. Layout from the Stitch "Profile" screen: a bright account
-// card, a credits card, then grouped settings lists.
+// Screen B1: Profile & Settings. Who you are and your goal in one row, one highlighted row
+// (save progress for guests, Pro for free accounts), then grouped settings rows with the
+// current value on the right. No nested cards.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { ListCard, ListRow, PageTitle, ProgressBar, Screen, SectionLabel, StatTile } from "@/components/ui";
-import { notify } from "@/lib/confirm";
-import { daysUntil, type ExplanationLang, useProfile, useUpdateProfile } from "@/lib/profile";
-import {
-  getReminder,
-  REMINDER_TIMES,
-  type ReminderTime,
-  reminderLabel,
-  remindersSupported,
-  setReminder,
-} from "@/lib/reminders";
+import { Mascot } from "@/components/Mascot";
+import { IconChip, ListCard, ListRow, Screen } from "@/components/ui";
+import { confirmAsync, notify } from "@/lib/confirm";
+import { useProfile, useUpdateProfile } from "@/lib/profile";
+import { getReminder, REMINDER_TIMES, type ReminderTime, reminderLabel, remindersSupported, setReminder } from "@/lib/reminders";
 import { supabase } from "@/lib/supabase";
-import { useAuthStore } from "@/store/useAuthStore";
+import { useIsGuest } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const FREE_SPEAKING_CREDITS = 2;
-const PRO_SPEAKING_CREDITS = 20;
+function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
 
-function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
+/** The value on the right of a settings row, then a chevron. */
+function Value({ text }: { text: string }) {
+  const { colors } = useAppTheme();
   return (
-    <View className="flex-row rounded-full border-2 border-line bg-field p-1">
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            onPress={() => onChange(o.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            accessibilityLabel={o.label}
-            className={`flex-1 items-center rounded-full px-3 py-2 ${active ? "bg-lime" : ""}`}
-          >
-            <Text className={`font-bold text-sm ${active ? "text-charcoal" : "text-muted"}`}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View className="flex-row items-center gap-1">
+      <Text className="font-regular text-sm text-muted">{text}</Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </View>
   );
+}
+
+function Group({ children }: { children: ReactNode }) {
+  return <View className="mt-4">{children}</View>;
 }
 
 export default function Profile() {
   const { data: profile } = useProfile();
   const update = useUpdateProfile();
-  const email = useAuthStore((s) => s.session?.user.email);
+  const guest = useIsGuest();
   const { scheme, colors, setPreference } = useAppTheme();
   const [reminder, setReminderState] = useState<ReminderTime>("off");
   useEffect(() => {
@@ -71,135 +53,180 @@ export default function Profile() {
     else notify("Notifications are off", "Allow notifications for this app in your phone settings to get reminders.");
   }
 
+  // A guest has no email to log back in with, so logging out deletes their progress for good.
+  async function onLogOut() {
+    if (guest && !(await confirmAsync("Leave guest mode?", "Your band estimate, plan and streak will be lost. Save your progress first to keep them."))) {
+      return;
+    }
+    await supabase.auth.signOut();
+  }
+
   const pro = profile.plan_status === "pro";
-  const totalCredits = pro ? PRO_SPEAKING_CREDITS : FREE_SPEAKING_CREDITS;
-  const examIn = daysUntil(profile.exam_date);
+  const goalLine = [
+    profile.test_type === "academic" ? "Academic" : "General Training",
+    `target ${profile.target_band.toFixed(1)}`,
+    profile.exam_date ? formatDate(profile.exam_date) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const chevron = <Ionicons name="chevron-forward" size={18} color={colors.muted} />;
+  const stepper = (delta: -1 | 1) => {
+    const off = delta < 0 ? profile.weekly_goal_days <= 3 : profile.weekly_goal_days >= 7;
+    return (
+      <Pressable
+        onPress={() => update.mutate({ weekly_goal_days: profile.weekly_goal_days + delta })}
+        disabled={off || update.isPending}
+        accessibilityRole="button"
+        accessibilityLabel={delta < 0 ? "Fewer days" : "More days"}
+        hitSlop={8}
+        className={`h-8 w-8 items-center justify-center rounded-full border border-line ${off ? "opacity-40" : ""}`}
+      >
+        <Ionicons name={delta < 0 ? "remove" : "add"} size={16} color={colors.ink} />
+      </Pressable>
+    );
+  };
 
   return (
     <Screen bottomInset={false}>
-      <View className="pb-2 pt-4">
-        <PageTitle title="Profile" />
+      <View className="h-16 justify-center">
+        <Text className="font-bold text-2xl text-ink">Profile</Text>
       </View>
 
-      <View className="mt-4 flex-row items-center gap-3.5 rounded-card border-b-4 border-shade/20 bg-lime p-5">
-        <View className="h-14 w-14 items-center justify-center rounded-full bg-charcoal">
-          <Text className="font-bold text-2xl text-lime">{(profile.full_name ?? "?").charAt(0).toUpperCase()}</Text>
+      <View className="flex-row items-center gap-3">
+        <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-lime/25">
+          <Mascot mood="wave" size={36} still />
         </View>
-        <View className="flex-1 gap-0.5">
-          <Text className="font-bold text-lg text-charcoal" numberOfLines={1}>
-            {profile.full_name ?? "Student"}
+        <View className="flex-1">
+          <Text className="font-semibold text-base text-ink" numberOfLines={1}>
+            {profile.full_name ?? (guest ? "Guest" : "Student")}
           </Text>
-          <Text className="font-regular text-sm text-charcoal" numberOfLines={1}>
-            {email}
+          <Text className="font-regular text-[13px] text-muted" numberOfLines={1}>
+            {goalLine}
           </Text>
         </View>
-        {pro ? (
-          <View className="rounded-full bg-charcoal px-3 py-1">
-            <Text className="font-bold text-xs text-lime">Pro Member</Text>
-          </View>
-        ) : (
-          <Pressable onPress={() => router.push("/paywall")} accessibilityRole="button" className="rounded-full bg-orange px-3 py-1.5">
-            <Text className="font-bold text-xs text-charcoal">Upgrade</Text>
-          </Pressable>
-        )}
-      </View>
-
-      <View className="mt-6 flex-row items-center justify-between">
-        <SectionLabel label="My IELTS goal" />
-        <Pressable onPress={() => router.push("/edit-goal")} accessibilityRole="button" accessibilityLabel="Edit goal" hitSlop={10} className="flex-row items-center gap-1">
-          <Ionicons name="pencil" size={14} color={colors.accentText} />
-          <Text className="font-bold text-sm text-accent-text">Edit</Text>
+        <Pressable onPress={() => router.push("/edit-goal")} accessibilityRole="button" accessibilityLabel="Edit goal" hitSlop={10}>
+          <Text className="font-semibold text-sm text-ink">Edit</Text>
         </Pressable>
       </View>
-      <View className="mt-2 flex-row gap-3">
-        <StatTile value={profile.test_type === "academic" ? "Academic" : "General"} label="Test" />
-        <StatTile value={profile.target_band.toFixed(1)} label="Target band" />
-        <StatTile value={examIn === null ? "Not set" : `${examIn} days`} label="Exam in" />
-      </View>
 
-      <View className="mt-4 gap-2.5 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
-        <View className="flex-row items-center justify-between">
-          <Text className="font-bold text-base text-white">AI Speaking Credits</Text>
-          <Pressable onPress={() => router.push("/paywall")} accessibilityRole="button" className="rounded-full bg-purple px-3 py-1.5">
-            <Text className="font-bold text-xs text-white">+ Top Up</Text>
-          </Pressable>
-        </View>
-        <Text className="font-bold text-2xl text-white">
-          {profile.speaking_credits} / {Math.max(totalCredits, profile.speaking_credits)} left
-        </Text>
-        <ProgressBar value={profile.speaking_credits / Math.max(totalCredits, profile.speaking_credits, 1)} tone="purple" />
-        <Text className="font-regular text-sm text-white">
-          Each credit grades one Speaking test.{" "}
-          {pro ? "Essay grading is unlimited." : `${profile.writing_credits} free essay check${profile.writing_credits === 1 ? "" : "s"} left.`}
-        </Text>
-      </View>
-
-      <View className="mt-6">
-        <SectionLabel label="Learning" />
-      </View>
-      <View className="mt-2">
-        <ListCard>
-          <ListRow icon="language-outline" tone="lime" title="Explanation language" last />
-          <View className="px-4 pb-4">
-            <Segmented<ExplanationLang>
-              options={[
-                { value: "en", label: "English" },
-                { value: "ur_hi", label: "Urdu + Hindi" },
-              ]}
-              value={profile.explanation_lang}
-              onChange={(v) => update.mutate({ explanation_lang: v })}
-            />
+      {/* One highlighted row: a guest's job here is saving their progress (AI credits and Pro
+          only work on a saved account); a free account sees Pro. */}
+      {guest || !pro ? (
+        <Pressable
+          onPress={() => router.push(guest ? "/save-progress" : "/paywall")}
+          accessibilityRole="button"
+          className="mt-5 flex-row items-center gap-3 rounded-card bg-lime/15 p-3.5 active:opacity-80"
+        >
+          <IconChip icon={guest ? "cloud-upload-outline" : "sparkles-outline"} tone="lime" size={36} />
+          <View className="flex-1">
+            <Text className="font-semibold text-[15px] text-ink">{guest ? "Save your progress" : "Go Pro"}</Text>
+            <Text className="font-regular text-[13px] text-muted">
+              {guest ? "Keep your band, plan and streak, and unlock AI feedback. Free." : "Unlimited AI grading and full mock tests"}
+            </Text>
           </View>
+          {chevron}
+        </Pressable>
+      ) : null}
+
+      <Group>
+        <ListCard>
+          <ListRow
+            icon="calendar-outline"
+            tone="orange"
+            title="Weekly goal"
+            subtitle={`${profile.weekly_goal_days} days a week`}
+            right={
+              <View className="flex-row items-center gap-2">
+                {stepper(-1)}
+                {stepper(1)}
+              </View>
+            }
+          />
+          {guest ? null : (
+            <ListRow
+              icon="sparkles-outline"
+              tone="purple"
+              title="AI checks left"
+              subtitle={
+                pro
+                  ? `${profile.speaking_credits} speaking · unlimited writing`
+                  : `${profile.speaking_credits} speaking · ${profile.writing_credits} writing`
+              }
+              right={<Value text="Top up" />}
+              onPress={() => router.push("/paywall")}
+            />
+          )}
+          <ListRow
+            icon="gift-outline"
+            tone="lime"
+            title="Invite friends"
+            subtitle="You both get a free speaking check"
+            right={chevron}
+            onPress={() => router.push("/invite")}
+          />
+          <ListRow
+            icon="language-outline"
+            tone="success"
+            title="Explanations"
+            right={<Value text={profile.explanation_lang === "en" ? "English" : "+ Urdu/Hindi"} />}
+            onPress={() => update.mutate({ explanation_lang: profile.explanation_lang === "en" ? "ur_hi" : "en" })}
+            last
+          />
         </ListCard>
-      </View>
+      </Group>
 
-      <View className="mt-6">
-        <SectionLabel label="App" />
-      </View>
-      <View className="mt-2">
+      <Group>
         <ListCard>
-          <ListRow icon={scheme === "dark" ? "moon-outline" : "sunny-outline"} tone="orange" title="App theme" last />
-          <View className="border-b-2 border-line px-4 pb-4">
-            <Segmented
-              options={[
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-              ]}
-              value={scheme}
-              onChange={(v) => setPreference(v)}
-            />
-          </View>
+          <ListRow
+            icon={scheme === "dark" ? "moon-outline" : "sunny-outline"}
+            tone="orange"
+            title="Theme"
+            right={<Value text={scheme === "dark" ? "Dark" : "Light"} />}
+            onPress={() => setPreference(scheme === "dark" ? "light" : "dark")}
+            last={!remindersSupported && guest}
+          />
           {remindersSupported ? (
             <ListRow
               icon="notifications-outline"
               tone="purple"
-              title="Daily study reminder"
+              title="Daily reminder"
+              right={<Value text={reminderLabel(reminder)} />}
               onPress={() => void cycleReminder()}
-              right={
-                <View className="rounded-full bg-field px-3 py-1">
-                  <Text className="font-bold text-sm text-ink">{reminderLabel(reminder)}</Text>
-                </View>
-              }
+              last={guest}
             />
           ) : null}
+          {guest ? null : (
+            <ListRow
+              icon="card-outline"
+              tone="lime"
+              title="Subscription"
+              right={<Value text={pro && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Free plan"} />}
+              onPress={() => router.push("/paywall")}
+              last
+            />
+          )}
+        </ListCard>
+      </Group>
+
+      <Group>
+        <ListCard>
+          <ListRow icon="shield-checkmark-outline" title="Privacy policy" right={chevron} onPress={() => router.push("/privacy")} />
+          <ListRow icon="document-text-outline" title="Terms of use" right={chevron} onPress={() => router.push("/terms")} last />
+        </ListCard>
+      </Group>
+
+      <Group>
+        <ListCard>
+          <ListRow icon="log-out-outline" title={guest ? "Leave guest mode" : "Log out"} danger onPress={() => void onLogOut()} />
           <ListRow
-            icon="card-outline"
-            tone="lime"
-            title="Manage subscription"
-            subtitle={pro && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Free plan"}
-            onPress={() => router.push("/paywall")}
-            right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
-          />
-          <ListRow
-            icon="log-out-outline"
-            title="Log out"
+            icon="trash-outline"
+            title={guest ? "Delete my data" : "Delete account"}
             danger
             last
-            onPress={() => void supabase.auth.signOut()}
-            right={<Ionicons name="chevron-forward" size={20} color={colors.muted} />}
+            onPress={() => router.push("/delete-account")}
           />
         </ListCard>
-      </View>
+      </Group>
     </Screen>
   );
 }

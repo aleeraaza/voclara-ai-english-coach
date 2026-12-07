@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { Grid } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
 import { Button, Card, IconButton, PageTitle, Pill, ProgressBar, Screen, SectionLabel, Tag } from "@/components/ui";
 import { officialBand } from "@/lib/exam";
@@ -136,19 +137,19 @@ export default function BandCheck() {
           <Text className="font-bold text-3xl text-white">Your Starting Band: {start_band.toFixed(1)}</Text>
           <Pill tone="lime" label={`Target: ${target.toFixed(1)}${days !== null ? ` in ${days} days` : ""}`} />
         </View>
-        <View className="flex-row flex-wrap gap-3">
+        <Grid>
           {BAND_CHECK_ORDER.map((s, i) => {
             const b = bands[i];
             const weak = b < target - 0.5;
             return (
-              <Card key={s.module} className="min-w-[45%] flex-1 gap-2">
+              <Card key={s.module} className="flex-1 gap-2">
                 <Text className="font-medium text-sm text-muted">{MODULE_LABEL[s.module]}</Text>
                 <Text className="font-bold text-2xl text-ink">{b.toFixed(1)}</Text>
                 {weak ? <Tag tone="orange" label="Needs focus" /> : <ProgressBar value={b / 9} tone={i % 2 ? "purple" : "lime"} />}
               </Card>
             );
           })}
-        </View>
+        </Grid>
         <Card className="gap-3">
           <SectionLabel label={`Top ${Math.max(1, weaknesses.data?.length ?? 0)} weaknesses found`} />
           {(weaknesses.data ?? []).length === 0 ? (

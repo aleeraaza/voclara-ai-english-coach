@@ -1,6 +1,7 @@
 // Development-only gallery of every mascot mood (open /mascot-lab in a dev build or
 // Expo Go). The root layout only registers this route when __DEV__ is true, so it never
 // ships to students.
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -13,6 +14,16 @@ const LINES = ["Hi! I'm your IELTS study buddy.", "Band 8+? Ambitious. I love it
 
 export default function MascotLab() {
   const [line, setLine] = useState(0);
+  // /mascot-lab?art=black|white: one still mascot on a flat colour. Two captures (black and
+  // white) give the transparent splash image (scripts/splash-art.mjs works out the alpha).
+  const { art } = useLocalSearchParams<{ art?: string }>();
+  if (art === "black" || art === "white") {
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: art === "black" ? "#000000" : "#FFFFFF" }}>
+        <Mascot mood="wave" size={240} still />
+      </View>
+    );
+  }
   return (
     <Screen width="wide">
       <View className="gap-6 py-4">
