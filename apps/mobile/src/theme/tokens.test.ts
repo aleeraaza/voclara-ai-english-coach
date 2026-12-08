@@ -14,8 +14,8 @@ function contrast(a: string, b: string) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe.each(["light", "dark"] as const)("%s theme", (scheme) => {
-  const p = palette[scheme];
+describe("theme", () => {
+  const p = palette;
 
   it("body text passes AA (4.5:1) on surfaces and cards", () => {
     for (const bg of [p.surface, p.card]) {
@@ -32,7 +32,7 @@ describe.each(["light", "dark"] as const)("%s theme", (scheme) => {
   });
 
   it("exposes every token as an R G B variable", () => {
-    const v = themeVars(scheme);
+    const v = themeVars();
     expect(v["--surface"]).toMatch(/^\d+ \d+ \d+$/);
     expect(Object.keys(v)).toHaveLength(Object.keys(p).length);
   });

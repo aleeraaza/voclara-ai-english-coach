@@ -92,7 +92,7 @@ export default function Home() {
   const bandCheck = useBandCheck();
   const guest = useIsGuest();
   const userId = useAuthStore((s) => s.session?.user.id);
-  const { colors, scheme } = useAppTheme();
+  const { colors } = useAppTheme();
 
   // Right after onboarding, a guest is asked once (ever, not every launch) to save their
   // progress. They can say Later; the Home row keeps the option open.
@@ -191,12 +191,11 @@ export default function Home() {
           </View>
         </View>
         <View className="h-1.5 overflow-hidden rounded-full bg-on-inverse/20">
-          {/* Lime on the dark card; in dark mode the card itself is lime, so the fill is dark. */}
           <View
             className="h-full rounded-full"
             style={{
               width: `${Math.round(Math.min(1, daysThisWeek / goal) * 100)}%`,
-              backgroundColor: scheme === "dark" ? colors.onInverse : brand.lime,
+              backgroundColor: brand.lime,
             }}
           />
         </View>

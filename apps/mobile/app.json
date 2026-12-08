@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false
     },
@@ -39,10 +39,6 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "dark": {
-            "backgroundColor": "#121212",
-            "image": "./assets/splash-wordmark-dark.png"
-          },
           "image": "./assets/splash-wordmark.png",
           "imageWidth": 300
         }

@@ -8,11 +8,11 @@ import {
   useFonts,
 } from "@expo-google-fonts/roboto";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { vars } from "nativewind";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -22,9 +22,12 @@ import { useProfile } from "@/lib/profile";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
 import { themeVars } from "@/theme/tokens";
-import { useAppTheme, useRestoreThemePreference } from "@/theme/useAppTheme";
+import { useAppTheme } from "@/theme/useAppTheme";
 
 void SplashScreen.preventAutoHideAsync();
+
+// The app is light-only, so the theme variables never change.
+const themeStyle = vars(themeVars());
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -32,10 +35,7 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold });
-  useRestoreThemePreference();
   useAuthListener();
-  const { scheme } = useAppTheme();
-  const themeStyle = useMemo(() => vars(themeVars(scheme)), [scheme]);
 
   return (
     <SafeAreaProvider>
@@ -78,7 +78,7 @@ function useAuthListener() {
 }
 
 function AppNavigator() {
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const session = useAuthStore((s) => s.session);
   const initialized = useAuthStore((s) => s.initialized);
   const recovering = useAuthStore((s) => s.recovering);
@@ -108,16 +108,15 @@ function AppNavigator() {
   const splash = <AnimatedSplash ready={!!guards} onShown={() => void SplashScreen.hideAsync()} />;
   if (!guards) return <>{null}{splash}</>;
 
-  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
   const navTheme = {
-    ...base,
-    colors: { ...base.colors, background: colors.surface, card: colors.card, text: colors.ink, border: colors.line },
+    ...DefaultTheme,
+    colors: { ...DefaultTheme.colors, background: colors.surface, card: colors.card, text: colors.ink, border: colors.line },
   };
 
   return (
     <>
     <ThemeProvider value={navTheme}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
         <Stack.Screen name="index" />
         {/* Public pages, open whatever the session: Google Play links to them on the web. */}

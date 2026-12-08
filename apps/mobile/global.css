@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /*
- * Light-mode defaults for the theme variables. The real values (light or dark) are set
- * at runtime on the root view from src/theme/tokens.ts, which is the source of truth.
+ * Theme variables (the app is light-only). They are also set on the root view from
+ * src/theme/tokens.ts, the source of truth: change both together.
  * Values are "R G B" so Tailwind opacity modifiers (bg-lime/20) work.
  */
 :root {

@@ -15,8 +15,6 @@ export const WRITING_WEAKNESS_TAGS = [
   "writing_complex_sentences",
 ] as const;
 
-export type WritingWeaknessTag = (typeof WRITING_WEAKNESS_TAGS)[number];
-
 export const WRITING_SYSTEM_PROMPT = `You are a strict, experienced IELTS-style Writing examiner. Grade student essays against the public IELTS Writing band descriptors and return ONLY valid JSON.
 
 ### STRICT GRADING RULES

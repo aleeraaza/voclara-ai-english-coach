@@ -9,7 +9,7 @@ export const brand = {
   danger: "#E5484D",
   /** Deeper red for filled destructive buttons: white text on it passes AA (danger doesn't). */
   dangerStrong: "#C2292E",
-  /** Fixed dark text/fill used on lime and orange in both themes. */
+  /** Dark text/fill used on lime and orange. */
   charcoal: "#242424",
   /** Darkens the chunky bottom edge of buttons and hero cards (used at 20% alpha). */
   shade: "#000000",
@@ -17,7 +17,7 @@ export const brand = {
   white: "#FFFFFF",
 } as const;
 
-/** Mascot artwork (src/components/Mascot.tsx). Fixed in both themes, like an illustration. */
+/** Mascot artwork (src/components/Mascot.tsx). */
 export const mascotColors = {
   bodyLight: "#B9EC6E",
   bodyMid: "#86CB45",
@@ -32,38 +32,23 @@ export const mascotColors = {
   sweat: "#7FD3FF",
 } as const;
 
+/** The app is light-only: one set of theme colours. Mirrors the :root values in global.css. */
 export const palette = {
-  light: {
-    // Redesign v3: white pages; cards and rows are told apart by thin lines, not shadows.
-    surface: "#FFFFFF",
-    card: "#FFFFFF",
-    ink: "#242424",
-    muted: "#6B6B6B",
-    line: "#EBEBEB",
-    field: "#F4F4F4",
-    inverse: "#242424",
-    onInverse: "#FFFFFF",
-    accentText: "#D67500",
-    limeText: "#4A7300",
-    purpleText: "#6B3FD9",
-  },
-  dark: {
-    surface: "#121212",
-    card: "#1A1A1A",
-    ink: "#FFFFFF",
-    muted: "#AAAAAA",
-    line: "#2C2C2C",
-    field: "#242424",
-    inverse: "#BCEB5B",
-    onInverse: "#121212",
-    accentText: "#FF910C",
-    limeText: "#BCEB5B",
-    purpleText: "#B69CFF",
-  },
+  // Pure white pages; cards and rows are told apart by thin lines, not shadows.
+  surface: "#FFFFFF",
+  card: "#FFFFFF",
+  ink: "#242424",
+  muted: "#6B6B6B",
+  line: "#EBEBEB",
+  field: "#F4F4F4",
+  inverse: "#242424",
+  onInverse: "#FFFFFF",
+  accentText: "#D67500",
+  limeText: "#4A7300",
+  purpleText: "#6B3FD9",
 } as const;
 
-export type Scheme = keyof typeof palette;
-export type Palette = (typeof palette)[Scheme];
+export type Palette = typeof palette;
 
 const cssName: Record<keyof Palette, string> = {
   surface: "--surface",
@@ -84,9 +69,9 @@ function hexToRgbTriple(hex: string): string {
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
 
-/** CSS variables behind the Tailwind theme colours (bg-surface, text-ink ...) for a scheme. */
-export function themeVars(scheme: Scheme): Record<string, string> {
+/** CSS variables behind the Tailwind theme colours (bg-surface, text-ink ...). */
+export function themeVars(): Record<string, string> {
   return Object.fromEntries(
-    (Object.keys(cssName) as (keyof Palette)[]).map((k) => [cssName[k], hexToRgbTriple(palette[scheme][k])]),
+    (Object.keys(cssName) as (keyof Palette)[]).map((k) => [cssName[k], hexToRgbTriple(palette[k])]),
   );
 }

@@ -4,11 +4,13 @@ const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 module.exports = {
   content: ["./src/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
+  // Light-only app. "class" means dark: styles only apply if code sets a dark class, and
+  // nothing does, so a phone in dark mode still gets the light theme.
   darkMode: "class",
   theme: {
     extend: {
       colors: {
-        // Brand accents (same in light and dark) - PRD 9.1
+        // Brand accents - PRD 9.1
         lime: { DEFAULT: "#BCEB5B", soft: "#E9F8C8" },
         orange: { DEFAULT: "#FF910C", soft: "#FFE7CC" },
         purple: { DEFAULT: "#8B5CF6", soft: "#EDE5FF" },
@@ -18,7 +20,7 @@ module.exports = {
         "danger-strong": "#C2292E",
         charcoal: "#242424",
         shade: "#000000",
-        // Surfaces that switch with the theme (see global.css)
+        // Theme surfaces (CSS variables in global.css, mirrored in src/theme/tokens.ts)
         surface: token("surface"),
         card: { DEFAULT: token("card"), foreground: token("ink") },
         ink: token("ink"),
@@ -33,7 +35,7 @@ module.exports = {
         "purple-text": token("purple-text"),
 
         // shadcn / React Native Reusables names (src/components/shadcn), mapped onto the
-        // PRD palette so both sets of components share one light/dark theme.
+        // PRD palette so both sets of components share one theme.
         background: token("surface"),
         foreground: token("ink"),
         primary: { DEFAULT: token("inverse"), foreground: token("on-inverse") },

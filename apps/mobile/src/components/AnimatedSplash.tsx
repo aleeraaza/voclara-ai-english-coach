@@ -23,7 +23,7 @@ export function AnimatedSplash({ ready, onShown }: { ready: boolean; onShown?: (
   const reduced = useReducedMotion();
   const [minDone, setMinDone] = useState(false);
   const [gone, setGone] = useState(false);
-  const { scheme, colors } = useAppTheme();
+  const { colors } = useAppTheme();
   const pop = useSharedValue(reduced ? 1 : 0.92);
   const words = useSharedValue(reduced ? 1 : 0);
   const fade = useSharedValue(1);
@@ -59,7 +59,7 @@ export function AnimatedSplash({ ready, onShown }: { ready: boolean; onShown?: (
       pointerEvents={ready && minDone ? "none" : "auto"}
       accessibilityLabel={`${APP_NAME}, loading`}
     >
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style="dark" />
       <View className="flex-1 items-center justify-center gap-2">
         <Animated.View style={mascotStyle}>
           <Text className="font-bold text-4xl tracking-tight text-ink">

@@ -147,7 +147,7 @@ export function SectionLabel({ label, right }: { label: string; right?: ReactNod
 type ButtonVariant = "primary" | "lime" | "outline" | "ghost" | "danger";
 
 /**
- * primary: #242424 in light mode, #BCEB5B in dark (PRD CTAs). lime: always #BCEB5B.
+ * primary: charcoal #242424 (PRD CTAs). lime: always #BCEB5B.
  * Keep one primary/lime button per screen.
  */
 export function Button({
@@ -545,11 +545,6 @@ export function GoogleButton({ onPress, loading }: { onPress: () => void; loadin
       <ShadText className="font-semibold text-base text-ink">Continue with Google</ShadText>
     </ShadButton>
   );
-}
-
-/** Small print under auth forms. */
-export function LegalNote({ text }: { text: string }) {
-  return <Text className="px-2 text-center font-regular text-xs text-muted">{text}</Text>;
 }
 
 /** "By continuing you agree..." with tappable Terms and Privacy Policy (under sign-up forms). */

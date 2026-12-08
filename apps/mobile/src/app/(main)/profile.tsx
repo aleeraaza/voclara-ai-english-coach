@@ -39,7 +39,7 @@ export default function Profile() {
   const { data: profile } = useProfile();
   const update = useUpdateProfile();
   const guest = useIsGuest();
-  const { scheme, colors, setPreference } = useAppTheme();
+  const { colors } = useAppTheme();
   const [reminder, setReminderState] = useState<ReminderTime>("off");
   useEffect(() => {
     void getReminder().then(setReminderState);
@@ -175,16 +175,9 @@ export default function Profile() {
         </ListCard>
       </Group>
 
+      {remindersSupported || !guest ? (
       <Group>
         <ListCard>
-          <ListRow
-            icon={scheme === "dark" ? "moon-outline" : "sunny-outline"}
-            tone="orange"
-            title="Theme"
-            right={<Value text={scheme === "dark" ? "Dark" : "Light"} />}
-            onPress={() => setPreference(scheme === "dark" ? "light" : "dark")}
-            last={!remindersSupported && guest}
-          />
           {remindersSupported ? (
             <ListRow
               icon="notifications-outline"
@@ -207,6 +200,7 @@ export default function Profile() {
           )}
         </ListCard>
       </Group>
+      ) : null}
 
       <Group>
         <ListCard>

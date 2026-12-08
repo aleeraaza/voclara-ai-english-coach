@@ -41,7 +41,7 @@ Screen designs come from Stitch (Google) via the `stitch` MCP server, styled wit
 - UI: colours and fonts only through Tailwind theme names (bg-surface, text-ink, bg-lime,
   font-bold ...). Raw values live only in src/theme/tokens.ts (+ light defaults in
   global.css). Build screens from src/components (ui.tsx, Mascot). One primary CTA per
-  screen. Support light and dark. Keep src/theme/tokens.test.ts (AA contrast) passing.
+  screen. Light mode only (no dark theme; pages are pure white). Keep src/theme/tokens.test.ts (AA contrast) passing.
 - The mascot is a placeholder in src/components/Mascot.tsx; swap artwork there only.
 - shadcn: controls are React Native Reusables (shadcn/ui for React Native) in
   src/components/shadcn, added with `npx @react-native-reusables/cli@latest add <name> --yes`
