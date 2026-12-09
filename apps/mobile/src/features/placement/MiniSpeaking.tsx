@@ -148,7 +148,7 @@ export function MiniSpeaking({ onDone, onSkip }: { onDone: (r: MiniRecording[]) 
   }[shown];
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="form"
       scroll={false}
       footer={

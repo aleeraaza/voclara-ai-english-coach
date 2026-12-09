@@ -49,7 +49,7 @@ export default function BandCheck() {
         footer={
           next ? (
             <Button
-              variant="lime"
+              variant="primary"
               label={count === 0 ? "Start band check" : `Continue: ${MODULE_LABEL[next.module]}`}
               onPress={() => start(next.slug)}
               loading={tests.isPending}
@@ -80,10 +80,10 @@ export default function BandCheck() {
                   accessibilityLabel={`${MODULE_LABEL[s.module]}${r ? `, done, band ${r.overall_band}` : ""}`}
                   className={cn(
                     "flex-row items-center gap-3 rounded-card border-2 bg-card p-4",
-                    isNext ? "border-lime" : "border-line",
+                    isNext ? "border-brand" : "border-line",
                   )}
                 >
-                  <View className={cn("h-11 w-11 items-center justify-center rounded-full", r ? "bg-lime" : "bg-field")}>
+                  <View className={cn("h-11 w-11 items-center justify-center rounded-full", r ? "bg-brand-soft" : "bg-field")}>
                     {r ? (
                       <Ionicons name="checkmark" size={22} color="#242424" />
                     ) : (
@@ -96,7 +96,7 @@ export default function BandCheck() {
                     </Text>
                     <Text className="font-regular text-sm text-muted">{info.about}</Text>
                   </View>
-                  {r ? <Tag tone="lime" label={`Band ${r.overall_band.toFixed(1)}`} /> : isNext ? <Tag tone="orange" label="Next" /> : null}
+                  {r ? <Tag tone="brand" label={`Band ${r.overall_band.toFixed(1)}`} /> : isNext ? <Tag tone="neutral" label="Next" /> : null}
                 </Pressable>
               );
             })}
@@ -119,7 +119,7 @@ export default function BandCheck() {
       width="form"
       footer={
         <Button
-          variant="lime"
+          variant="primary"
           label="Generate My Daily Roadmap"
           onPress={() => {
             void qc.invalidateQueries({ queryKey: ["roadmap"] });
@@ -132,10 +132,10 @@ export default function BandCheck() {
         <IconButton icon="close" label="Close" onPress={() => router.replace("/home")} />
       </View>
       <View className="gap-5">
-        <View className="items-center gap-3 rounded-card border-b-4 border-shade/40 bg-charcoal p-6">
+        <View className="items-center gap-3 rounded-card bg-charcoal p-6">
           <Mascot mood="celebrate" size={100} glow />
           <Text className="font-bold text-3xl text-white">Your Starting Band: {start_band.toFixed(1)}</Text>
-          <Pill tone="lime" label={`Target: ${target.toFixed(1)}${days !== null ? ` in ${days} days` : ""}`} />
+          <Pill tone="brand" label={`Target: ${target.toFixed(1)}${days !== null ? ` in ${days} days` : ""}`} />
         </View>
         <Grid>
           {BAND_CHECK_ORDER.map((s, i) => {
@@ -145,7 +145,7 @@ export default function BandCheck() {
               <Card key={s.module} className="flex-1 gap-2">
                 <Text className="font-medium text-sm text-muted">{MODULE_LABEL[s.module]}</Text>
                 <Text className="font-bold text-2xl text-ink">{b.toFixed(1)}</Text>
-                {weak ? <Tag tone="orange" label="Needs focus" /> : <ProgressBar value={b / 9} tone={i % 2 ? "purple" : "lime"} />}
+                {weak ? <Tag tone="brand" label="Needs focus" /> : <ProgressBar value={b / 9} tone="brand" />}
               </Card>
             );
           })}
@@ -158,7 +158,7 @@ export default function BandCheck() {
             weaknesses.data!.map((w) => (
               <View key={w.skill_tag} className="flex-row items-center justify-between gap-2">
                 <Text className="flex-1 font-medium text-base text-ink">{tagLabel(w.skill_tag)}</Text>
-                <Tag tone="orange" label={`${Math.round(w.accuracy_percent)}% accuracy`} />
+                <Tag tone="neutral" label={`${Math.round(w.accuracy_percent)}% accuracy`} />
               </View>
             ))
           )}

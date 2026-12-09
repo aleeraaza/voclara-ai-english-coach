@@ -1,0 +1,392 @@
+# Nine Bands: the premium plan
+
+Goal: a student **from any country** can prepare for IELTS **entirely inside this app**, and
+feels the price is fair. That needs three things the app doesn't have yet:
+
+1. It **teaches** (lessons and strategy), not only tests.
+2. It looks and feels **premium**: calm, consistent, real audio, no placeholders.
+3. Its band scores can be **trusted**.
+
+Written 2026-12-09, from the full review of branch `ali/v2-app`. Each phase ends with
+working, tested software. Don't start a phase before the one above it is done, except where
+a step says it can run in parallel.
+
+**Order of work: design first, then features.** The whole app is redesigned as a design
+artifact (every screen, from this plan) before any feature code is written.
+
+---
+
+## Global audience and language (decided 2026-12-09)
+
+- **The app is for IELTS candidates in every country.** It isn't a Pakistani or Indian app.
+  Copy, examples, names, prices and imagery must work for a student anywhere.
+- **English only for now.** Every explanation, lesson, report and AI feedback is in clear,
+  simple English (aimed at a Band 5.5 reader).
+  - Remove the `ur_hi` explanation language from the app, the Profile setting and the
+    grader prompts (bump the prompt versions). `CLAUDE.md` must be updated to match.
+- **Built ready for more languages later.**
+  - All UI strings go through one i18n layer (for example `i18next` with an `en` file), so
+    adding a language later is a translation job, not a rewrite.
+  - Lessons keep their text in a structure that can hold translations later.
+  - The explanation-language idea comes back per country later, only if data shows demand.
+- **Prices are shown in the store's local currency** (Google Play and RevenueCat handle
+  this). No hard-coded currency.
+- **Content is culture-neutral.** Use names, places and topics from many countries in
+  passages, recordings and prompts, as the real exam does.
+
+---
+
+## Phase 0: Brand decisions (now)
+
+The owner picks these on the canvas "Nine Bands brand options":
+- **Mascot: chosen. Pip the ink drop** (Round 2), now being refined with moods, situations
+  and animations.
+- **Theme: chosen. Bento** (Round 3, option C; decided 2026-12-10). Grey canvas `#F2F3F5`,
+  white tiles (radius 24, no borders), black pill for the one action per screen, Pip blue
+  `#2F45E6` for "your focus", Outfit for all text. Navigation: 4 tabs (Today, Learn,
+  Practice, Progress) in a floating bar; Profile behind the avatar. Lessons, tests and
+  reviews use full-screen white "focus mode" with no tab bar. All 28 screens are on the
+  canvas page "Round 4 · App design (Bento)".
+
+Then:
+- Record the choice in `CLAUDE.md` (the UI rules) and in this file.
+- Run a trademark search on the name "Nine Bands" and on Pip, in the main markets (start with
+  the UK, the EU, the US, India, Pakistan, Nigeria, the Philippines and the Gulf), before
+  launch.
+- Have a human illustrator refine the final mascot from our drawings. A human hand
+  strengthens our ownership of the character, because in some countries purely
+  AI-assisted art is weakly protected.
+
+**Done when:** all three choices are written down.
+
+---
+
+## Phase 1: Design system and full redesign
+
+Goal: every screen looks like it was made by one person, on purpose.
+
+### 1.1 Tokens and type
+- Replace the palette in `src/theme/tokens.ts`, `global.css` and `tailwind.config.js` with the
+  chosen one. Keep `tokens.test.ts` (AA contrast) passing.
+- Reduce to **ink + one brand colour + one highlight**, plus success and danger. No more
+  five-colour icon chips.
+- Load the chosen fonts with `@expo-google-fonts/*`. All are under the SIL Open Font
+  License, so they're free for commercial use.
+  - One display face, used for band numbers and big headings only.
+  - One text face for everything else.
+- Write a type scale (display, title, heading, body, caption) as Tailwind names, and use
+  only those.
+- Spacing scale is 4/8/12/16/24/32. One card radius, one field radius.
+
+### 1.2 Components (`src/components/ui.tsx`)
+- Rebuild these: `Button` (primary, secondary, ghost), `Card`, `ListRow`, `Chip`, `Tag`,
+  `ProgressBar`, `BandRing`, `StatTile`, `SegmentedControl`, `Sheet`, `EmptyState`,
+  `Skeleton`.
+- Add new pieces for later phases: `LessonCard`, `HeroAction`, `ScoreDelta`, `AudioPlayer`
+  (scrub, speed, replay a line), `Waveform`.
+- One rule, applied everywhere: **flat cards with hairline borders, no thick or bottom-heavy
+  borders.** Remove the v1 leftovers in `drills.tsx` and `ObjectiveReview.tsx`.
+
+### 1.3 Mascot: Pip the ink drop
+- Draw Pip in `src/components/Mascot.tsx`. Keep the same `mood` and `look` API, so screens
+  only change their mood names.
+- **Moods and where each is used:**
+
+  | Mood | Where it appears |
+  |---|---|
+  | hello | onboarding, sign-in |
+  | idle | Home |
+  | think | AI grading, analysing |
+  | listen | Listening tests |
+  | speak | Speaking chat |
+  | write | Writing editor, empty notes |
+  | read | Reading, lessons |
+  | correct | right answers |
+  | oops | wrong answers (a friendly splat, never guilt) |
+  | celebrate | task done, band up |
+  | sleepy | reminders, missed day |
+  | graduate | target band reached |
+
+- Pip has no arms. When a gesture is needed, it sprouts two small floating ink droplets as
+  hands.
+- **Motion** (Reanimated first; move to Rive state machines once the art is final):
+  - drip-in entrance
+  - breathing and blinking idle
+  - ripple while listening
+  - splat-and-reform on a wrong answer
+  - jump plus a checkmark drawn in ink on a right answer
+  - an ink-dot streak trail
+  - a falling-droplet loader
+- **Progress system:** each study day leaves an ink dot, and a full week joins the dots
+  into a line.
+- Pip never sits beside data (band cards, reports), where it competes with the numbers.
+- Respect Reduce Motion: show still poses instead.
+
+### 1.4 Motion and feel
+- `expo-haptics` on correct answers, task done, band up, and press-and-hold start/send.
+- One spring for presses and one for sheets, shared everywhere through a `motion.ts`.
+- Skeleton loaders instead of "Loading…" text.
+- Respect Reduce Motion (Reanimated `useReducedMotion`).
+
+### 1.5 Redesign every screen
+Work in this order, with the new components only:
+1. Home
+2. Practice
+3. Progress
+4. Profile
+5. Set list
+6. Tests: Listening, Reading, Writing, Speaking
+7. Reports
+8. Paywall
+9. Onboarding and quick check
+10. Auth
+11. Legal
+
+**Done when:**
+- No screen uses a raw colour or a size outside the scale.
+- Every screen has one primary action.
+- Typecheck, tests and lint pass.
+- It has been checked on a device APK.
+
+---
+
+## Phase 2: Trust and money (can run in parallel with late Phase 1)
+
+### 2.1 An honest paywall
+- List only benefits that exist.
+- Fix the Pro contradiction: the paywall says "20 speaking checks", but the Practice tile
+  says "Unlimited".
+- Contextual first line: the benefit matches the screen the user came from (a Writing
+  report leads with essay checks).
+- Show a real sample report (a screenshot of an actual Writing report) on the paywall.
+
+### 2.2 Honest band maths
+- Show the overall estimate only after a full test in all 4 skills; until then, show
+  per-skill bands.
+- Draw trend lines per skill. Drills and the quick check never enter the trend.
+- Show a range (for example "6.0–6.5") whenever the estimate comes from little data.
+
+### 2.3 Payments
+- **First:** Google Play billing through RevenueCat (`react-native-purchases`), plus the
+  webhook. Play shows local prices in every country. A 3-day trial.
+- **Then:** App Store billing for the iOS release.
+- **Later, per country, only where data shows demand:** a web checkout with local payment
+  methods that issues access keys (the redeem flow already exists). No country-specific
+  payment UI in the app itself.
+
+### 2.4 Grader calibration
+- Collect 50 Writing and 30 Speaking samples marked by a former examiner (also used as the
+  seed of the Examiner Review product in 5.8).
+- Add `supabase/tests/calibration/` with those samples and a script that runs the grader
+  and reports the mean absolute error per criterion.
+- Target: within ±0.5 band in 80%+ of cases. Tune the prompts until met, and bump
+  `prompt_version`.
+- Publish the result on the paywall and in the store listing.
+
+**Done when:** a real payment turns an account Pro, and the calibration report meets the
+target.
+
+---
+
+## Phase 3: The syllabus and the Learn layer
+
+Goal: the app teaches every part of the exam. Every weakness tag links to a lesson.
+
+### 3.1 Lesson format (every lesson is the same shape, 3–6 minutes)
+1. **What it is:** the question type or task, with a real-looking example.
+2. **The method:** 3–5 numbered steps the student can repeat in the exam.
+3. **Worked example:** the method applied, step by step, with the answer proved.
+4. **The trap:** the most common mistake and how to spot it.
+5. **Try 3:** three quick questions, marked on the server, that feed the weakness tracker.
+6. **Next:** a drill for the same tag.
+
+Explanations are in simple English for everyone (see "Global audience and language").
+
+### 3.2 Data model (new migration)
+- `lessons`: id, slug, module, skill_tag, title, minutes, order_index, is_free, body_json
+  (the blocks above), try_items (references to `tests_bank` items), version.
+- `lesson_progress`: user_id, lesson_id, completed_at, try_score. Written by an RPC, not the
+  app.
+- Content lives in `supabase/content/lessons/*.mjs` and is validated by `build-seed.mjs`
+  (every Try item exists, every tag is known).
+
+### 3.3 The syllabus
+
+**Listening** (one lesson per part plus one per question type):
+
+| Area | Lessons |
+|---|---|
+| Format | The 4 parts, how the audio works, transferring answers |
+| Question types | Form/note/table completion, Flow-chart completion, Multiple choice (one and several answers), Matching, Plan/map/diagram labelling, Sentence completion, Short answer |
+| Skills | Predicting the answer, Distractors and corrections ("no, sorry, it's…"), Numbers, dates and spelling, Signpost words, Following accents |
+
+**Reading:**
+
+| Area | Lessons |
+|---|---|
+| Format | Academic vs General Training, timing (20 min per passage) |
+| Question types | Multiple choice, True/False/Not Given, Yes/No/Not Given, Matching information, Matching headings, Matching features, Matching sentence endings, Sentence completion, Summary/note/table/flow-chart completion, Diagram label completion, Short answer |
+| Skills | Skimming, Scanning, Paraphrase spotting, Not Given vs False, Time management |
+
+**Writing Task 1 Academic:**
+
+| Area | Lessons |
+|---|---|
+| Visual types | Line graph, Bar chart, Pie chart, Table, Mixed charts, Process diagram, Map (change over time) |
+| Skills | Writing the overview, Grouping data, Language of change and comparison, Approximation, 20-minute plan |
+
+**Writing Task 1 General Training:** formal, semi-formal and informal letters, purpose and
+tone, the 3 bullet points.
+
+**Writing Task 2:**
+
+| Area | Lessons |
+|---|---|
+| Question types | Opinion (agree/disagree), Discuss both views, Advantages/disadvantages, Problem/solution, Two-part question |
+| Skills | Unpacking the question, Thesis and position, Paragraph = one idea + support, Examples that work, Linking without overusing linkers, Conclusion, 40-minute plan |
+| Criteria | What each band needs in Task Response, Coherence, Lexical Resource and Grammar |
+
+**Speaking:**
+
+| Area | Lessons |
+|---|---|
+| Parts | Part 1 (short answers that extend), Part 2 (1-minute notes, 2-minute talk structure), Part 3 (opinion + reason + example, speculating, comparing) |
+| Skills | Fluency without fillers, Paraphrasing when stuck, Intonation and word stress, Common sound errors by first-language group (for example v/w, th, final consonants, vowel length, r/l), chosen by the student's own mistakes |
+
+**Vocabulary and grammar (all skills):**
+- 20 topic word banks: education, environment, technology, health, work, cities, family,
+  crime, media, travel, culture, food, sport, science, government, economy, ageing,
+  globalisation, housing, transport.
+- Collocations.
+- Academic word list essentials.
+- Grammar for the band: articles, prepositions, tenses, subject–verb agreement, complex
+  sentences, conditionals, passive, relative clauses.
+
+Rough total: about 110 lessons. The first release needs the 40 that match the weakness tags
+that exist today.
+
+### 3.4 In the app
+- A **Learn** entry in Practice, grouped by skill, with a progress ring per area.
+- Every "Fix X" button opens the lesson for X first (if not done), then the drill.
+- Lesson screen: a scrolling article with sticky "Try 3" at the end. Lessons work offline
+  after the first open.
+
+**Done when:**
+- Every weakness tag in `src/lib/tags.ts` has a lesson.
+- The first 40 lessons are live.
+- "Fix X" goes through the lesson.
+
+---
+
+## Phase 4: Content at premium scale
+
+### 4.1 Real audio for Listening
+- Pipeline: a script in `supabase/content/` renders each transcript line with neural TTS in
+  several voices and accents (British, Australian, North American, New Zealand, Irish,
+  plus some speakers from other countries, as the real test uses), adds light room tone, and uploads the MP3s to Storage.
+- Generate once and keep them as files. Never synthesise at runtime.
+- The player plays the file once in test mode, and allows scrubbing and replay in review.
+- Use device TTS only as an offline fallback.
+- Use the same pipeline for the Speaking examiner's voice.
+
+### 4.2 Volume targets (all original writing, validated by `build-seed.mjs`)
+
+| Item | Now | Target |
+|---|---|---|
+| Listening practice sets (all 4 parts) | 4 | 16 |
+| Reading practice passages (Academic) | 4 | 16 |
+| Reading General Training sections | 0 | 8 |
+| Writing Task 1 Academic visuals | 2 | 24 (all 7 visual types) |
+| Writing Task 1 GT letters | 0 | 10 |
+| Writing Task 2 prompts | some | 40 (all 5 types) |
+| Speaking Part 1 topics | some | 30 |
+| Speaking Part 2 cue cards + Part 3 | some | 50 |
+| Full mock tests | 1 | 6 |
+| Drills | few | 3 per weakness tag |
+
+- All 11 Reading question types and all 7 Listening types exist in the engine.
+- New renderers: map and plan labelling, matching (drag or select), summary with a word box,
+  flow-chart, diagram labels.
+- Every objective item has a proof sentence and a trap explanation.
+- Every Writing and Speaking prompt has a model answer with notes (free to read). That is
+  where students learn what Band 7+ looks like.
+
+**Done when:** the targets are met and the validator passes.
+
+---
+
+## Phase 5: Premium features
+
+1. **Writing rewrite loop:**
+   - Edit the graded essay and resubmit at half a credit.
+   - Show a diff with the band change per criterion ("Grammar 5.5 → 6.5").
+2. **Speaking replay:**
+   - Play your own recording in the report, line by line, with the transcript and fixes.
+   - The audio is still deleted after 30 days.
+3. **Dynamic Part 3:**
+   - The examiner's follow-ups come from your Part 2 transcript (a short Gemini call with a
+     versioned prompt).
+   - The examiner speaks with recorded or neural voices.
+4. **Azure pronunciation scoring:**
+   - Real phoneme-level scores.
+   - Practice words built from the student's own mispronounced words.
+   - Replaces the LLM's "Clarity %".
+5. **Vocabulary SRS:**
+   - Cards from the topic banks, plus every word and phrase fixed in the student's own
+     Writing and Speaking reports.
+   - Daily review with SM-2-style spacing, as one of the daily tasks.
+6. **Exam-date study plan:**
+   - A week-by-week path counted back from the exam date (lessons → practice → mocks), and
+     the daily 3 tasks come from it.
+   - "On track for 6.5 by 14 Feb" with an honest range.
+7. **Full mock exam:**
+   - Real timing (about 2h45), with the computer-delivered IELTS-style layout (split
+     passage and questions, highlighter, notes, word count, timer).
+   - Ends with a full report across all 4 skills.
+8. **Examiner Review add-on:**
+   - A human former examiner marks one essay or one speaking test within 48 hours, sold
+     separately.
+   - The marked samples feed grader calibration (Phase 2.4).
+9. **Offline:** lessons, listening audio and reading sets cached for offline practice.
+10. **Test-day guide:** booking, what to bring, timing, computer-delivered vs paper, and the
+    rules for the day.
+
+### Free vs Pro
+- **Free:**
+  - every lesson's first half, plus 1 full lesson per area
+  - the band check and quick check
+  - 2 practice sets per skill
+  - drills
+  - 2 Writing and 2 Speaking checks
+  - SRS with 20 cards
+- **Pro:**
+  - all lessons
+  - all sets and mocks
+  - unlimited Writing checks and the rewrite loop
+  - 30 Speaking checks a month, with replay, Part 3 and pronunciation
+  - unlimited SRS
+  - the study plan
+- **Add-ons:** speaking packs, Examiner Review.
+- Enforce the limits on the server, never only in the UI.
+
+---
+
+## Phase 6: Launch
+
+- Production EAS build (`app-bundle`), and add the Play App Signing SHA-1 to the Google
+  OAuth client.
+- Publish the OAuth consent screen.
+- Play listing: screenshots of the new design, a privacy policy URL, the data safety form,
+  the calibration claim, and "IELTS-style practice, not affiliated with IELTS, the British
+  Council or IDP".
+- Accessibility pass with TalkBack (chips, jumper, hold button, lessons).
+- Analytics on the funnel: onboarding → band check → first lesson → first paid action. Use
+  no essay or transcript text.
+- Delete the `DEVTEST-%` keys, and check that `delete_stale_guests` and `cleanup-audio` are
+  scheduled.
+
+---
+
+## Order of work
+
+0 → 1 → (2 alongside late 1) → 3 → 4 (audio pipeline can start during 3) → 5 → 6.

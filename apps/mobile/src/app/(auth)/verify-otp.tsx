@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { CODE_LENGTH, CodeInput } from "@/components/authParts";
-import { Button, Card, Emblem, LinkButton, Notice, PageTitle, Screen, TopBar } from "@/components/ui";
+import { Button, Emblem, LinkButton, Notice, PageTitle, Screen, TopBar } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -61,7 +61,7 @@ export default function VerifyOtp() {
   const timer = `0:${String(secondsLeft).padStart(2, "0")}`;
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
@@ -77,7 +77,7 @@ export default function VerifyOtp() {
           />
         </View>
 
-        <Card className="gap-5">
+        <View className="gap-5">
           <CodeInput code={code} onChange={setCode} />
 
           <View className="flex-row items-center justify-between">
@@ -95,14 +95,14 @@ export default function VerifyOtp() {
           {error ? <Notice text={error} /> : null}
           {info && !error ? <Notice text={info} tone="success" /> : null}
           <Button
-            variant="lime"
+            variant="primary"
             label="Verify & Continue"
             icon="checkmark-circle-outline"
             onPress={onVerify}
             loading={busy}
             disabled={code.length !== CODE_LENGTH}
           />
-        </Card>
+        </View>
 
         <View className="flex-row items-center justify-center gap-2">
           <Ionicons name="lock-closed-outline" size={16} color={colors.muted} />

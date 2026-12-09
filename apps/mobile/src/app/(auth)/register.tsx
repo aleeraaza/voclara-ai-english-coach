@@ -5,7 +5,6 @@ import { Text, View } from "react-native";
 
 import {
   Button,
-  Card,
   Divider,
   GoogleButton,
   AgreeNote,
@@ -84,21 +83,21 @@ export default function Register() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => router.back()} />
       <View className="gap-6 pb-2 pt-2">
         <View className="items-center gap-3">
           <Mascot mood={buddy.mood} look={buddy.look} size={64} />
-          <PageTitle center title="Create Your Account" subtitle="Start with a free 15-minute IELTS band check." />
+          <PageTitle center title="Create your account" subtitle="Start with a free 15-minute IELTS band check." />
         </View>
 
-        <Card className="gap-4">
+        <View className="gap-4">
           <GoogleButton onPress={onGoogle} loading={busy === "google"} />
           <Divider label="or with email" />
           <TextField
             label="Full name"
             icon="person-outline"
-            placeholder="e.g. Ayesha Khan"
+            placeholder="Your full name"
             value={name}
             onChangeText={setName}
             autoComplete="name"
@@ -162,17 +161,17 @@ export default function Register() {
           />
           {error ? <Notice text={error} /> : null}
           <Button
-            variant="lime"
-            label="Create Account"
+            variant="primary"
+            label="Create account"
             onPress={onCreate}
             loading={busy === "form"}
             disabled={!canSubmit || busy !== null}
           />
-        </Card>
+        </View>
 
         <View className="flex-row items-center justify-center gap-1">
           <Text className="font-regular text-base text-muted">Already have an account?</Text>
-          <LinkButton label="Log In" onPress={() => router.replace("/login")} />
+          <LinkButton label="Log in" onPress={() => router.replace("/login")} />
         </View>
         <AgreeNote />
       </View>

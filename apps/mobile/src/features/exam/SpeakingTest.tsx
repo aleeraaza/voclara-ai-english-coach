@@ -47,7 +47,7 @@ export function LevelBars({ level, active }: { level: number; active: boolean })
       {Array.from({ length: 13 }, (_, i) => {
         const shape = 1 - Math.abs(i - 6) / 7;
         const h = 8 + norm * 52 * shape * (0.6 + ((i * 7) % 5) / 10);
-        return <View key={i} className={i % 2 ? "w-1.5 rounded-full bg-lime" : "w-1.5 rounded-full bg-purple"} style={{ height: h }} />;
+        return <View key={i} className={i % 2 ? "w-1.5 rounded-full bg-brand/40" : "w-1.5 rounded-full bg-brand"} style={{ height: h }} />;
       })}
     </View>
   );
@@ -183,7 +183,7 @@ export function SpeakingTest({
 
   if (evaluate.isPending) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 bg-surface px-8">
+      <View className="flex-1 items-center justify-center gap-4 bg-paper px-8">
         <Mascot mood="listen" size={96} />
         <Text className="text-center font-bold text-xl text-ink">The examiner is listening to your answers</Text>
         <Text className="text-center font-regular text-base text-muted">This can take up to a minute.</Text>
@@ -206,14 +206,14 @@ export function SpeakingTest({
       <View className="gap-6 pt-6">
         <View className="items-center gap-2">
           <Mascot mood="wave" size={80} />
-          <Text className="mt-1 text-center font-bold text-2xl text-ink">{onlyPart2 ? "One cue card" : "Parts 1, 2 and 3"}</Text>
+          <Text className="mt-1 text-center font-bold text-title text-ink">{onlyPart2 ? "One cue card" : "Parts 1, 2 and 3"}</Text>
           <Text className="text-center font-regular text-sm text-muted">
             {onlyPart2
               ? `1 minute to prepare, then speak for up to ${speakSeconds === 60 ? "1 minute" : "2 minutes"}.`
               : "Short questions, then a cue card, then follow-up questions. About 12 minutes."}
           </Text>
         </View>
-        <View className="overflow-hidden rounded-card border border-line">
+        <View className="overflow-hidden rounded-card bg-field">
           {(
             [
               ["headset-outline", "Find a quiet place. Headphones help."],
@@ -252,7 +252,7 @@ export function SpeakingTest({
     );
   } else if (stage.kind === "prep" || stage.kind === "cue") {
     body = cue ? (
-      <View className="gap-3 rounded-card border border-line p-4">
+      <View className="gap-3 rounded-card bg-field p-4">
         <Text className="font-bold text-lg text-ink">{cue.topic}</Text>
         <Text className="font-medium text-sm text-muted">You should say:</Text>
         {cue.bullets.map((b) => (
@@ -300,14 +300,14 @@ export function SpeakingTest({
 
   const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="form">
           <ExamTopBar
             title={partLabel}
             secondsLeft={clock}
             onExit={() => void confirmExit(stage.kind !== "intro")}
-            right={stage.kind === "prep" ? <Pill tone="purple" label="Prepare" /> : undefined}
+            right={stage.kind === "prep" ? <Pill tone="brand" label="Prepare" /> : undefined}
           />
         </Container>
       </View>
@@ -317,7 +317,7 @@ export function SpeakingTest({
             {([1, 2, 3] as Part[]).map((p) => (
               <View key={p} className="flex-1 gap-1.5">
                 <View className="h-1 overflow-hidden rounded-full bg-field">
-                  <View className="h-full rounded-full bg-lime" style={{ width: `${Math.round(partFill(p) * 100)}%` }} />
+                  <View className="h-full rounded-full bg-brand" style={{ width: `${Math.round(partFill(p) * 100)}%` }} />
                 </View>
                 <Text className={cn("text-center text-xs", currentPart === p ? "font-bold text-ink" : "font-medium text-muted")}>Part {p}</Text>
               </View>
@@ -337,7 +337,7 @@ export function SpeakingTest({
           {voiceArea}
         </Container>
       </ScrollView>
-      <View className="border-t border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? (
             <View className="gap-2">

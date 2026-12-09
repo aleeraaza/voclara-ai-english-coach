@@ -25,7 +25,7 @@ function Row({ label, state, last }: { label: string; state: RowState; last?: bo
       <View
         className={cn(
           "h-6 w-6 items-center justify-center rounded-full",
-          state === "done" ? "bg-lime" : state === "working" ? "" : "border-[1.5px] border-line",
+          state === "done" ? "bg-brand-soft" : state === "working" ? "" : "border-[1.5px] border-line",
         )}
       >
         {state === "done" ? <Ionicons name="checkmark" size={15} color={brand.charcoal} /> : null}
@@ -77,11 +77,11 @@ export function Analysing({
 
   const ai = (given: boolean): RowState => (!given ? "skipped" : finished ? "done" : "working");
   return (
-    <Screen width="form">
+    <Screen tone="paper" width="form">
       <View className="flex-1 justify-center gap-7 py-10">
         <View className="items-center gap-2">
           <Mascot mood="think" size={96} />
-          <Text className="mt-2 text-center font-bold text-2xl text-ink">Checking your 4 skills</Text>
+          <Text className="mt-2 text-center font-bold text-title text-ink">Checking your 4 skills</Text>
           <Text className="text-center font-regular text-sm text-muted">Takes about 20 seconds</Text>
         </View>
         <ListCard>

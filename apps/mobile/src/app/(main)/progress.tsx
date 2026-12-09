@@ -1,43 +1,63 @@
-// Screen 8: Progress & Weakness Analytics. A range switcher, one trend card (average band,
-// change over the range, target line), a row per skill (latest band against the target),
-// the weak spots to fix with a drill button, and the history.
+// Progress (Bento design, screen 25). A range switch, one trend tile (average band, change
+// over the range, the target as a dashed line), a row per skill with its own small trend,
+// the weak spots with a drill button, and the history.
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import Svg, { Polyline } from "react-native-svg";
 
 import { Mascot } from "@/components/Mascot";
 import { TrendChart } from "@/components/TrendChart";
-import { type IconName, IconChip, ListCard, ListRow, Screen, type Tone } from "@/components/ui";
-import { type Module, MODULES, useRecentAttempts, useWeaknesses } from "@/lib/practice";
+import { type IconName, ListCard, ListRow, PageTitle, Screen, SectionLabel, Segmented, Tag } from "@/components/ui";
+import { type AttemptSummary, type Module, MODULES, useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { EARLY_SIGN_MIN } from "@/lib/taskReason";
 import { tagLabel } from "@/lib/tags";
 import { cn } from "@/lib/utils";
+import { brand } from "@/theme/tokens";
 
-const MODULE: Record<Module, { label: string; icon: IconName; tone: Tone }> = {
-  listening: { label: "Listening", icon: "headset-outline", tone: "purple" },
-  reading: { label: "Reading", icon: "book-outline", tone: "lime" },
-  writing: { label: "Writing", icon: "create-outline", tone: "orange" },
-  speaking: { label: "Speaking", icon: "mic-outline", tone: "success" },
+const MODULE: Record<Module, { label: string; icon: IconName }> = {
+  listening: { label: "Listening", icon: "headset-outline" },
+  reading: { label: "Reading", icon: "book-outline" },
+  writing: { label: "Writing", icon: "create-outline" },
+  speaking: { label: "Speaking", icon: "chatbubble-outline" },
 };
 const RANGES = [
-  { key: "7", label: "7 days", days: 7 },
-  { key: "30", label: "30 days", days: 30 },
-  { key: "all", label: "All time", days: 100000 },
+  { value: "7", label: "7 days", days: 7 },
+  { value: "30", label: "30 days", days: 30 },
+  { value: "all", label: "All time", days: 100000 },
 ] as const;
+type Range = (typeof RANGES)[number]["value"];
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-function Head({ title }: { title: string }) {
-  return <Text className="mb-2.5 mt-6 font-semibold text-[17px] text-ink">{title}</Text>;
+/** A tiny line of the last few bands in one skill (oldest on the left). */
+function Sparkline({ bands, focus }: { bands: number[]; focus: boolean }) {
+  if (bands.length < 2) return <View style={{ width: 72 }} />;
+  const lo = Math.min(...bands) - 0.5;
+  const hi = Math.max(...bands) + 0.5;
+  const pts = bands.map((b, i) => `${(i / (bands.length - 1)) * 68 + 2},${24 - ((b - lo) / (hi - lo)) * 20}`).join(" ");
+  return (
+    <Svg width={72} height={28} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Polyline points={pts} fill="none" stroke={focus ? brand.blue : brand.charcoal} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+function skillBands(all: AttemptSummary[], m: Module) {
+  return all
+    .filter((a) => a.module === m)
+    .slice(0, 6)
+    .map((a) => a.overall_band)
+    .reverse();
 }
 
 export default function Progress() {
   const attempts = useRecentAttempts(200);
   const weaknesses = useWeaknesses(3);
   const { data: profile } = useProfile();
-  const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("30");
-  const days = RANGES.find((r) => r.key === range)!.days;
+  const [range, setRange] = useState<Range>("30");
+  const days = RANGES.find((r) => r.value === range)!.days;
   const [now] = useState(() => Date.now());
   const since = now - days * 86_400_000;
   const all = attempts.data ?? [];
@@ -49,139 +69,119 @@ export default function Progress() {
   const avg = list.length ? list.reduce((s, a) => s + a.overall_band, 0) / list.length : null;
   const change = trend.length >= 2 ? trend[trend.length - 1] - trend[0] : null;
   const latest = (m: Module) => all.find((a) => a.module === m)?.overall_band;
-  const rangeLabel = RANGES.find((r) => r.key === range)!.label.toLowerCase();
+  const rangeLabel = RANGES.find((r) => r.value === range)!.label.toLowerCase();
+  const measured = MODULES.filter((m) => latest(m) !== undefined);
+  const weakest = measured.length > 1 ? [...measured].sort((a, b) => (latest(a) ?? 0) - (latest(b) ?? 0))[0] : null;
 
   return (
     <Screen bottomInset={false}>
-      <View className="h-16 justify-center">
-        <Text className="font-bold text-2xl text-ink">Progress</Text>
+      <View className="px-1 pb-4 pt-2">
+        <PageTitle title="Progress" subtitle="Your bands over time, skill by skill" />
       </View>
 
-      <View className="flex-row gap-2" accessibilityRole="tablist">
-        {RANGES.map((r) => (
-          <Pressable
-            key={r.key}
-            onPress={() => setRange(r.key)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: range === r.key }}
-            className={cn("rounded-full border px-3.5 py-1.5", range === r.key ? "border-lime bg-lime" : "border-line bg-card")}
-          >
-            <Text className={cn("font-semibold text-sm", range === r.key ? "text-charcoal" : "text-ink")}>{r.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <View className="gap-3">
+        <Segmented options={RANGES.map(({ value, label }) => ({ value, label }))} value={range} onChange={setRange} />
 
-      {empty ? (
-        <View className="mt-4 items-center gap-2 rounded-card border border-line p-6">
-          <Mascot mood="think" size={64} />
-          <Text className="text-center font-semibold text-base text-ink">No scores yet</Text>
-          <Text className="text-center font-regular text-sm text-muted">
-            Finish a practice task and your band trend and weak spots show up here.
-          </Text>
-        </View>
-      ) : (
-        <View className="mt-4 gap-3 rounded-card border border-line p-4">
-          <View className="flex-row items-end">
-            <View className="flex-1">
-              <Text className="font-regular text-xs text-muted">Average · {list.length} graded</Text>
-              <Text className="font-bold text-2xl text-ink">
-                {avg === null ? "–" : avg.toFixed(1)}
-                {change != null && change !== 0 ? (
-                  <Text className={cn("font-medium text-sm", change > 0 ? "text-lime-text" : "text-muted")}>
-                    {"  "}
-                    {change > 0 ? "+" : ""}
-                    {change.toFixed(1)} in {rangeLabel}
-                  </Text>
-                ) : null}
-              </Text>
-            </View>
-            <Text className="font-regular text-xs text-muted">Target {target.toFixed(1)}</Text>
+        {empty ? (
+          <View className="items-center gap-2 rounded-card bg-card p-6">
+            <Mascot mood="think" size={64} />
+            <Text className="text-center font-semibold text-base text-ink">No scores yet</Text>
+            <Text className="text-center font-regular text-sm text-muted">
+              Finish a practice task and your band trend and weak spots show up here.
+            </Text>
           </View>
-          {trend.length > 0 ? <TrendChart bands={trend} target={target} /> : null}
-        </View>
-      )}
+        ) : (
+          <View className="gap-3 rounded-card bg-card p-4">
+            <View className="flex-row items-end">
+              <View className="flex-1">
+                <Text className="font-regular text-caption text-muted">Average · {list.length} marked</Text>
+                <Text className="font-bold text-[40px] leading-[44px] text-ink">{avg === null ? "–" : avg.toFixed(1)}</Text>
+              </View>
+              <View className="items-end gap-1 pb-1">
+                {change != null && change !== 0 ? (
+                  <Tag label={`${change > 0 ? "+" : ""}${change.toFixed(1)} in ${rangeLabel}`} tone={change > 0 ? "success" : "neutral"} />
+                ) : null}
+                <Text className="font-regular text-xs text-muted">Target {target.toFixed(1)}</Text>
+              </View>
+            </View>
+            {trend.length > 0 ? <TrendChart bands={trend} target={target} /> : null}
+          </View>
+        )}
 
-      {!empty ? (
-        <>
-          <Head title="Skills" />
-          <ListCard>
-            {MODULES.map((m, i) => {
-              const b = latest(m);
-              return (
-                <View
-                  key={m}
-                  className={cn("min-h-14 flex-row items-center gap-3 px-3.5 py-3", i < MODULES.length - 1 && "border-b border-line")}
-                  accessible
-                  accessibilityLabel={`${MODULE[m].label}: ${b === undefined ? "not tried yet" : `band ${b.toFixed(1)} of ${target.toFixed(1)}`}`}
-                >
-                  <IconChip icon={MODULE[m].icon} tone={MODULE[m].tone} size={36} />
-                  <View className="flex-1">
-                    <Text className="font-semibold text-[15px] text-ink">{MODULE[m].label}</Text>
-                    {b === undefined ? (
-                      <Text className="font-regular text-[13px] text-muted">Not tried yet</Text>
-                    ) : (
-                      <View className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-field">
-                        <View className="h-full rounded-full bg-lime" style={{ width: `${Math.round(Math.min(1, b / target) * 100)}%` }} />
-                      </View>
-                    )}
-                  </View>
-                  <Text className="w-10 text-right font-bold text-base text-ink">{b === undefined ? "–" : b.toFixed(1)}</Text>
-                </View>
-              );
-            })}
-          </ListCard>
-        </>
-      ) : null}
-
-      {weaknesses.data && weaknesses.data.length > 0 ? (
-        <>
-          <Head title="Weak spots to fix" />
-          <ListCard>
-            {weaknesses.data.map((w, i, arr) => {
-              // With only a couple of answers a percentage ("0%") reads like a final score,
-              // so show the raw count and call it an early sign until there's more data.
-              const early = w.total_attempts < EARLY_SIGN_MIN;
-              const right = Math.round((w.accuracy_percent / 100) * w.total_attempts);
-              return (
-                <ListRow
-                  key={w.skill_tag}
-                  icon="locate-outline"
-                  tone="orange"
-                  title={tagLabel(w.skill_tag)}
-                  subtitle={early ? `${right} of ${w.total_attempts} right · early sign` : `${Math.round(w.accuracy_percent)}% right`}
-                  right={
-                    <View className="rounded-full bg-lime px-3 py-1.5">
-                      <Text className="font-semibold text-xs text-charcoal">Drill</Text>
+        {!empty ? (
+          <>
+            <SectionLabel label="Skills" />
+            <ListCard>
+              {MODULES.map((m, i) => {
+                const b = latest(m);
+                const focus = m === weakest;
+                return (
+                  <View
+                    key={m}
+                    className={cn("min-h-[58px] flex-row items-center gap-3 px-4 py-3", i < MODULES.length - 1 && "border-b border-line")}
+                    accessible
+                    accessibilityLabel={`${MODULE[m].label}: ${b === undefined ? "not tried yet" : `band ${b.toFixed(1)}, target ${target.toFixed(1)}`}`}
+                  >
+                    <View className="flex-1">
+                      <Text className={cn("font-semibold text-[15px]", focus ? "text-brand-text" : "text-ink")}>{MODULE[m].label}</Text>
+                      {b === undefined ? <Text className="font-regular text-[13px] text-muted">Not tried yet</Text> : null}
                     </View>
-                  }
-                  onPress={() => router.push({ pathname: "/drills", params: { tag: w.skill_tag } })}
-                  last={i === arr.length - 1}
-                />
-              );
-            })}
-          </ListCard>
-        </>
-      ) : null}
+                    <Sparkline bands={skillBands(all, m)} focus={focus} />
+                    <Text className={cn("w-9 text-right font-bold text-base", focus ? "text-brand-text" : "text-ink")}>
+                      {b === undefined ? "–" : b.toFixed(1)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </ListCard>
+          </>
+        ) : null}
 
-      {list.length > 0 ? (
-        <>
-          <Head title="History" />
-          <ListCard>
-            {list.slice(0, 30).map((a, i, arr) => (
-              <ListRow
-                key={a.id}
-                icon={MODULE[a.module].icon}
-                tone={MODULE[a.module].tone}
-                title={MODULE[a.module].label}
-                subtitle={shortDate(a.created_at)}
-                last={i === arr.length - 1}
-                onPress={() => router.push({ pathname: "/review/[id]", params: { id: a.id } })}
-                right={<Text className="font-bold text-base text-ink">{a.overall_band.toFixed(1)}</Text>}
-              />
-            ))}
-          </ListCard>
-        </>
-      ) : null}
+        {weaknesses.data && weaknesses.data.length > 0 ? (
+          <>
+            <SectionLabel label="Weak spots to fix" />
+            <ListCard>
+              {weaknesses.data.map((w, i, arr) => {
+                // With only a couple of answers a percentage ("0%") reads like a final score,
+                // so show the raw count and call it an early sign until there's more data.
+                const early = w.total_attempts < EARLY_SIGN_MIN;
+                const right = Math.round((w.accuracy_percent / 100) * w.total_attempts);
+                return (
+                  <ListRow
+                    key={w.skill_tag}
+                    icon="locate-outline"
+                    tone={i === 0 ? "brand" : "neutral"}
+                    title={tagLabel(w.skill_tag)}
+                    subtitle={early ? `${right} of ${w.total_attempts} right · early sign` : `${Math.round(w.accuracy_percent)}% right`}
+                    right={<Tag label="Drill" tone="brand" />}
+                    onPress={() => router.push({ pathname: "/drills", params: { tag: w.skill_tag } })}
+                    last={i === arr.length - 1}
+                  />
+                );
+              })}
+            </ListCard>
+          </>
+        ) : null}
+
+        {list.length > 0 ? (
+          <>
+            <SectionLabel label="History" />
+            <ListCard>
+              {list.slice(0, 30).map((a, i, arr) => (
+                <ListRow
+                  key={a.id}
+                  icon={MODULE[a.module].icon}
+                  title={MODULE[a.module].label}
+                  subtitle={shortDate(a.created_at)}
+                  last={i === arr.length - 1}
+                  onPress={() => router.push({ pathname: "/review/[id]", params: { id: a.id } })}
+                  right={<Text className="font-bold text-base text-ink">{a.overall_band.toFixed(1)}</Text>}
+                />
+              ))}
+            </ListCard>
+          </>
+        ) : null}
+      </View>
     </Screen>
   );
 }

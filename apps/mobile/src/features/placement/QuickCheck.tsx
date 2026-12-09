@@ -99,10 +99,10 @@ export function QuickCheck({ onDone, onSkip }: { onDone: (result: PlacementResul
 
   if (!item) {
     return (
-      <Screen width="form">
+      <Screen tone="paper" width="form">
         <View className="flex-1 justify-center gap-4">
           <MascotSay text={error ?? "Getting your first question..."} mood={error ? "oops" : "think"} size={56} />
-          {error ? <Button variant="lime" label="Try again" onPress={() => { setError(null); setAttempt((a) => a + 1); }} /> : null}
+          {error ? <Button variant="primary" label="Try again" onPress={() => { setError(null); setAttempt((a) => a + 1); }} /> : null}
         </View>
       </Screen>
     );
@@ -113,7 +113,7 @@ export function QuickCheck({ onDone, onSkip }: { onDone: (result: PlacementResul
   const total = item.section_total ?? item.total;
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="form"
       footer={
         <View className="gap-3">
@@ -221,12 +221,12 @@ type OptionState = "idle" | "picked" | "right" | "wrong";
 function OptionCard({ label, state, disabled, onPress }: { label: string; state: OptionState; disabled: boolean; onPress: () => void }) {
   const box = {
     idle: "border-line bg-card",
-    picked: "border-ink bg-lime/15",
+    picked: "border-ink bg-brand-soft",
     right: "border-success bg-success/10",
-    wrong: "border-orange bg-orange/10",
+    wrong: "border-danger bg-danger-soft",
   }[state];
   const icon = state === "right" ? "checkmark-circle" : state === "wrong" ? "close-circle" : null;
-  const iconColor = state === "right" ? brand.success : brand.orange;
+  const iconColor = state === "right" ? brand.success : brand.danger;
   return (
     <Pressable
       onPress={onPress}
@@ -267,15 +267,15 @@ function FeedbackPanel({
   return (
     <View
       accessibilityLiveRegion="polite"
-      className={cn("gap-3 rounded-card border p-4", check.correct ? "border-success bg-success/10" : "border-orange bg-orange/10")}
+      className={cn("gap-3 rounded-card border p-4", check.correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft")}
     >
       <View className="flex-row items-center gap-2">
         <Ionicons
           name={check.correct ? "checkmark-circle" : "bulb"}
           size={24}
-          color={check.correct ? brand.success : brand.orange}
+          color={check.correct ? brand.success : brand.danger}
         />
-        <Text className={cn("font-bold text-lg", check.correct ? "text-lime-text" : "text-accent-text")}>
+        <Text className={cn("font-bold text-lg", check.correct ? "text-success" : "text-danger")}>
           {check.correct ? feedbackLine(true, streak) : `Answer: ${right}`}
         </Text>
       </View>

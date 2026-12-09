@@ -1,7 +1,7 @@
-// Shared building blocks for every screen. Controls are built on the shadcn components
-// for React Native (src/components/shadcn, React Native Reusables) so web gets shadcn's
-// hover and focus states; layouts follow the Stitch designs and colours follow PRD 9.1
-// through the Tailwind theme names.
+// Shared building blocks for every screen, in the "Bento" theme (PREMIUM_PLAN.md 1.2):
+// a grey canvas with white tiles, one black pill for the next step, and Pip blue for
+// "your focus". Controls are built on the shadcn components for React Native
+// (src/components/shadcn) so web gets their hover and focus states.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { type ComponentProps, type ReactNode, type Ref, useState } from "react";
@@ -30,6 +30,13 @@ export const cx = cn;
 const web = (classes: string) => (Platform.OS === "web" ? classes : "");
 
 /**
+ * Page background.
+ * canvas: grey, for tabs and hubs, where white tiles sit on it.
+ * paper: white "focus mode", for lessons, tests, auth and one-task screens.
+ */
+export type ScreenTone = "canvas" | "paper";
+
+/**
  * Page wrapper: theme background, safe areas, optional scrolling and a pinned footer.
  * `width` caps and centres the content on tablets and desktop web; "auth" also shows the
  * brand panel beside the form on desktop.
@@ -40,19 +47,22 @@ export function Screen({
   footer,
   bottomInset = true,
   width = "wide",
+  tone = "canvas",
 }: {
   children: ReactNode;
   scroll?: boolean;
   footer?: ReactNode;
-  /** Set false on tab screens, where the bottom nav bar handles the bottom inset. */
+  /** Set false on tab screens, where the floating tab bar sits over the bottom. */
   bottomInset?: boolean;
   width?: ScreenWidth;
+  tone?: ScreenTone;
 }) {
   const insets = useSafeAreaInsets();
   const { isTablet, isDesktop } = useBreakpoint();
   const split = width === "auth" && isDesktop;
   // On wide screens forms sit in the vertical middle instead of hugging the top.
   const centreVertically = isTablet && width !== "wide";
+  const bg = tone === "paper" ? "bg-paper" : "bg-surface";
 
   const content = (
     <Container width={width} className={cn("flex-grow", centreVertically && "justify-center py-10")}>
@@ -62,21 +72,22 @@ export function Screen({
   const body = scroll ? (
     <KeyboardScroll
       className="flex-1"
-      contentContainerClassName={isTablet ? "px-8" : "px-5"}
-      contentContainerStyle={{ paddingBottom: bottomInset ? 32 : 24, flexGrow: 1 }}
+      contentContainerClassName={isTablet ? "px-8" : "px-4"}
+      // Tab screens leave room for the floating tab bar.
+      contentContainerStyle={{ paddingBottom: bottomInset ? 32 : 112, flexGrow: 1 }}
     >
       {content}
       {footer && centreVertically ? <Container width={width} className="pb-10">{footer}</Container> : null}
     </KeyboardScroll>
   ) : (
-    <View className={cn("flex-1", isTablet ? "px-8" : "px-5")}>{content}</View>
+    <View className={cn("flex-1", isTablet ? "px-8" : "px-4")}>{content}</View>
   );
 
   const page = (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className={cn("flex-1", bg)} style={{ paddingTop: insets.top }}>
       {body}
       {footer && !centreVertically ? (
-        <View className="bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <View className={cn("px-4 pt-3", bg)} style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
           <Container width={width}>{footer}</Container>
         </View>
       ) : null}
@@ -85,7 +96,7 @@ export function Screen({
 
   if (!split) return page;
   return (
-    <View className="flex-1 flex-row bg-surface">
+    <View className={cn("flex-1 flex-row", bg)}>
       <View className="w-[44%] max-w-[640px]">
         <BrandPanel />
       </View>
@@ -94,7 +105,7 @@ export function Screen({
   );
 }
 
-/** Plain round icon button (back, close ...): no outline, a soft press state. */
+/** Round icon button (back, close ...): a soft circle that reads on grey and on white. */
 export function IconButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useAppTheme();
   return (
@@ -102,20 +113,20 @@ export function IconButton({ icon, label, onPress }: { icon: IconName; label: st
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={8}
-      className={cn("-ml-2 h-11 w-11 items-center justify-center rounded-full active:bg-field", web("cursor-pointer hover:bg-field"))}
+      hitSlop={6}
+      className={cn("h-11 w-11 items-center justify-center rounded-full bg-ink/5 active:bg-ink/10", web("cursor-pointer hover:bg-ink/10"))}
     >
-      <Ionicons name={icon} size={22} color={colors.ink} />
+      <Ionicons name={icon} size={21} color={colors.ink} />
     </Pressable>
   );
 }
 
 export function TopBar({ onBack, title, right }: { onBack?: () => void; title?: string; right?: ReactNode }) {
   return (
-    <View className="h-14 flex-row items-center justify-between gap-2">
-      <View className="flex-1 flex-row items-center gap-1">
-        {onBack ? <IconButton icon="arrow-back" label="Back" onPress={onBack} /> : null}
-        {title ? <Text className="font-semibold text-lg text-ink" numberOfLines={1}>{title}</Text> : null}
+    <View className="h-14 flex-row items-center justify-between gap-3">
+      <View className="flex-1 flex-row items-center gap-3">
+        {onBack ? <IconButton icon="chevron-back" label="Back" onPress={onBack} /> : null}
+        {title ? <Text className="flex-1 font-semibold text-body text-ink" numberOfLines={1}>{title}</Text> : null}
       </View>
       {right}
     </View>
@@ -125,31 +136,32 @@ export function TopBar({ onBack, title, right }: { onBack?: () => void; title?: 
 /** Big screen title with an optional line under it (tab screens, auth screens). */
 export function PageTitle({ title, subtitle, center = false }: { title: string; subtitle?: ReactNode; center?: boolean }) {
   return (
-    <View className={cx("gap-1.5", center && "items-center")}>
-      <Text className={cx("font-bold text-2xl text-ink", center && "text-center")}>{title}</Text>
+    <View className={cx("gap-1", center && "items-center")}>
+      <Text className={cx("font-bold text-title text-ink", center && "text-center")}>{title}</Text>
       {subtitle ? (
-        <Text className={cx("font-regular text-sm text-muted", center && "text-center")}>{subtitle}</Text>
+        <Text className={cx("font-regular text-body text-muted", center && "text-center")}>{subtitle}</Text>
       ) : null}
     </View>
   );
 }
 
-/** Small uppercase heading above a group of cards. */
+/** Small heading above a group of tiles. */
 export function SectionLabel({ label, right }: { label: string; right?: ReactNode }) {
   return (
-    <View className="flex-row items-center justify-between">
-      <Text className="font-semibold text-xs uppercase tracking-wider text-muted">{label}</Text>
+    <View className="flex-row items-center justify-between px-1">
+      <Text className="font-semibold text-heading text-ink">{label}</Text>
       {right}
     </View>
   );
 }
 
-type ButtonVariant = "primary" | "lime" | "outline" | "ghost" | "danger";
-
 /**
- * primary: charcoal #242424 (PRD CTAs). lime: always #BCEB5B.
- * Keep one primary/lime button per screen.
+ * primary: the black pill, for the one next step on a screen.
+ * brand: the blue pill (Pip blue). "lime" is its old name and still works.
+ * outline: white with a hairline. ghost: text only.
  */
+type ButtonVariant = "primary" | "brand" | "lime" | "outline" | "ghost" | "danger";
+
 export function Button({
   label,
   onPress,
@@ -167,24 +179,25 @@ export function Button({
 }) {
   const { colors } = useAppTheme();
   const inactive = disabled || loading;
-  const shadVariant = { primary: "default", lime: "default", outline: "outline", ghost: "ghost", danger: "default" } as const;
+  const v = variant === "lime" ? "brand" : variant;
+  const shadVariant = { primary: "default", brand: "default", outline: "outline", ghost: "ghost", danger: "default" } as const;
   const box = {
     primary: "",
-    lime: cn("bg-lime active:bg-lime/90", web("hover:bg-lime/90")),
+    brand: cn("bg-brand active:bg-brand/90", web("hover:bg-brand/90")),
     outline: "border-line bg-card",
     ghost: "",
     danger: cn("bg-danger-strong active:bg-danger-strong/90", web("hover:bg-danger-strong/90")),
-  }[variant];
-  const text = { primary: "text-on-inverse", lime: "text-charcoal", outline: "text-ink", ghost: "text-muted", danger: "text-white" }[variant];
-  const fg = { primary: colors.onInverse, lime: brand.charcoal, outline: colors.ink, ghost: colors.muted, danger: brand.white }[variant];
+  }[v];
+  const text = { primary: "text-on-inverse", brand: "text-white", outline: "text-ink", ghost: "text-ink", danger: "text-white" }[v];
+  const fg = { primary: colors.onInverse, brand: brand.white, outline: colors.ink, ghost: colors.ink, danger: brand.white }[v];
   return (
     <ShadButton
-      variant={shadVariant[variant]}
+      variant={shadVariant[v]}
       onPress={onPress}
       disabled={inactive}
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      className={cn("h-[52px] w-full rounded-2xl px-6 shadow-none sm:h-[52px]", box, web("cursor-pointer"))}
+      className={cn("h-[54px] w-full rounded-full px-6 shadow-none sm:h-[54px]", v === "ghost" && "h-11 sm:h-11", box, web("cursor-pointer"))}
     >
       {/* While busy the spinner replaces the label. The label fills the button and centres
           its text instead of shrinking to fit: on Android a label rendered after the first
@@ -215,8 +228,8 @@ export function LinkButton({ label, onPress, tone = "accent" }: { label: string;
     >
       <Text
         className={cn(
-          "font-bold text-sm",
-          tone === "accent" ? "text-accent-text" : "text-muted",
+          "font-semibold text-sm",
+          tone === "accent" ? "text-brand-text" : "text-muted",
           web("underline-offset-4 hover:underline"),
         )}
       >
@@ -273,7 +286,7 @@ export function TextField({
           autoCorrect={false}
           aria-invalid={!!error}
           className={cn(
-            "h-12 rounded-field border-line bg-card font-regular text-base text-ink shadow-none sm:h-12 md:text-base",
+            "h-[52px] rounded-field border-2 border-transparent bg-field font-regular text-base text-ink shadow-none focus:border-brand sm:h-[52px] md:text-base",
             icon ? "pl-12" : "pl-4",
             secure || trailing ? "pr-12" : "pr-4",
             error && "border-danger",
@@ -302,29 +315,72 @@ export function TextField({
   );
 }
 
-/** shadcn Card: a thin outline and no shadow (redesign v3). */
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <ShadCard className={cn("gap-0 rounded-card border-line bg-card p-4 shadow-none", className)}>{children}</ShadCard>;
+type TileTone = "white" | "soft" | "brand" | "dark";
+const tileBg: Record<TileTone, string> = { white: "bg-card", soft: "bg-field", brand: "bg-brand", dark: "bg-charcoal" };
+
+/**
+ * A Bento tile: white, radius 24, no border, no shadow.
+ * soft: the grey tile used on white focus pages. brand: the blue focus tile.
+ * dark: the black feature tile (mock test).
+ */
+export function Card({ children, className, tone = "white" }: { children: ReactNode; className?: string; tone?: TileTone }) {
+  return <ShadCard className={cn("gap-0 rounded-card border-0 p-4 shadow-none", tileBg[tone], className)}>{children}</ShadCard>;
 }
 
-export type Tone = "lime" | "orange" | "purple" | "neutral" | "danger" | "success";
+/** A Card you can tap (Home tiles, set lists). */
+export function Tile({
+  children,
+  onPress,
+  label,
+  className,
+  tone = "white",
+}: {
+  children: ReactNode;
+  onPress: () => void;
+  label: string;
+  className?: string;
+  tone?: TileTone;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className={cn("rounded-card p-4 active:opacity-80", tileBg[tone], web("cursor-pointer transition-opacity hover:opacity-90"), className)}
+    >
+      {children}
+    </Pressable>
+  );
+}
 
+export type Tone = "lime" | "orange" | "purple" | "neutral" | "danger" | "success" | "brand";
+
+/** Solid label. On blue tints the text is blue; on solid fills it is white. */
 export function Pill({ label, tone = "neutral", icon }: { label: string; tone?: Tone; icon?: IconName }) {
+  const { colors } = useAppTheme();
   const box = {
-    lime: "bg-lime",
-    orange: "bg-orange",
-    purple: "bg-purple",
+    lime: "bg-brand-soft",
+    brand: "bg-brand-soft",
+    orange: "bg-marker",
+    purple: "bg-brand",
     neutral: "bg-field",
     danger: "bg-danger",
     success: "bg-success",
   }[tone];
-  const fg = tone === "lime" || tone === "orange" ? brand.charcoal : tone === "neutral" ? undefined : "#FFFFFF";
-  const { colors } = useAppTheme();
+  const fg = {
+    lime: brand.blueText,
+    brand: brand.blueText,
+    orange: brand.charcoal,
+    purple: brand.white,
+    neutral: colors.ink,
+    danger: brand.white,
+    success: brand.white,
+  }[tone];
   return (
     <View className={cx("flex-row items-center gap-1 self-start rounded-full px-3 py-1.5", box)}>
-      {icon ? <Ionicons name={icon} size={14} color={fg ?? colors.ink} /> : null}
+      {icon ? <Ionicons name={icon} size={14} color={fg} /> : null}
       {/* One line: Android sometimes measures a short bold label too narrow and wraps it. */}
-      <Text numberOfLines={1} className="font-bold text-xs" style={{ color: fg ?? colors.ink }}>
+      <Text numberOfLines={1} className="font-semibold text-xs" style={{ color: fg }}>
         {label}
       </Text>
     </View>
@@ -332,53 +388,101 @@ export function Pill({ label, tone = "neutral", icon }: { label: string; tone?: 
 }
 
 const softBox: Record<Tone, string> = {
-  lime: "bg-lime/20",
-  orange: "bg-orange/20",
-  purple: "bg-purple/20",
+  lime: "bg-brand-soft",
+  brand: "bg-brand-soft",
+  orange: "bg-orange-soft",
+  purple: "bg-brand-soft",
   neutral: "bg-field",
-  danger: "bg-danger/15",
-  success: "bg-success/15",
+  danger: "bg-danger-soft",
+  success: "bg-success-soft",
 };
 
-/** Icon colour that reads on the soft tint of a tone, in both themes. */
+/** Icon and text colour that reads on the soft tint of a tone. */
 function useToneInk(tone: Tone) {
   const { colors } = useAppTheme();
   return {
-    lime: colors.limeText,
-    orange: colors.accentText,
-    purple: colors.purpleText,
+    lime: brand.blueText,
+    brand: brand.blueText,
+    orange: brand.amberText,
+    purple: brand.blueText,
     neutral: colors.ink,
     danger: brand.danger,
     success: brand.success,
   }[tone];
 }
 
-/** Soft-tinted rounded-square icon badge (stat tiles, list rows, tips). */
+/** Soft-tinted rounded-square icon badge (tiles, list rows, tips). */
 export function IconChip({ icon, tone = "neutral", size = 40 }: { icon: IconName; tone?: Tone; size?: number }) {
   const ink = useToneInk(tone);
   return (
-    <View className={cx("items-center justify-center", softBox[tone])} style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+    <View className={cx("items-center justify-center", softBox[tone])} style={{ width: size, height: size, borderRadius: size * 0.35 }}>
       <Ionicons name={icon} size={size * 0.48} color={ink} />
     </View>
   );
 }
 
-/** Small soft label with tone-coloured text, e.g. "10 min" or "Soon" on a card. */
+/** Small soft label with tone-coloured text, e.g. "10 min" or "Weak spot" on a tile. */
 export function Tag({ label, tone = "neutral" }: { label: string; tone?: Tone }) {
   const ink = useToneInk(tone);
   return (
-    <View className={cx("rounded-full px-2.5 py-0.5", softBox[tone])}>
-      <Text className="font-bold text-xs" style={{ color: ink }}>
+    <View className={cx("self-start rounded-full px-2.5 py-1", softBox[tone])}>
+      <Text numberOfLines={1} className="font-medium text-xs" style={{ color: ink }}>
         {label}
       </Text>
     </View>
   );
 }
 
-/** One of the three tiles in a stats row (Home, Progress). */
+/** A selectable chip in a filter row ("All", "New", "Done"). */
+export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className={cx("h-9 justify-center rounded-full px-4", selected ? "bg-charcoal" : "bg-card", web("cursor-pointer"))}
+    >
+      <Text className={cx("font-medium text-sm", selected ? "text-white" : "text-ink")}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Two to four equal options in a grey track (Academic | General Training). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View className="flex-row rounded-field bg-ink/5 p-1" accessibilityRole="radiogroup">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            className={cx("h-10 flex-1 items-center justify-center rounded-[11px]", on && "bg-card", web("cursor-pointer"))}
+          >
+            <Text numberOfLines={1} className={cx("text-sm", on ? "font-semibold text-ink" : "font-medium text-muted")}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small number tile (Home, Progress). */
 export function StatTile({ icon, tone = "neutral", value, label }: { icon?: IconName; tone?: Tone; value: string; label: string }) {
   return (
-    <View className="flex-1 items-center gap-1 rounded-card border border-line bg-card px-2 py-3">
+    <View className="flex-1 items-center gap-1 rounded-card bg-card px-2 py-3">
       {icon ? <IconChip icon={icon} tone={tone} size={36} /> : null}
       <Text className="font-bold text-lg text-ink" numberOfLines={1}>
         {value}
@@ -390,9 +494,9 @@ export function StatTile({ icon, tone = "neutral", value, label }: { icon?: Icon
   );
 }
 
-/** Outlined card that holds rows separated by lines (settings, history). */
+/** A white tile that holds rows separated by hairlines (settings, history). */
 export function ListCard({ children }: { children: ReactNode }) {
-  return <View className="overflow-hidden rounded-card border border-line bg-card">{children}</View>;
+  return <View className="overflow-hidden rounded-card bg-card">{children}</View>;
 }
 
 export function ListRow({
@@ -418,19 +522,19 @@ export function ListRow({
     <>
       {icon ? <IconChip icon={icon} tone={danger ? "danger" : tone} size={36} /> : null}
       <View className="flex-1">
-        <Text className={cx("font-semibold text-[15px]", danger ? "text-danger" : "text-ink")}>{title}</Text>
+        <Text className={cx("font-medium text-[15px]", danger ? "text-danger" : "text-ink")}>{title}</Text>
         {subtitle ? <Text className="mt-0.5 font-regular text-[13px] text-muted">{subtitle}</Text> : null}
       </View>
       {right}
     </>
   );
-  const box = cx("min-h-14 flex-row items-center gap-3 px-3.5 py-3", !last && "border-b border-line");
+  const box = cx("min-h-[60px] flex-row items-center gap-3 px-4 py-3", !last && "border-b border-line");
   return onPress ? (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
-      className={cx(box, "active:opacity-70", web("cursor-pointer hover:bg-field"))}
+      className={cx(box, "active:bg-field", web("cursor-pointer hover:bg-field"))}
     >
       {content}
     </Pressable>
@@ -439,17 +543,16 @@ export function ListRow({
   );
 }
 
-/** Square outlined badge with an icon, used above auth screen titles. */
+/** Rounded badge with an icon, used above auth screen titles. */
 export function Emblem({ icon }: { icon: IconName }) {
-  const { colors } = useAppTheme();
   return (
-    <View className="h-16 w-16 items-center justify-center rounded-card bg-lime/20">
-      <Ionicons name={icon} size={30} color={colors.limeText} />
+    <View className="h-16 w-16 items-center justify-center rounded-card bg-brand-soft">
+      <Ionicons name={icon} size={30} color={brand.blueText} />
     </View>
   );
 }
 
-/** Tappable choice card used in the onboarding wizard. */
+/** Tappable choice card (onboarding, goal, paywall plans). */
 export function SelectCard({
   label,
   sublabel,
@@ -466,7 +569,6 @@ export function SelectCard({
   /** "checkbox" for an on/off option that stands alone. */
   role?: "radio" | "checkbox";
 }) {
-  const { colors } = useAppTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -474,38 +576,46 @@ export function SelectCard({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={sublabel ? `${label}. ${sublabel}` : label}
       className={cx(
-        "min-h-14 flex-row items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-3 active:opacity-80",
-        selected ? "border-ink bg-lime/15" : "border-line bg-card",
+        "min-h-14 flex-row items-center gap-3 rounded-option px-4 py-3 active:opacity-80",
+        // Same border width both ways, so the content doesn't jump when chosen.
+        selected ? "border-2 border-brand bg-brand-soft" : "border-2 border-line bg-card",
         web(cn("cursor-pointer transition-colors", !selected && "hover:border-muted")),
       )}
     >
-      {icon ? <IconChip icon={icon} tone={selected ? "lime" : "neutral"} size={36} /> : null}
+      {icon ? <IconChip icon={icon} tone={selected ? "brand" : "neutral"} size={36} /> : null}
       <View className="flex-1">
-        <Text className={cx("text-[15px] text-ink", selected ? "font-semibold" : "font-medium")}>{label}</Text>
+        <Text className={cx("text-[15px]", selected ? "font-semibold text-brand-text" : "font-medium text-ink")}>{label}</Text>
         {sublabel ? <Text className="font-regular text-sm text-muted">{sublabel}</Text> : null}
       </View>
-      {/* Radio: a thick ring when chosen. Checkbox: a filled square with a tick. */}
+      {/* Radio: a thick blue ring when chosen. Checkbox: a filled square with a tick. */}
       {role === "checkbox" ? (
-        <View className={cx("h-5 w-5 items-center justify-center rounded-md border-[1.5px]", selected ? "border-ink bg-ink" : "border-muted")}>
-          {selected ? <Ionicons name="checkmark" size={14} color={colors.surface} /> : null}
+        <View className={cx("h-5 w-5 items-center justify-center rounded-md", selected ? "bg-brand" : "border-[1.5px] border-muted")}>
+          {selected ? <Ionicons name="checkmark" size={14} color={brand.white} /> : null}
         </View>
       ) : (
-        <View className={cx("h-5 w-5 rounded-full", selected ? "border-[6px] border-ink" : "border-[1.5px] border-muted")} />
+        <View className={cx("h-5 w-5 rounded-full", selected ? "border-[6px] border-brand" : "border-[1.5px] border-muted")} />
       )}
     </Pressable>
   );
 }
 
-export function ProgressBar({ value, tone = "lime" }: { value: number; tone?: "lime" | "orange" | "purple" }) {
+/** Thin progress bar. Blue by default; "ink" for neutral progress (step counters). */
+export function ProgressBar({
+  value,
+  tone = "brand",
+}: {
+  value: number;
+  tone?: "brand" | "ink" | "success" | "lime" | "orange" | "purple";
+}) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
-  const fill = { lime: "bg-lime", orange: "bg-orange", purple: "bg-purple" }[tone];
-  return <Progress value={pct} className="h-1.5 bg-field" indicatorClassName={cn("rounded-full", fill)} />;
+  const fill = { brand: "bg-brand", lime: "bg-brand", purple: "bg-brand", ink: "bg-charcoal", orange: "bg-charcoal", success: "bg-success" }[tone];
+  return <Progress value={pct} className="h-1.5 bg-ink/10" indicatorClassName={cn("rounded-full", fill)} />;
 }
 
 /** One-line inline message, e.g. a form error. */
 export function Notice({ text, tone = "danger" }: { text: string; tone?: "danger" | "success" }) {
   return (
-    <View className={cx("rounded-field px-4 py-3", tone === "danger" ? "bg-danger/10" : "bg-success/10")}>
+    <View className={cx("rounded-field px-4 py-3", tone === "danger" ? "bg-danger-soft" : "bg-success-soft")}>
       <Text className={cx("font-medium text-sm", tone === "danger" ? "text-danger" : "text-success")}>{text}</Text>
     </View>
   );
@@ -515,7 +625,7 @@ export function Divider({ label }: { label: string }) {
   return (
     <View className="flex-row items-center gap-3">
       <Separator className="flex-1 bg-line" />
-      <Text className="font-medium text-xs uppercase tracking-wider text-muted">{label}</Text>
+      <Text className="font-medium text-xs text-muted">{label}</Text>
       <Separator className="flex-1 bg-line" />
     </View>
   );
@@ -539,7 +649,7 @@ export function GoogleButton({ onPress, loading }: { onPress: () => void; loadin
       variant="outline"
       onPress={onPress}
       disabled={loading}
-      className={cn("h-[52px] w-full gap-3 rounded-2xl border-[1.5px] border-line bg-card px-6 shadow-none sm:h-[52px]", web("cursor-pointer"))}
+      className={cn("h-[54px] w-full gap-3 rounded-full border border-line bg-card px-6 shadow-none sm:h-[54px]", web("cursor-pointer"))}
     >
       {loading ? <ActivityIndicator color={colors.ink} /> : <Ionicons name="logo-google" size={20} color={colors.ink} />}
       <ShadText className="font-semibold text-base text-ink">Continue with Google</ShadText>
@@ -550,7 +660,7 @@ export function GoogleButton({ onPress, loading }: { onPress: () => void; loadin
 /** "By continuing you agree..." with tappable Terms and Privacy Policy (under sign-up forms). */
 export function AgreeNote() {
   const link = (label: string, href: "/terms" | "/privacy") => (
-    <Text accessibilityRole="link" onPress={() => router.push(href)} className="font-bold text-xs text-ink underline">
+    <Text accessibilityRole="link" onPress={() => router.push(href)} className="font-semibold text-xs text-ink underline">
       {label}
     </Text>
   );

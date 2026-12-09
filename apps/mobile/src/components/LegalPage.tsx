@@ -32,11 +32,11 @@ export function LegalPage({ doc, footer }: { doc: LegalDoc; footer?: ReactNode }
   // Opened straight from a web link there is no history to go back to.
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   return (
-    <Screen width="form" footer={footer}>
+    <Screen tone="paper" width="form" footer={footer}>
       <TopBar onBack={back} title={APP_NAME} />
       <View className="mt-2 gap-6 pb-4">
         <View className="gap-2">
-          <Text accessibilityRole="header" className="font-bold text-3xl text-ink">
+          <Text accessibilityRole="header" className="font-bold text-title text-ink">
             {doc.title}
           </Text>
           <Text className="font-regular text-sm text-muted">Last updated {LEGAL_UPDATED}</Text>

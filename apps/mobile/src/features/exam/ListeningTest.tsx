@@ -69,7 +69,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
   const answered = answeredCount(answers);
 
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={isTablet ? "px-8" : "px-4"}>
         <Container width="form">
           <ExamTopBar
@@ -86,16 +86,16 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
         contentContainerStyle={{ paddingBottom: 24 }}
       >
         <Container width="form" className="gap-4">
-          <View className="gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-4">
+          <View className="gap-4 rounded-card bg-charcoal p-4">
             <View className="flex-row items-center justify-between">
               <ExamModePill label="Exam Mode: Plays Once" />
-              <Ionicons name="headset" size={22} color={brand.lime} />
+              <Ionicons name="headset" size={22} color={brand.white} />
             </View>
             <View className="h-10 flex-row items-end gap-1" aria-hidden>
               {Array.from({ length: 28 }, (_, i) => {
                 const lit = i / 28 < progress;
                 const h = 10 + ((i * 37) % 26);
-                return <View key={i} className={lit ? "flex-1 rounded-full bg-lime" : "flex-1 rounded-full bg-white/20"} style={{ height: h }} />;
+                return <View key={i} className={lit ? "flex-1 rounded-full bg-white" : "flex-1 rounded-full bg-white/20"} style={{ height: h }} />;
               })}
             </View>
             {phase === "ready" ? (
@@ -104,7 +104,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
                   You will hear the recording once only. Read the questions first, then press play. The timer starts when the
                   recording starts.
                 </Text>
-                <Button variant="lime" icon="play" label="Play recording" onPress={() => void play()} />
+                <Button variant="primary" icon="play" label="Play recording" onPress={() => void play()} />
               </View>
             ) : (
               <View className="gap-2">
@@ -129,14 +129,14 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
           ))}
         </Container>
       </KeyboardScroll>
-      <View className="border-t-2 border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t-2 border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
           <View className="flex-row items-center gap-2">
             <ExamBuddy progress={answered} total={test.questions.length} secondsLeft={phase === "ready" ? limit : timer.left} />
             <View className="flex-1">
               <Button
-                variant="lime"
+                variant="primary"
                 label={`Submit answers (${answered}/${test.questions.length})`}
                 onPress={() => void send()}
                 loading={submit.isPending}

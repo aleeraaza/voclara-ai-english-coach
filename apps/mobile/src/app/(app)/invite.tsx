@@ -44,7 +44,7 @@ export default function Invite() {
   return (
     <Screen
       width="form"
-      footer={<Button variant="lime" icon="share-social" label="Share my code" onPress={() => void shareText(inviteText(mine))} />}
+      footer={<Button variant="primary" icon="share-social" label="Share my code" onPress={() => void shareText(inviteText(mine))} />}
     >
       <TopBar onBack={back} />
       <View className="gap-4 pt-2">
@@ -55,7 +55,7 @@ export default function Invite() {
 
         <View className="items-center gap-1 rounded-card bg-charcoal p-4">
           <Text className="font-bold text-xs uppercase tracking-wider text-white">Your code</Text>
-          <Text selectable className="font-bold text-4xl tracking-widest text-lime" accessibilityLabel={`Your code ${mine.split("").join(" ")}`}>
+          <Text selectable className="font-bold text-4xl tracking-widest text-brand-text" accessibilityLabel={`Your code ${mine.split("").join(" ")}`}>
             {mine}
           </Text>
         </View>

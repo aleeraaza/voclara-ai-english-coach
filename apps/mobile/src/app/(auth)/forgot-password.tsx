@@ -5,7 +5,7 @@ import { View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
 import { useFormMascot } from "@/components/useFormMascot";
-import { Button, Card, LinkButton, Notice, PageTitle, Screen, TextField, TopBar } from "@/components/ui";
+import { Button, LinkButton, Notice, PageTitle, Screen, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, isValidEmail } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -31,7 +31,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
@@ -39,11 +39,11 @@ export default function ForgotPassword() {
           <Mascot mood={buddy.mood === "wave" ? "oops" : buddy.mood} look={buddy.look} size={72} />
           <PageTitle
             center
-            title="Forgot Password?"
+            title="Forgot your password?"
             subtitle="Enter your registered email and we will send you a 6-digit verification code."
           />
         </View>
-        <Card className="gap-4">
+        <View className="gap-4">
           <TextField
             label="Email"
             icon="mail-outline"
@@ -57,13 +57,13 @@ export default function ForgotPassword() {
           />
           {error ? <Notice text={error} /> : null}
           <Button
-            label="Send Verification Code"
+            label="Send code"
             icon="mail-unread-outline"
             onPress={onSend}
             loading={busy}
             disabled={!isValidEmail(email)}
           />
-        </Card>
+        </View>
         <View className="items-center">
           <LinkButton tone="muted" label="Back to Log In" onPress={() => router.back()} />
         </View>

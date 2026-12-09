@@ -13,7 +13,7 @@ export function ReportShell({ title, children, footer }: { title: string; childr
   const { isTablet } = useBreakpoint();
   const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="form">
           <View className="h-14 flex-row items-center gap-3">
@@ -30,7 +30,7 @@ export function ReportShell({ title, children, footer }: { title: string; childr
         </Container>
       </ScrollView>
       {footer ? (
-        <View className="border-t border-line bg-surface px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <View className="border-t border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
           <Container width="form" className="gap-2">
             {footer}
           </Container>
@@ -40,7 +40,7 @@ export function ReportShell({ title, children, footer }: { title: string; childr
   );
 }
 
-/** The band in a lime ring, with a label and a short line under it. `children` (e.g. the
+/** The band in a blue ring, with a label and a short line under it. `children` (e.g. the
  * criteria grid) sits to the right of the ring. */
 export function BandHero({
   band,
@@ -57,7 +57,7 @@ export function BandHero({
   return (
     <View className="flex-row items-center gap-4" accessible accessibilityLabel={`${label}: band ${band.toFixed(1)}${sub ? `. ${sub}` : ""}`}>
       <View className="items-center gap-1">
-        <View className="h-[88px] w-[88px] items-center justify-center rounded-full border-[6px] border-lime">
+        <View className="h-[88px] w-[88px] items-center justify-center rounded-full border-[6px] border-brand">
           <Text className="font-bold text-[28px] text-ink">{band.toFixed(1)}</Text>
         </View>
         {sub ? <Text className="font-regular text-xs text-muted">{sub}</Text> : null}
@@ -97,7 +97,7 @@ export function CriterionRow({ name, score, note }: { name: string; score: numbe
         <Text className="font-semibold text-sm text-ink">{name}</Text>
         <Text className="font-bold text-base text-ink">{score.toFixed(1)}</Text>
       </View>
-      <ProgressBar value={score / 9} tone={score >= 7 ? "lime" : score >= 6 ? "purple" : "orange"} />
+      <ProgressBar value={score / 9} tone={score >= 7 ? "success" : "brand"} />
       {note ? <Text className="font-regular text-sm text-muted">{note}</Text> : null}
     </View>
   );

@@ -11,7 +11,6 @@ import { CODE_LENGTH, CodeInput, StrengthBars } from "@/components/authParts";
 import { Mascot } from "@/components/Mascot";
 import {
   Button,
-  Card,
   type FieldRef,
   GoogleButton,
   AgreeNote,
@@ -119,7 +118,7 @@ export default function SaveProgress() {
 
   if (phase === "code") {
     return (
-      <Screen width="auth">
+      <Screen tone="paper" width="auth">
         <TopBar onBack={() => setPhase("form")} />
         <View className="flex-1 justify-center gap-6 py-4">
           <View className="items-center gap-3">
@@ -134,7 +133,7 @@ export default function SaveProgress() {
               }
             />
           </View>
-          <Card className="gap-5">
+          <View className="gap-5">
             <CodeInput code={code} onChange={setCode} />
             <View className="flex-row items-center justify-between">
               <LinkButton label="Resend code" onPress={() => void onResend()} />
@@ -143,14 +142,14 @@ export default function SaveProgress() {
             {error ? <Notice text={error} /> : null}
             {info && !error ? <Notice text={info} tone="success" /> : null}
             <Button
-              variant="lime"
+              variant="primary"
               label="Save my progress"
               icon="checkmark-circle-outline"
               onPress={() => void onVerify()}
               loading={busy === "code"}
               disabled={code.length !== CODE_LENGTH || busy !== null}
             />
-          </Card>
+          </View>
         </View>
       </Screen>
     );
@@ -175,7 +174,7 @@ export default function SaveProgress() {
 
   if (phase === "choose") {
     return (
-      <Screen width="auth">
+      <Screen tone="paper" width="auth">
         <TopBar onBack={later} />
         <View className="flex-1 justify-center gap-6 py-4">
           {header}
@@ -194,15 +193,15 @@ export default function SaveProgress() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => setPhase("choose")} />
       <View className="gap-6 pb-2 pt-2">
         {header}
-        <Card className="gap-4">
+        <View className="gap-4">
           <TextField
             label="Full name"
             icon="person-outline"
-            placeholder="e.g. Ayesha Khan"
+            placeholder="Your full name"
             value={name}
             onChangeText={setName}
             autoComplete="name"
@@ -261,13 +260,13 @@ export default function SaveProgress() {
           />
           {takenNotice}
           <Button
-            variant="lime"
+            variant="primary"
             label="Send my code"
             onPress={() => void onSendCode()}
             loading={busy === "form"}
             disabled={!canSubmit || busy !== null}
           />
-        </Card>
+        </View>
         <AgreeNote />
       </View>
     </Screen>

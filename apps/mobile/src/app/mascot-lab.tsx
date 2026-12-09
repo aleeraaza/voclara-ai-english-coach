@@ -5,11 +5,11 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { Mascot, type MascotMood } from "@/components/Mascot";
+import { Mascot, PIP_MOODS } from "@/components/Mascot";
 import { MascotSay } from "@/components/MascotSay";
 import { Button, PageTitle, Screen } from "@/components/ui";
 
-const MOODS: MascotMood[] = ["wave", "celebrate", "fire", "think", "oops", "listen", "sleepy", "worried", "curious", "shy", "peek"];
+const MOODS = PIP_MOODS;
 const LINES = ["Hi! I'm your IELTS study buddy.", "Band 8+? Ambitious. I love it!", "30 days is close! I'll keep your plan tight."];
 
 export default function MascotLab() {

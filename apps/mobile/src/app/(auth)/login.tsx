@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
 import { useFormMascot } from "@/components/useFormMascot";
-import { Button, Card, Divider, GoogleButton, LinkButton, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
+import { Button, Divider, GoogleButton, LinkButton, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
 import { authErrorMessage, isValidEmail, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -49,15 +49,15 @@ export default function Login() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => router.back()} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
           <Mascot mood={buddy.mood} look={buddy.look} size={64} />
-          <PageTitle center title="Welcome Back" subtitle="Log in to continue your IELTS streak." />
+          <PageTitle center title="Welcome back" subtitle="Log in to continue your IELTS streak." />
         </View>
 
-        <Card className="gap-4">
+        <View className="gap-4">
           <GoogleButton onPress={onGoogle} loading={busy === "google"} />
           <Divider label="or with email" />
           <TextField
@@ -91,17 +91,17 @@ export default function Login() {
             onSubmitEditing={() => canSubmit && void onLogin()}
           />
           <View className="self-end">
-            <LinkButton label="Forgot Password?" onPress={() => router.push("/forgot-password")} />
+            <LinkButton label="Forgot password?" onPress={() => router.push("/forgot-password")} />
           </View>
           {error ? <Notice text={error} /> : null}
           <Button
-            label="Log In"
+            label="Log in"
             icon="log-in-outline"
             onPress={onLogin}
             loading={busy === "password"}
             disabled={!canSubmit || busy !== null}
           />
-        </Card>
+        </View>
 
         <View className="flex-row items-center justify-center gap-1">
           <Text className="font-regular text-base text-muted">New here?</Text>

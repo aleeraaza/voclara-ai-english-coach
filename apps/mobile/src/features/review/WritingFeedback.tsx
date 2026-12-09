@@ -74,8 +74,8 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
       </BandHero>
 
       {fb.actionable_next_step ? (
-        <View className="flex-row items-start gap-3 rounded-card bg-lime/15 p-3.5">
-          <IconChip icon="arrow-forward-circle-outline" tone="lime" size={32} />
+        <View className="flex-row items-start gap-3 rounded-card bg-brand-soft p-3.5">
+          <IconChip icon="arrow-forward-circle-outline" tone="brand" size={32} />
           <View className="flex-1">
             <Text className="font-semibold text-sm text-ink">Your next step</Text>
             <Text className="font-regular text-sm text-ink">{fb.actionable_next_step}</Text>
@@ -89,7 +89,7 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
           <ListCard>
             {shownFixes.map((e, i) => (
               <View key={i} className={cn("flex-row items-start gap-3 px-3.5 py-3", i < shownFixes.length - 1 && "border-b border-line")}>
-                <IconChip icon="create-outline" tone="orange" size={32} />
+                <IconChip icon="create-outline" tone="neutral" size={32} />
                 <View className="flex-1 gap-0.5">
                   <Text className="font-semibold text-[15px] text-ink">{e.error_category}</Text>
                   <Text className="font-regular text-sm text-muted">
@@ -115,7 +115,7 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
         </View>
       </View>
 
-      <View className="flex-row rounded-xl bg-field p-[3px]" accessibilityRole="tablist">
+      <View className="flex-row rounded-full bg-field p-1" accessibilityRole="tablist">
         {(
           [
             ["essay", "My essay"],
@@ -127,7 +127,7 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
             onPress={() => setTab(v)}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === v }}
-            className={cn("h-9 flex-1 items-center justify-center rounded-[10px]", tab === v && "bg-surface")}
+            className={cn("h-9 flex-1 items-center justify-center rounded-full", tab === v && "bg-card")}
           >
             <Text className={cn("text-[13px]", tab === v ? "font-semibold text-ink" : "font-medium text-muted")}>{l}</Text>
           </Pressable>
@@ -155,7 +155,7 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
             )}
           </Text>
           {open !== null && errors[open] ? (
-            <View className="gap-1.5 rounded-card border border-line p-3.5">
+            <View className="gap-1.5 rounded-card bg-field p-4">
               <Text className="font-semibold text-sm text-ink">{errors[open].error_category}</Text>
               <Text className="font-regular text-sm text-muted line-through">{errors[open].original_segment}</Text>
               <Text className="font-semibold text-[15px] text-ink">{errors[open].corrected_segment}</Text>

@@ -15,16 +15,16 @@ function DrillRow({ t, done }: { t: TestSummary; done: boolean }) {
     <Pressable
       onPress={() => router.push({ pathname: "/test/[id]", params: { id: t.id, context: "drill" } })}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-card border-2 border-b-4 border-line bg-card p-4 active:opacity-80"
+      className="flex-row items-center gap-3 rounded-card bg-card p-4 active:opacity-80"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-full bg-lime/20">
+      <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-soft">
         <Ionicons name="flash" size={20} color={colors.limeText} />
       </View>
       <View className="flex-1 gap-1">
         <Text className="font-bold text-base text-ink">{t.title}</Text>
         <View className="flex-row gap-1.5">
           <Tag label="5 min" />
-          <Tag tone="purple" label={tagLabel(t.skill_tags.find((s) => s !== "vocab") ?? t.skill_tags[0])} />
+          <Tag tone="neutral" label={tagLabel(t.skill_tags.find((s) => s !== "vocab") ?? t.skill_tags[0])} />
         </View>
       </View>
       {done ? <Ionicons name="checkmark-circle" size={22} color={colors.limeText} /> : <Ionicons name="chevron-forward" size={20} color={colors.muted} />}

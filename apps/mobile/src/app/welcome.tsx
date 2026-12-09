@@ -216,7 +216,7 @@ function Intro({ onDone }: { onDone: () => void }) {
   );
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="auth"
       footer={
         <View className="gap-4">
@@ -245,12 +245,12 @@ function Intro({ onDone }: { onDone: () => void }) {
         <RollingMascot index={index} enterDir={enterDir} leaving={leaving} onLeft={onLeft} />
         <Animated.View key={index} exiting={FadeOut.duration(140)} style={{ alignItems: "center", gap: 10 }}>
           <Animated.View entering={rise(0)}>
-            <View className="rounded-full border border-line px-3 py-1">
+            <View className="rounded-full bg-field px-3 py-1">
               <Text className="font-medium text-xs text-muted">{slide.badge}</Text>
             </View>
           </Animated.View>
           <Animated.View entering={rise(1)}>
-            <Text className="text-center font-bold text-3xl text-ink">{slide.title}</Text>
+            <Text className="text-center font-bold text-title text-ink">{slide.title}</Text>
           </Animated.View>
           <Animated.View entering={rise(2)}>
             <Text className="max-w-xs text-center font-regular text-base text-muted">{slide.body}</Text>
@@ -301,7 +301,7 @@ function SignIn() {
   }
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="auth"
       footer={
         <View className="gap-3">
@@ -344,7 +344,7 @@ function SignIn() {
           <Animated.View entering={FadeInUp.springify().damping(13).stiffness(140)}>
             <Mascot mood="wave" size={96} />
           </Animated.View>
-          <Text className="font-bold text-3xl tracking-tight text-ink">
+          <Text className="font-bold text-title text-ink">
             {APP_NAME}
             <Text className="text-success">.</Text>
           </Text>

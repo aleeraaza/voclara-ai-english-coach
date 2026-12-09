@@ -6,8 +6,7 @@ import { router } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { Mascot } from "@/components/Mascot";
-import { IconChip, ListCard, ListRow, Screen } from "@/components/ui";
+import { IconChip, ListCard, ListRow, Screen, TopBar } from "@/components/ui";
 import { confirmAsync, notify } from "@/lib/confirm";
 import { useProfile, useUpdateProfile } from "@/lib/profile";
 import { getReminder, REMINDER_TIMES, type ReminderTime, reminderLabel, remindersSupported, setReminder } from "@/lib/reminders";
@@ -79,7 +78,7 @@ export default function Profile() {
         accessibilityRole="button"
         accessibilityLabel={delta < 0 ? "Fewer days" : "More days"}
         hitSlop={8}
-        className={`h-8 w-8 items-center justify-center rounded-full border border-line ${off ? "opacity-40" : ""}`}
+        className={`h-8 w-8 items-center justify-center rounded-full bg-field ${off ? "opacity-40" : ""}`}
       >
         <Ionicons name={delta < 0 ? "remove" : "add"} size={16} color={colors.ink} />
       </Pressable>
@@ -87,14 +86,13 @@ export default function Profile() {
   };
 
   return (
-    <Screen bottomInset={false}>
-      <View className="h-16 justify-center">
-        <Text className="font-bold text-2xl text-ink">Profile</Text>
-      </View>
+    <Screen>
+      {/* Profile is no longer a tab: it opens from the avatar on Today. */}
+      <TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace("/home"))} title="Profile" />
 
       <View className="flex-row items-center gap-3">
-        <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-lime/25">
-          <Mascot mood="wave" size={36} still />
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-card">
+          <Text className="font-bold text-xl text-ink">{(profile.full_name ?? "?").charAt(0).toUpperCase()}</Text>
         </View>
         <View className="flex-1">
           <Text className="font-semibold text-base text-ink" numberOfLines={1}>
@@ -115,9 +113,9 @@ export default function Profile() {
         <Pressable
           onPress={() => router.push(guest ? "/save-progress" : "/paywall")}
           accessibilityRole="button"
-          className="mt-5 flex-row items-center gap-3 rounded-card bg-lime/15 p-3.5 active:opacity-80"
+          className="mt-5 flex-row items-center gap-3 rounded-card bg-brand-soft p-3.5 active:opacity-80"
         >
-          <IconChip icon={guest ? "cloud-upload-outline" : "sparkles-outline"} tone="lime" size={36} />
+          <IconChip icon={guest ? "cloud-upload-outline" : "sparkles-outline"} tone="brand" size={36} />
           <View className="flex-1">
             <Text className="font-semibold text-[15px] text-ink">{guest ? "Save your progress" : "Go Pro"}</Text>
             <Text className="font-regular text-[13px] text-muted">
@@ -132,7 +130,7 @@ export default function Profile() {
         <ListCard>
           <ListRow
             icon="calendar-outline"
-            tone="orange"
+            tone="neutral"
             title="Weekly goal"
             subtitle={`${profile.weekly_goal_days} days a week`}
             right={
@@ -145,7 +143,7 @@ export default function Profile() {
           {guest ? null : (
             <ListRow
               icon="sparkles-outline"
-              tone="purple"
+              tone="neutral"
               title="AI checks left"
               subtitle={
                 pro
@@ -158,18 +156,11 @@ export default function Profile() {
           )}
           <ListRow
             icon="gift-outline"
-            tone="lime"
+            tone="brand"
             title="Invite friends"
             subtitle="You both get a free speaking check"
             right={chevron}
             onPress={() => router.push("/invite")}
-          />
-          <ListRow
-            icon="language-outline"
-            tone="success"
-            title="Explanations"
-            right={<Value text={profile.explanation_lang === "en" ? "English" : "+ Urdu/Hindi"} />}
-            onPress={() => update.mutate({ explanation_lang: profile.explanation_lang === "en" ? "ur_hi" : "en" })}
             last
           />
         </ListCard>
@@ -181,7 +172,7 @@ export default function Profile() {
           {remindersSupported ? (
             <ListRow
               icon="notifications-outline"
-              tone="purple"
+              tone="neutral"
               title="Daily reminder"
               right={<Value text={reminderLabel(reminder)} />}
               onPress={() => void cycleReminder()}
@@ -191,7 +182,7 @@ export default function Profile() {
           {guest ? null : (
             <ListRow
               icon="card-outline"
-              tone="lime"
+              tone="brand"
               title="Subscription"
               right={<Value text={pro && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Free plan"} />}
               onPress={() => router.push("/paywall")}

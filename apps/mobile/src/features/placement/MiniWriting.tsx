@@ -30,7 +30,7 @@ export function MiniWriting({ onDone, onSkip }: { onDone: (essay: string) => voi
   const ready = words >= PLACEMENT_MIN_WORDS && !tooLong;
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="form"
       footer={
         <View className="gap-1">
@@ -52,7 +52,7 @@ export function MiniWriting({ onDone, onSkip }: { onDone: (essay: string) => voi
             {PLACEMENT_WRITING_TASK}
           </Text>
         </View>
-        <View className="gap-2 rounded-card border border-line bg-card p-4">
+        <View className="gap-2 rounded-card bg-field p-4">
           <ExamTextInput
             value={text.value}
             onChangeText={text.onChangeText}
@@ -61,7 +61,7 @@ export function MiniWriting({ onDone, onSkip }: { onDone: (essay: string) => voi
             className="min-h-[180px]"
           />
           <View className="flex-row items-center justify-between border-t border-line pt-2">
-            <Text className={cn("font-medium text-sm", ready ? "text-lime-text" : "text-muted")}>
+            <Text className={cn("font-medium text-sm", ready ? "text-success" : "text-muted")}>
               {words} words · aim for {PLACEMENT_MIN_WORDS}–{PLACEMENT_MAX_WORDS}
             </Text>
             <Text className={cn("font-medium text-sm", seconds > SUGGESTED_SECONDS ? "text-ink" : "text-muted")}>

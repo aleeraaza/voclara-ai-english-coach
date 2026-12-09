@@ -10,7 +10,7 @@ export const CODE_LENGTH = 6;
 export function StrengthBars({ password }: { password: string }) {
   const c = passwordChecks(password, password);
   const score = [c.length, c.number, c.letter && password.length >= 12].filter(Boolean).length;
-  const fill = score === 3 ? "bg-success" : score === 2 ? "bg-orange" : "bg-danger";
+  const fill = score === 3 ? "bg-success" : score === 2 ? "bg-marker" : "bg-danger";
   return (
     <View className="flex-row gap-1.5" accessibilityLabel={`Password strength ${score} of 3`}>
       {[0, 1, 2].map((i) => (
@@ -28,13 +28,12 @@ export function CodeInput({ code, onChange }: { code: string; onChange: (code: s
       <Text className="font-bold text-xs uppercase tracking-wider text-muted">6-digit code</Text>
       <Pressable onPress={() => inputRef.current?.focus()} accessibilityLabel="Enter the 6-digit code" className="flex-row gap-2">
         {Array.from({ length: CODE_LENGTH }, (_, i) => {
-          const filled = i < code.length;
           const active = i === code.length;
           return (
             <View
               key={i}
               className={`h-14 flex-1 items-center justify-center rounded-field border-2 ${
-                active ? "border-ink bg-card" : filled ? "border-lime bg-field" : "border-line bg-field"
+                active ? "border-brand bg-card" : "border-transparent bg-field"
               }`}
             >
               <Text className="font-bold text-2xl text-ink">{code[i] ?? ""}</Text>

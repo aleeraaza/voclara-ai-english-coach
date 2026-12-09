@@ -18,7 +18,7 @@ describe("theme", () => {
   const p = palette;
 
   it("body text passes AA (4.5:1) on surfaces and cards", () => {
-    for (const bg of [p.surface, p.card]) {
+    for (const bg of [p.surface, p.paper, p.card]) {
       expect(contrast(p.ink, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.muted, bg)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(p.accentText, bg)).toBeGreaterThanOrEqual(3); // bold link text (large/bold AA)
@@ -38,9 +38,20 @@ describe("theme", () => {
   });
 });
 
-it("dark text on lime and orange accents passes AA", () => {
-  expect(contrast("#242424", "#BCEB5B")).toBeGreaterThanOrEqual(4.5);
-  expect(contrast("#242424", "#FF910C")).toBeGreaterThanOrEqual(4.5);
+it("Bento accents pass AA", () => {
+  // White on the blue button and tile, blue text on white and on the blue tint.
+  expect(contrast(brand.white, brand.blue)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.blueText, brand.white)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.blueText, brand.blueSoft)).toBeGreaterThanOrEqual(4.5);
+  // Muted captions on the grey canvas, and ink on the yellow proof marker.
+  expect(contrast(palette.muted, palette.surface)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.charcoal, brand.marker)).toBeGreaterThanOrEqual(4.5);
+  // Right and wrong colours as text, on white and on their own tints.
+  expect(contrast(brand.success, brand.white)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.success, brand.successSoft)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.danger, brand.white)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.danger, brand.dangerSoft)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(brand.amberText, "#FFF6D1")).toBeGreaterThanOrEqual(4.5);
 });
 
 it("white text on the delete button's red passes AA", () => {

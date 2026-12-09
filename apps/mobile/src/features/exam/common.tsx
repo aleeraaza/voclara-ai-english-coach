@@ -74,7 +74,7 @@ export function ExamTopBar({
       {secondsLeft !== null && secondsLeft !== undefined ? (
         <View
           accessibilityLabel={`Time left ${formatClock(secondsLeft)}`}
-          className={cn("flex-row items-center gap-1 rounded-full px-3 py-1.5", low ? "bg-danger" : "border border-line")}
+          className={cn("flex-row items-center gap-1 rounded-full px-3 py-1.5", low ? "bg-danger" : "bg-field")}
         >
           <Ionicons name="time-outline" size={15} color={low ? brand.white : colors.ink} />
           <Text className={cn("font-semibold text-sm", low ? "text-white" : "text-ink")}>{formatClock(secondsLeft)}</Text>
@@ -105,18 +105,18 @@ function OptionPill({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={sub ? `${label}. ${sub}` : label}
       className={cn(
-        "min-h-12 flex-row items-center gap-3 rounded-xl border-[1.5px] px-3.5 py-2.5 active:opacity-80",
-        selected ? "border-ink bg-lime/15" : "border-line bg-card",
-        web(cn("cursor-pointer transition-colors", !selected && "hover:border-lime/60")),
+        "min-h-[52px] flex-row items-center gap-3 rounded-option border-2 px-3.5 py-3 active:opacity-80",
+        selected ? "border-brand bg-brand-soft" : "border-transparent bg-field",
+        web(cn("cursor-pointer transition-colors", !selected && "hover:border-brand/60")),
       )}
     >
       <View
         className={cn(
           "h-7 min-w-7 items-center justify-center rounded-full px-1.5",
-          selected ? "bg-inverse" : "bg-field",
+          selected ? "bg-brand" : "bg-card",
         )}
       >
-        <Text className={cn("font-semibold text-xs", selected ? "text-on-inverse" : "text-ink")}>{label}</Text>
+        <Text className={cn("font-semibold text-xs", selected ? "text-white" : "text-ink")}>{label}</Text>
       </View>
       {sub ? <Text className="flex-1 font-regular text-[15px] text-ink">{sub}</Text> : null}
     </Pressable>
@@ -136,7 +136,7 @@ export function QuestionCard({
   const { colors } = useAppTheme();
   const tooLong = q.type === "gap" && overWordLimit(value, q.word_limit);
   return (
-    <View className="gap-3 border-b border-line pb-5">
+    <View className="gap-3 pb-6">
       <View className="flex-row items-start gap-2.5">
         <Text className="pt-px font-bold text-base text-muted">{q.number}.</Text>
         <Text className="flex-1 font-semibold text-base leading-6 text-ink">{q.prompt}</Text>
@@ -151,8 +151,8 @@ export function QuestionCard({
               accessibilityState={{ checked: value === o.key }}
               accessibilityLabel={o.text}
               className={cn(
-                "rounded-full border-[1.5px] px-4 py-2 active:opacity-80",
-                value === o.key ? "border-inverse bg-inverse" : "border-line bg-card",
+                "rounded-full px-4 py-2.5 active:opacity-80",
+                value === o.key ? "bg-ink" : "bg-field",
                 web("cursor-pointer"),
               )}
             >
@@ -176,8 +176,8 @@ export function QuestionCard({
             keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
             accessibilityLabel={`Answer for question ${q.number}`}
             className={cn(
-              "h-12 rounded-xl border-[1.5px] bg-surface px-4 font-regular text-base text-ink",
-              tooLong ? "border-danger" : "border-line",
+              "h-[52px] rounded-field border-2 bg-field px-4 font-regular text-base text-ink focus:border-brand",
+              tooLong ? "border-danger" : "border-transparent",
             )}
           />
           <Text className={cn("font-medium text-xs", tooLong ? "text-danger" : "text-muted")}>
@@ -224,12 +224,12 @@ export function QuestionJumper({
             accessibilityRole="button"
             accessibilityLabel={`Question ${q.number}${done ? ", answered" : ""}`}
             className={cn(
-              "h-8 w-8 items-center justify-center rounded-[9px] border-[1.5px]",
-              done ? "border-inverse bg-inverse" : current === q.id ? "border-ink bg-card" : "border-line bg-card",
+              "h-9 w-9 items-center justify-center rounded-full border-2",
+              done ? "border-brand bg-brand" : current === q.id ? "border-ink bg-card" : "border-transparent bg-field",
               web("cursor-pointer"),
             )}
           >
-            <Text className={cn("font-semibold text-[13px]", done ? "text-on-inverse" : "text-ink")}>{q.number}</Text>
+            <Text className={cn("font-semibold text-[13px]", done ? "text-white" : "text-ink")}>{q.number}</Text>
           </Pressable>
         );
       })}
@@ -238,7 +238,7 @@ export function QuestionJumper({
 }
 
 export function ExamModePill({ label }: { label: string }) {
-  return <Tag tone="purple" label={label} />;
+  return <Tag tone="brand" label={label} />;
 }
 
 /** Full-width message used while a test loads or when it can't be opened. */

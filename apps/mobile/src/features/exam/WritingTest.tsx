@@ -1,5 +1,5 @@
 // Stitch B4: Active Writing Editor (Exam Mode). Auto-correct and paste are off, the word
-// count turns lime at the target, and the draft is kept on the device until submitted.
+// count turns green at the target, and the draft is kept on the device until submitted.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
@@ -88,7 +88,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
 
   if (evaluate.isPending) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 bg-surface px-8">
+      <View className="flex-1 items-center justify-center gap-4 bg-paper px-8">
         <Mascot mood="think" size={96} />
         <Text className="text-center font-bold text-xl text-ink">The examiner is reading your essay</Text>
         <Text className="text-center font-regular text-base text-muted">This usually takes 10 to 30 seconds.</Text>
@@ -99,7 +99,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
 
   const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="form">
           <ExamTopBar
@@ -111,7 +111,7 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
       </View>
       <KeyboardScroll className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
         <Container width="form" className="gap-4">
-          <View className="gap-2 rounded-card border border-line px-3.5 py-3">
+          <View className="gap-2 rounded-card bg-field px-4 py-3.5">
             <Pressable
               onPress={() => setOpen((o) => !o)}
               accessibilityRole="button"
@@ -149,11 +149,11 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
           {pasteBlocked ? <Notice text="Pasting is turned off in exam mode. Type your answer." /> : null}
         </Container>
       </KeyboardScroll>
-      <View className="border-t border-line bg-surface px-4 pt-2.5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t border-line bg-paper px-4 pt-2.5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2.5">
           <View className="flex-row items-center">
             <Text className="flex-1 font-regular text-sm text-muted" accessibilityLiveRegion="polite">
-              <Text className={cn("font-bold", words >= target ? "text-lime-text" : "text-ink")}>{words}</Text> / {target} words
+              <Text className={cn("font-bold", words >= target ? "text-success" : "text-ink")}>{words}</Text> / {target} words
             </Text>
             <Text className="font-regular text-xs text-muted">Autocorrect off, like the real test</Text>
           </View>

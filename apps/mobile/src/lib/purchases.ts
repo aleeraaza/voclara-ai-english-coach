@@ -1,7 +1,7 @@
 // Store purchases (PRD 6.1). Google Play billing goes through RevenueCat, which needs a Play
 // Console app, a RevenueCat project and a native (EAS) build, so it is switched on later by
 // setting EXPO_PUBLIC_REVENUECAT_ANDROID_KEY and adding react-native-purchases. Until then the
-// paywall sells access keys (JazzCash / Easypaisa / UPI on the web).
+// paywall takes access keys bought on the web (per-country checkouts, only where needed).
 export type PlanId = "pro_quarter" | "pro_month";
 export type Currency = "PKR" | "INR";
 

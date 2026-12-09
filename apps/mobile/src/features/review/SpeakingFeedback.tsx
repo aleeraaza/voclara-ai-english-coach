@@ -28,14 +28,14 @@ const CRITERIA: [string, string][] = [
 
 const FILLER = /\b(um+|uh+|er+|erm|like,|you know|actually|basically|\(pause\))/gi;
 
-/** Transcript with filler words and pauses marked in orange. */
+/** Transcript with filler words and pauses marked in yellow. */
 function Annotated({ text }: { text: string }) {
   const parts = text.split(FILLER);
   return (
     <Text selectable className="font-regular text-base leading-7 text-ink">
       {parts.map((p, i) =>
         i % 2 === 1 ? (
-          <Text key={i} className="rounded bg-orange/30 font-medium text-ink">
+          <Text key={i} className="rounded bg-marker font-medium text-ink">
             {p}
           </Text>
         ) : (
@@ -94,9 +94,9 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
 
       {m ? (
         <View className="flex-row gap-3">
-          <StatTile icon="speedometer-outline" tone="lime" value={`${m.words_per_minute} WPM`} label={m.pace} />
-          <StatTile icon="chatbubble-ellipses-outline" tone="orange" value={`${fillers?.count ?? 0}`} label="Filler words" />
-          <StatTile icon="ear-outline" tone="purple" value={`${m.pronunciation_score}%`} label="Clarity" />
+          <StatTile icon="speedometer-outline" tone="brand" value={`${m.words_per_minute} WPM`} label={m.pace} />
+          <StatTile icon="chatbubble-ellipses-outline" tone="neutral" value={`${fillers?.count ?? 0}`} label="Filler words" />
+          <StatTile icon="ear-outline" tone="neutral" value={`${m.pronunciation_score}%`} label="Clarity" />
         </View>
       ) : null}
       {fillers?.words_detected?.length ? (
@@ -115,7 +115,7 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
               }}
               accessibilityRole="button"
               accessibilityLabel={`Hear ${w.word}`}
-              className="flex-row items-center gap-3 rounded-field bg-orange/15 p-3 active:opacity-70"
+              className="flex-row items-center gap-3 rounded-field bg-field p-3 active:opacity-70"
             >
               <Ionicons name="volume-high" size={20} color={colors.accentText} />
               <View className="flex-1">

@@ -2,6 +2,17 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "mobile-web-alt",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location apps/mobile; npx.cmd expo start --web --port 8083 --clear"
+      ],
+      "port": 8083,
+      "autoPort": false
+    },
+    {
       "name": "mobile-web",
       "runtimeExecutable": "powershell",
       "runtimeArgs": [

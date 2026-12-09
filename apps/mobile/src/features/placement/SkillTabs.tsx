@@ -18,7 +18,7 @@ export function SkillTabs({ active, fill }: { active: Skill; fill: Partial<Recor
         return (
           <View key={s} className="flex-1 gap-1.5">
             <View className="h-1 overflow-hidden rounded-full bg-field">
-              <View className="h-full rounded-full bg-lime" style={{ width: `${pct}%` }} />
+              <View className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
             </View>
             <Text className={cn("text-center text-xs", s === active ? "font-bold text-ink" : "font-medium text-muted")} numberOfLines={1}>
               {LABELS[s]}

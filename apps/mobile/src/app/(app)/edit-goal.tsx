@@ -17,7 +17,7 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
-      className={cn("rounded-full border-2 px-4 py-2", selected ? "border-lime bg-lime" : "border-line bg-card")}
+      className={cn("rounded-full border-2 px-4 py-2", selected ? "border-brand bg-brand-soft" : "border-transparent bg-field")}
     >
       <Text className={cn("font-bold text-sm", selected ? "text-charcoal" : "text-ink")}>{label}</Text>
     </Pressable>

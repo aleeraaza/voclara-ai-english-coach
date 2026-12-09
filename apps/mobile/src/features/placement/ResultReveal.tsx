@@ -35,7 +35,7 @@ function BandBar({ band, delay }: { band: number; delay: number }) {
   return (
     <View className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-field">
       {/* Animated.View takes no className (Reanimated), so it gets plain styles. */}
-      <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: brand.lime }, style]} />
+      <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: brand.blue }, style]} />
     </View>
   );
 }
@@ -81,7 +81,7 @@ export function ResultReveal({
   }
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="form"
       footer={
         <View className="gap-1">
@@ -92,7 +92,7 @@ export function ResultReveal({
     >
       <View className="gap-6 pt-6">
         {/* This part is also the image people share, so it carries the app name. */}
-        <View ref={card} collapsable={false} className="gap-5 bg-surface pb-1">
+        <View ref={card} collapsable={false} className="gap-5 bg-paper pb-1">
           <View className="items-center gap-1" accessible accessibilityLabel={`Your starting band ${formatBandRange(overall, high)}, target ${target.toFixed(1)}`}>
             <Mascot mood="celebrate" size={60} />
             <Text className="mt-1 font-regular text-sm text-muted">Your starting band</Text>
@@ -132,7 +132,7 @@ export function ResultReveal({
             <Text className="font-semibold text-[15px] text-ink">Fix these first</Text>
             <View className="flex-row flex-wrap gap-2">
               {top.map((t) => (
-                <View key={t} className="rounded-full border border-line px-3 py-1.5">
+                <View key={t} className="rounded-full bg-field px-3 py-1.5">
                   <Text className="font-medium text-sm text-ink">{tagLabel(t)}</Text>
                 </View>
               ))}

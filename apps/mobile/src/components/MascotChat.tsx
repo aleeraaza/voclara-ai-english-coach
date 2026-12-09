@@ -67,7 +67,7 @@ export function MascotBubble({ text, typing = false, talking = false }: { text: 
   const visible = typing ? words.slice(0, shown).join(" ") : text;
   return (
     <View className="flex-row items-start gap-2 pr-10">
-      <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-lime/20">
+      <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-brand-soft">
         <Mascot mood="listen" size={26} talking={talking} still={!talking} />
       </View>
       <View className="flex-shrink rounded-2xl rounded-tl-md bg-field px-3.5 py-2.5" accessible accessibilityLabel={text}>
@@ -89,7 +89,7 @@ export function MascotBubble({ text, typing = false, talking = false }: { text: 
 export function AnswerBubble({ seconds }: { seconds: number }) {
   const { colors } = useAppTheme();
   return (
-    <View className="flex-row items-center gap-1.5 self-end rounded-2xl rounded-tr-md bg-lime/25 px-3.5 py-2.5">
+    <View className="flex-row items-center gap-1.5 self-end rounded-2xl rounded-tr-md bg-brand-soft px-3.5 py-2.5">
       <Ionicons name="checkmark" size={15} color={colors.ink} />
       <Text className="font-semibold text-sm text-ink">Answer recorded · {clock(seconds)}</Text>
     </View>

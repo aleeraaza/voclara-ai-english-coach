@@ -28,7 +28,7 @@ export default function TestScreen() {
 
   if (test.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface">
+      <View className="flex-1 items-center justify-center bg-paper">
         <ActivityIndicator color={colors.ink} />
       </View>
     );
@@ -55,7 +55,7 @@ export default function TestScreen() {
             body="Free plans include 2 Listening and 2 Reading sets. Upgrade to unlock every set and the full mock exam."
             action={
               <View className="w-full gap-3">
-                <Button variant="lime" label="See Pro plans" onPress={() => router.replace("/paywall")} />
+                <Button variant="primary" label="See Pro plans" onPress={() => router.replace("/paywall")} />
                 <Button variant="ghost" label="Not now" onPress={() => router.back()} />
               </View>
             }
@@ -81,7 +81,7 @@ export default function TestScreen() {
         <View className="flex-1 justify-center gap-5 py-6">
           <View className="items-center gap-3">
             <Mascot mood="shy" size={96} />
-            <Text className="text-center font-bold text-2xl text-ink">Save your progress to get AI feedback</Text>
+            <Text className="text-center font-bold text-title text-ink">Save your progress to get AI feedback</Text>
             <Text className="text-center font-regular text-base text-muted">
               {skill} is graded by our AI examiner. A free account unlocks it and keeps everything you&apos;ve done.
             </Text>
@@ -93,7 +93,7 @@ export default function TestScreen() {
               "Your band, daily plan and streak, saved to your account",
             ].map((line) => (
               <View key={line} className="flex-row items-start gap-3">
-                <Ionicons name="checkmark" size={18} color={colors.limeText} />
+                <Ionicons name="checkmark" size={18} color={colors.accentText} />
                 <Text className="flex-1 font-regular text-[15px] text-ink">{line}</Text>
               </View>
             ))}

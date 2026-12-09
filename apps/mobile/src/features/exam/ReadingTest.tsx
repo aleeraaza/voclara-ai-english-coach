@@ -35,7 +35,7 @@ function Passage({ text, marks, pen, onToggle }: { text: string; marks: Set<stri
               <Text
                 key={key}
                 onPress={pen ? () => onToggle(key) : undefined}
-                className={marks.has(key) ? "bg-lime/50 text-ink" : undefined}
+                className={marks.has(key) ? "bg-marker text-ink" : undefined}
               >
                 {s}
               </Text>
@@ -101,7 +101,7 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
       accessibilityRole="switch"
       accessibilityState={{ checked: pen }}
       accessibilityLabel="Highlighter"
-      className={cn("h-9 w-9 items-center justify-center rounded-full border-[1.5px]", pen ? "border-lime bg-lime" : "border-line bg-card")}
+      className={cn("h-9 w-9 items-center justify-center rounded-full border-2", pen ? "border-brand bg-brand-soft" : "border-transparent bg-field")}
     >
       <Ionicons name="color-wand-outline" size={17} color={pen ? brand.charcoal : colors.ink} />
     </Pressable>
@@ -132,7 +132,7 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
 
   const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="wide">
           <ExamTopBar
@@ -142,14 +142,14 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
             right={instructionsOnly ? undefined : penButton}
           />
           {split || instructionsOnly ? null : (
-            <View className="mb-3 flex-row rounded-xl bg-field p-[3px]" accessibilityRole="tablist">
+            <View className="mb-3 flex-row rounded-full bg-field p-1" accessibilityRole="tablist">
               {(["passage", "questions"] as const).map((v) => (
                 <Pressable
                   key={v}
                   onPress={() => setView(v)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: view === v }}
-                  className={cn("h-9 flex-1 items-center justify-center rounded-[10px]", view === v && "bg-surface")}
+                  className={cn("h-9 flex-1 items-center justify-center rounded-full", view === v && "bg-card")}
                 >
                   <Text className={cn("text-[13px]", view === v ? "font-semibold text-ink" : "font-medium text-muted")}>
                     {v === "passage" ? "Passage" : `Questions 1–${qs.length}`}
@@ -185,7 +185,7 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
           </Container>
         </KeyboardScroll>
       )}
-      <View className="border-t border-line bg-surface pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t border-line bg-paper pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-3">
           {split ? null : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName={cn("gap-1.5", pad)}>

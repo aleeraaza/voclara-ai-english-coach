@@ -1,7 +1,9 @@
-// Bottom nav attached to the screen edge (redesign v3): every tab shows its icon and label;
-// the active tab's icon sits on a lime pill. Desktop web gets a left sidebar instead.
+// Tab navigation in the Bento design: a floating white pill with icon + label, the
+// active tab in Pip blue. Profile is not a tab: it opens from the avatar on Today.
+// The Learn tab joins when the lessons land (PREMIUM_PLAN.md Phase 3).
+// Desktop web (1024px+) gets a left sidebar instead.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Tabs } from "expo-router";
+import { router, Tabs } from "expo-router";
 // SDK 58 bundles React Navigation inside expo-router; this is where the tab bar type lives.
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { useEffect } from "react";
@@ -9,54 +11,57 @@ import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBreakpoint } from "@/components/layout";
+import { Mascot } from "@/components/Mascot";
 import type { IconName } from "@/components/ui";
+import { APP_NAME } from "@/lib/brand";
 import { useProfile } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
 import { refreshMyPlan } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { brand } from "@/theme/tokens";
-import { APP_NAME } from "@/lib/brand";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const TABS: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
-  home: { label: "Home", icon: "home-outline", activeIcon: "home" },
-  practice: { label: "Practice", icon: "grid-outline", activeIcon: "grid" },
+  home: { label: "Today", icon: "home-outline", activeIcon: "home" },
+  practice: { label: "Practice", icon: "disc-outline", activeIcon: "disc" },
   progress: { label: "Progress", icon: "stats-chart-outline", activeIcon: "stats-chart" },
-  profile: { label: "Profile", icon: "person-outline", activeIcon: "person" },
 };
 
 function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
+  // Profile is a page of its own (with a back button), so the bar steps aside there.
+  if (!TABS[state.routes[state.index]?.name ?? ""]) return null;
   return (
-    <View
-      className="flex-row border-t border-line bg-surface px-2 pt-2"
-      style={{ paddingBottom: Math.max(insets.bottom, 10) }}
-      accessibilityRole="tablist"
-    >
-      {state.routes.map((route, index) => {
-        const tab = TABS[route.name];
-        if (!tab) return null;
-        const focused = state.index === index;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected: focused }}
-            onPress={() => {
-              if (!focused) navigateToTab(route.key);
-            }}
-            className="flex-1 items-center gap-1"
-          >
-            <View className={cn("h-8 w-14 items-center justify-center rounded-full", focused && "bg-lime")}>
-              <Ionicons name={focused ? tab.activeIcon : tab.icon} size={21} color={focused ? brand.charcoal : colors.muted} />
-            </View>
-            <Text className={cn("text-[11px]", focused ? "font-bold text-ink" : "font-medium text-muted")}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
+    // Floats over the page: the screens leave room for it at the bottom.
+    <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0 px-4" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
+      <View
+        className="h-16 flex-row items-center rounded-card bg-card"
+        style={{ shadowColor: brand.shade, shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}
+        accessibilityRole="tablist"
+      >
+        {state.routes.map((route, index) => {
+          const tab = TABS[route.name];
+          if (!tab) return null;
+          const focused = state.index === index;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: focused }}
+              onPress={() => {
+                if (!focused) navigateToTab(route.key);
+              }}
+              className="h-full flex-1 items-center justify-center gap-0.5"
+            >
+              <Ionicons name={focused ? tab.activeIcon : tab.icon} size={22} color={focused ? brand.blue : colors.muted} />
+              <Text className={cn("text-[11px]", focused ? "font-bold text-brand-text" : "font-medium text-muted")}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -65,13 +70,12 @@ function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
 function SideBar({ state, navigateToTab }: BottomTabBarProps) {
   const { data: profile } = useProfile();
   const email = useAuthStore((s) => s.session?.user.email);
+  const { colors } = useAppTheme();
   return (
-    <View className="w-64 justify-between border-r border-line bg-card px-4 py-6" accessibilityRole="tablist">
+    <View className="w-64 justify-between bg-card px-4 py-6" accessibilityRole="tablist">
       <View className="gap-8">
-        <View className="flex-row items-center gap-2 px-2">
-          <View className="h-9 w-9 items-center justify-center rounded-xl bg-lime">
-            <Ionicons name="school" size={20} color={brand.charcoal} />
-          </View>
+        <View className="flex-row items-center gap-1 px-1">
+          <Mascot mood="idle" size={28} still shadow={false} />
           <Text className="font-bold text-base text-ink">{APP_NAME}</Text>
         </View>
         <View className="gap-1">
@@ -89,20 +93,25 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
                   if (!focused) navigateToTab(route.key);
                 }}
                 className={cn(
-                  "h-11 flex-row items-center gap-3 rounded-xl px-3 transition-colors",
-                  focused ? "bg-lime" : "cursor-pointer hover:bg-field",
+                  "h-11 flex-row items-center gap-3 rounded-field px-3 transition-colors",
+                  focused ? "bg-brand-soft" : "cursor-pointer hover:bg-field",
                 )}
               >
-                <IconFor tab={tab} focused={focused} />
-                <Text className={cn("font-semibold text-sm", focused ? "text-charcoal" : "text-ink")}>{tab.label}</Text>
+                <Ionicons name={focused ? tab.activeIcon : tab.icon} size={20} color={focused ? brand.blueText : colors.ink} />
+                <Text className={cn("font-semibold text-sm", focused ? "text-brand-text" : "text-ink")}>{tab.label}</Text>
               </Pressable>
             );
           })}
         </View>
       </View>
-      <View className="flex-row items-center gap-3 rounded-xl bg-field p-3">
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-lime">
-          <Text className="font-bold text-sm text-charcoal">{(profile?.full_name ?? "?").charAt(0).toUpperCase()}</Text>
+      <Pressable
+        onPress={() => router.push("/profile")}
+        accessibilityRole="button"
+        accessibilityLabel="Profile and settings"
+        className="cursor-pointer flex-row items-center gap-3 rounded-field bg-field p-3 hover:opacity-90"
+      >
+        <View className="h-9 w-9 items-center justify-center rounded-full bg-card">
+          <Text className="font-bold text-sm text-ink">{(profile?.full_name ?? "?").charAt(0).toUpperCase()}</Text>
         </View>
         <View className="flex-1">
           <Text className="font-semibold text-sm text-ink" numberOfLines={1}>
@@ -112,14 +121,9 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
             {email}
           </Text>
         </View>
-      </View>
+      </Pressable>
     </View>
   );
-}
-
-function IconFor({ tab, focused }: { tab: (typeof TABS)[string]; focused: boolean }) {
-  const { colors } = useAppTheme();
-  return <Ionicons name={focused ? tab.activeIcon : tab.icon} size={20} color={focused ? brand.charcoal : colors.ink} />;
 }
 
 /** Once per app start: expire an old Pro plan and keep the streak day in the user's timezone. */
@@ -145,10 +149,11 @@ export default function MainLayout() {
       }}
       tabBar={(props) => (isDesktop ? <SideBar {...props} /> : <BottomBar {...props} />)}
     >
-      <Tabs.Screen name="home" options={{ title: "Home" }} />
+      <Tabs.Screen name="home" options={{ title: "Today" }} />
       <Tabs.Screen name="practice" options={{ title: "Practice" }} />
       <Tabs.Screen name="progress" options={{ title: "Progress" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      {/* Reached from the avatar; hidden from the tab bar. */}
+      <Tabs.Screen name="profile" options={{ title: "Profile", href: null }} />
     </Tabs>
   );
 }

@@ -20,7 +20,7 @@ export default function MockSessionScreen() {
 
   if (mock.isPending || tests.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface">
+      <View className="flex-1 items-center justify-center bg-paper">
         <ActivityIndicator color={colors.ink} />
       </View>
     );
@@ -47,9 +47,9 @@ export default function MockSessionScreen() {
       width="form"
       footer={
         complete ? (
-          <Button variant="lime" label="Back to Home" onPress={() => router.replace("/home")} />
+          <Button variant="primary" label="Back to Home" onPress={() => router.replace("/home")} />
         ) : next ? (
-          <Button variant="lime" label={`Start ${MODULE_LABEL[next.module]}`} onPress={() => open(next.slug)} />
+          <Button variant="primary" label={`Start ${MODULE_LABEL[next.module]}`} onPress={() => open(next.slug)} />
         ) : undefined
       }
     >
@@ -59,9 +59,9 @@ export default function MockSessionScreen() {
       </View>
       <View className="gap-5">
         {complete ? (
-          <View className="items-center gap-3 rounded-card border-b-4 border-shade/40 bg-charcoal p-6">
+          <View className="items-center gap-3 rounded-card bg-charcoal p-6">
             <Mascot mood="celebrate" size={90} glow />
-            <Text className="font-bold text-xs uppercase tracking-wider text-lime">Overall band</Text>
+            <Text className="font-bold text-xs uppercase tracking-wider text-brand-text">Overall band</Text>
             <Text className="font-bold text-5xl text-white">{m.overall_band?.toFixed(1)}</Text>
           </View>
         ) : (
@@ -77,7 +77,7 @@ export default function MockSessionScreen() {
             const isNext = next?.module === s.module && !complete;
             return (
               <View key={s.module} className="flex-row items-center gap-3 rounded-card border-2 border-line bg-card p-4">
-                <View className={band !== undefined ? "h-10 w-10 items-center justify-center rounded-full bg-lime" : "h-10 w-10 items-center justify-center rounded-full bg-field"}>
+                <View className={band !== undefined ? "h-10 w-10 items-center justify-center rounded-full bg-brand-soft" : "h-10 w-10 items-center justify-center rounded-full bg-field"}>
                   {band !== undefined ? (
                     <Ionicons name="checkmark" size={20} color={brand.charcoal} />
                   ) : (
@@ -88,7 +88,7 @@ export default function MockSessionScreen() {
                   <Text className="font-bold text-base text-ink">{MODULE_LABEL[s.module]}</Text>
                   <Text className="font-regular text-sm text-muted">{s.minutes} mins</Text>
                 </View>
-                {band !== undefined ? <Tag tone="lime" label={`Band ${band.toFixed(1)}`} /> : isNext ? <Tag tone="orange" label="Next" /> : null}
+                {band !== undefined ? <Tag tone="brand" label={`Band ${band.toFixed(1)}`} /> : isNext ? <Tag tone="neutral" label="Next" /> : null}
               </View>
             );
           })}

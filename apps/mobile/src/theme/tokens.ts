@@ -1,57 +1,84 @@
-// Raw colour values for places that can't take a className (icon colours, status bar,
-// navigation theme). They mirror global.css: change both together.
+// Nine Bands "Bento" theme (PREMIUM_PLAN.md, Phase 1.1). The only place raw colour values
+// live, with tailwind.config.js and the light defaults in global.css: change them together.
+//
+// The idea: a grey canvas, white tiles, black for the one action per screen, and one ink
+// blue (Pip's colour) that always means "you, now": your focus, your progress, selected.
+
+/** Fixed colours for places that can't take a className (icons, SVG, status bar). */
 export const brand = {
-  lime: "#BCEB5B",
-  orange: "#FF910C",
-  purple: "#8B5CF6",
-  coral: "#FF5A5F",
-  success: "#3FAE5A",
-  danger: "#E5484D",
-  /** Deeper red for filled destructive buttons: white text on it passes AA (danger doesn't). */
-  dangerStrong: "#C2292E",
-  /** Dark text/fill used on lime and orange. */
-  charcoal: "#242424",
-  /** Darkens the chunky bottom edge of buttons and hero cards (used at 20% alpha). */
+  /** Pip blue: focus, progress, selected, the brand button. */
+  blue: "#2F45E6",
+  /** Blue tint behind selected options and focus tags. */
+  blueSoft: "#EEF0FF",
+  /** Blue text on white or on blueSoft (AA). */
+  blueText: "#2338C4",
+  /** Yellow marker behind proof sentences in reviews. */
+  marker: "#FFE58A",
+  success: "#0B7A3E",
+  successSoft: "#E7F6EE",
+  /** Dark amber text on the soft yellow (legacy "orange" tags). */
+  amberText: "#7A5300",
+  danger: "#C62F2F",
+  dangerSoft: "#FDECEC",
+  /** Filled destructive buttons: white text on it passes AA. */
+  dangerStrong: "#B42424",
+  /** Near-black for primary buttons and big numbers. */
+  charcoal: "#15171C",
+  /** Shadows only. */
   shade: "#000000",
-  /** Text and icons on purple, charcoal and danger fills. */
   white: "#FFFFFF",
+
+  // Legacy names from the v2 theme, kept so older screens keep working while they are
+  // rebuilt. They now point at Bento colours. Don't use them in new code.
+  lime: "#2F45E6",
+  /** Amber for legacy warning icons and lines (fills use the Tailwind orange). */
+  orange: "#B86E00",
+  purple: "#2F45E6",
+  coral: "#C62F2F",
 } as const;
 
-/** Mascot artwork (src/components/Mascot.tsx). */
+/** Pip the ink drop (src/components/Mascot.tsx). Shades are worked out from `ink`. */
 export const mascotColors = {
-  bodyLight: "#B9EC6E",
-  bodyMid: "#86CB45",
-  bodyDark: "#5E9F2E",
-  bellyLight: "#F7FFE4",
-  outline: "#3F7A1C",
-  blush: "#FF7B7B",
-  mouth: "#7A1F2B",
-  tongue: "#FF7B8A",
-  flameTop: "#FFC24D",
-  flameBottom: "#FF7A00",
-  sweat: "#7FD3FF",
+  ink: "#2F45E6",
+  shade: "#2537B8",
+  outline: "#151F68",
+  pupil: "#0C1139",
+  eyeWhite: "#FFFFFF",
+  cheek: "#FF9DB5",
+  check: "#21A66B",
+  gold: "#FFB020",
+  pink: "#FF6B8B",
+  sleep: "#8A93C4",
 } as const;
 
-/** The app is light-only: one set of theme colours. Mirrors the :root values in global.css. */
+/** Theme colours behind the Tailwind names (bg-surface, text-ink ...). Light only. */
 export const palette = {
-  // Pure white pages; cards and rows are told apart by thin lines, not shadows.
-  surface: "#FFFFFF",
+  /** Page background on hubs and tabs: the grey canvas. */
+  surface: "#F2F3F5",
+  /** Page background in focus mode (lessons, tests, auth) and inside sheets. */
+  paper: "#FFFFFF",
+  /** Tiles and cards. */
   card: "#FFFFFF",
-  ink: "#242424",
-  muted: "#6B6B6B",
-  line: "#EBEBEB",
-  field: "#F4F4F4",
-  inverse: "#242424",
+  ink: "#15171C",
+  muted: "#5E626B",
+  /** Hairlines inside lists and around fields. */
+  line: "#E3E5EA",
+  /** Soft fills: chips, tracks, tiles on a white page. */
+  field: "#F2F3F5",
+  inverse: "#15171C",
   onInverse: "#FFFFFF",
-  accentText: "#D67500",
-  limeText: "#4A7300",
-  purpleText: "#6B3FD9",
+  /** Text links and focus labels. */
+  accentText: "#2338C4",
+  /** Legacy names (see brand): both are now blue text. */
+  limeText: "#2338C4",
+  purpleText: "#2338C4",
 } as const;
 
 export type Palette = typeof palette;
 
 const cssName: Record<keyof Palette, string> = {
   surface: "--surface",
+  paper: "--paper",
   card: "--card",
   ink: "--ink",
   muted: "--muted",
@@ -75,3 +102,9 @@ export function themeVars(): Record<string, string> {
     (Object.keys(cssName) as (keyof Palette)[]).map((k) => [cssName[k], hexToRgbTriple(palette[k])]),
   );
 }
+
+/** Spacing and shape (Phase 1.1): one tile radius, one field radius, pill buttons. */
+export const shape = { tile: 24, field: 14, option: 16 } as const;
+
+/** Series colours for exam charts (Writing Task 1): blue, ink, light blue. */
+export const chartSeries = ["#2F45E6", "#15171C", "#8E9AF0"] as const;
