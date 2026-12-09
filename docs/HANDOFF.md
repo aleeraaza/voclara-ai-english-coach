@@ -1,18 +1,18 @@
 # Handoff: Nine Bands (IELTS Prep Engine)
 
 Read this first, then `CLAUDE.md` (project rules) and `apps/mobile/AGENTS.md` (Expo rules).
-State as of 2026-12-09, branch `ali/v2-app` (last pushed commit `ab28280`).
+State as of 2026-12-09, branch `ali/v2-app` (last pushed commit `ab28280`; `ab8f8af` is local).
 
-## Start here: uncommitted work
-The latest changes are **not committed yet**. Check `git status` before doing anything else.
-They cover:
+## Start here: latest commit
+All work is committed. The latest commit is `ab8f8af` on `ali/v2-app`. It is **not pushed
+yet**; ask the owner before pushing. It covers:
 - native Google sign-in (`auth.ts`, `app.json`, package files)
 - intro slides with swipe and the rolling mascot (`welcome.tsx`, `Mascot.tsx`)
 - the press-and-hold speaking answer (`MiniSpeaking.tsx`)
 - voice-synced question text (`MascotChat.tsx`, `speech.ts`)
 - Google turned on for the local stack (`supabase/config.jsonc`)
 
-Typecheck, the 44 jest tests and lint all pass on this state. Ask the owner before committing.
+Typecheck, the 44 jest tests and lint all pass on this state.
 
 ## What the app is
 An Android-first, IELTS-style practice app for South Asia. It covers all four skills, gives
