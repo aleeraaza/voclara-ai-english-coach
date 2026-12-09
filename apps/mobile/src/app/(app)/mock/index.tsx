@@ -25,7 +25,7 @@ export default function MockLobby() {
   async function begin() {
     setError(null);
     if (!pro) {
-      router.push("/paywall");
+      router.push({ pathname: "/paywall", params: { from: "mock" } });
       return;
     }
     try {

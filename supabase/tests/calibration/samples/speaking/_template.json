@@ -1,0 +1,8 @@
+{
+  "id": "s-001",
+  "parts": [
+    { "part": 1, "questions": ["Do you work or study?"], "transcript": "What the student said, from the transcribe step.", "duration_seconds": 40 }
+  ],
+  "metrics": { "words_per_minute": 120, "long_pauses": 1, "filler_words": { "count": 2, "words": ["um"] }, "pronunciation_score": 78, "fluency_score": 74, "mispronounced_words": [], "speaking_seconds": 40 },
+  "examiner": { "fluency_coherence": 6.0, "lexical_resource": 6.0, "grammar_accuracy": 5.5, "pronunciation": 6.0 }
+}

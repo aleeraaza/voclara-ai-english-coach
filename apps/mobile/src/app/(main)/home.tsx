@@ -15,8 +15,10 @@ import { Grid } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
 import { SkeletonPage, SkeletonTile } from "@/components/Skeleton";
 import { type IconName, ListCard, ListRow, Screen, SectionLabel, Tag, Tile, type Tone } from "@/components/ui";
-import { officialBand } from "@/lib/placement";
-import { type AttemptSummary, useRecentAttempts, useWeaknesses } from "@/lib/practice";
+import { formatEstimate, formatSkill, overallEstimate, skillBands } from "@/lib/bands";
+import { useOpenFix } from "@/lib/lessons";
+import { openTask } from "@/lib/session";
+import { useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { daysUntil, freezeJustUsed, isoDateFromToday, useProfile } from "@/lib/profile";
 import { redeemPendingReferral } from "@/lib/referral";
 import { claimSavePrompt } from "@/lib/savePrompt";
@@ -47,24 +49,6 @@ export function weekActivity(attempts: { created_at: string }[], today = new Dat
   return out;
 }
 
-/** Latest band per module (attempts arrive newest first). */
-function latestByModule(attempts: AttemptSummary[]): Map<string, number> {
-  const seen = new Map<string, number>();
-  for (const a of attempts) if (!seen.has(a.module)) seen.set(a.module, a.overall_band);
-  return seen;
-}
-
-function openTask(t: RoadmapTask) {
-  router.push({
-    pathname: "/test/[id]",
-    params: {
-      id: t.test_id,
-      context: t.kind === "active" ? "practice" : "drill",
-      // The daily speaking task is one cue card (about 10 minutes).
-      ...(t.module === "speaking" ? { parts: "2" } : {}),
-    },
-  });
-}
 
 /** The black "Start" pill inside the session tile (the tile itself is the button). */
 function StartPill({ label }: { label: string }) {
@@ -80,6 +64,7 @@ export default function Home() {
   /** "Reading", or the task kind when the module is unknown. */
   const moduleName = (m: string, kind: RoadmapTask["kind"]) => (isModule(m) ? t(`skills.${m}`) : t(KIND[kind].label));
   const { data: profile } = useProfile();
+  const openFix = useOpenFix();
   const attempts = useRecentAttempts(60);
   const qc = useQueryClient();
   const bandCheckDone = !!profile?.diagnostic_completed_at;
@@ -123,8 +108,11 @@ export default function Home() {
   const firstName = profile.full_name?.split(" ")[0];
   const examIn = daysUntil(profile.exam_date);
   const list = attempts.data ?? [];
-  const bands = latestByModule(list);
-  const estimate = bands.size ? officialBand([...bands.values()]) : profile.placement_band;
+  // Honest band maths (lib/bands.ts): drills never count, the overall estimate waits for
+  // all 4 skills, and little data shows as a range.
+  const skills = skillBands(list);
+  const measured = MODULES.filter((m) => skills[m]);
+  const estimate = overallEstimate(skills);
   const week = weekActivity(list);
   const practisedToday = profile.last_streak_date === isoDateFromToday(0);
   const atRisk = profile.streak_count > 0 && !practisedToday;
@@ -136,7 +124,7 @@ export default function Home() {
   const weak = weaknesses.data ?? [];
   const weakest = weak[0];
   // The skill with the lowest latest band is the "focus" skill, shown in blue.
-  const focusModule = [...bands.entries()].sort((a, b) => a[1] - b[1])[0]?.[0];
+  const focusModule = measured.length > 1 ? [...measured].sort((a, b) => skills[a]!.band - skills[b]!.band)[0] : null;
   const initial = (firstName ?? "?").charAt(0).toUpperCase();
 
   // The session tile: the band check first, then today's next step, then "all done".
@@ -161,7 +149,7 @@ export default function Home() {
           chips: tasks.filter((x) => !x.done).map((x) => (x.kind === "micro" ? t("today.drill") : moduleName(x.module, x.kind))),
           cta: tasks.some((x) => x.done) ? t("common.continue") : t("common.start"),
           mood: "hello" as const,
-          go: () => openTask(next),
+          go: () => router.push("/session"),
         }
       : roadmap.data?.is_completed
         ? {
@@ -222,10 +210,25 @@ export default function Home() {
         )}
 
         <Grid>
-          <Tile onPress={() => router.push("/progress")} label={t("today.bandEstimateLabel", { band: estimate != null ? estimate.toFixed(1) : t("today.notMeasured"), target: profile.target_band.toFixed(1) })} className="h-[146px] justify-between">
+          <Tile
+            onPress={() => router.push("/progress")}
+            label={t("today.bandEstimateLabel", {
+              band: estimate ? formatEstimate(estimate) : t("today.skillsMeasured", { count: measured.length }),
+              target: profile.target_band.toFixed(1),
+            })}
+            className="h-[146px] justify-between"
+          >
             <Text className="font-regular text-caption text-muted">{t("today.bandEstimate")}</Text>
-            <Text className="font-bold text-display text-ink">{estimate != null ? estimate.toFixed(1) : "–"}</Text>
-            <Text className="font-semibold text-xs text-ink">{t("common.target", { band: profile.target_band.toFixed(1) })}</Text>
+            {estimate ? (
+              <Text className={cn("font-bold text-ink", estimate.sure ? "text-display" : "text-title")} numberOfLines={1}>
+                {formatEstimate(estimate)}
+              </Text>
+            ) : (
+              <Text className="font-bold text-title text-ink">{t("today.skillsOf4", { count: measured.length })}</Text>
+            )}
+            <Text className="font-semibold text-xs text-ink" numberOfLines={1}>
+              {estimate ? t("common.target", { band: profile.target_band.toFixed(1) }) : t("today.measureAll")}
+            </Text>
           </Tile>
           <View
             className="h-[146px] justify-between rounded-card bg-card p-4"
@@ -243,12 +246,17 @@ export default function Home() {
 
         <Tile onPress={() => router.push("/progress")} label={t("today.skillBands")} className="flex-row gap-2 py-3.5">
           {MODULES.map((m) => {
-            const b = bands.get(m);
-            const focus = m === focusModule && bands.size > 1;
+            const b = skills[m];
+            const focus = m === focusModule;
             return (
               <View key={m} className="flex-1 gap-0.5">
                 <Text className="font-regular text-xs text-muted">{t(`skills.${m}`)}</Text>
-                <Text className={cn("font-bold text-[22px]", focus ? "text-brand-text" : "text-ink")}>{b != null ? b.toFixed(1) : "–"}</Text>
+                <Text
+                  className={cn("font-bold", b && b.samples < 3 ? "text-[15px] leading-[30px]" : "text-[22px]", focus ? "text-brand-text" : "text-ink")}
+                  numberOfLines={1}
+                >
+                  {b ? formatSkill(b) : "–"}
+                </Text>
               </View>
             );
           })}
@@ -257,7 +265,7 @@ export default function Home() {
         {weakest ? (
           <Tile
             tone="brand"
-            onPress={() => router.push({ pathname: "/drills", params: { tag: weakest.skill_tag } })}
+            onPress={() => openFix(weakest.skill_tag)}
             label={t("today.weakSpotLabel", { skill: tagLabel(weakest.skill_tag) })}
             className="flex-row items-center gap-3"
           >

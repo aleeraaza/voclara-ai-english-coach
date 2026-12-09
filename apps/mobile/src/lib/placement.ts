@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/store/useAuthStore";
 
+import { officialBand } from "./bands";
 import { audioMime, recordingBytes } from "./recordingBytes";
 import { supabase } from "./supabase";
 
@@ -89,13 +90,7 @@ export interface PlacementAiResult {
   weak_tags: string[];
 }
 
-/** Same rounding as the server (band.ts, PRD 10.3): .25 rounds up to .5 and .75 to the next band. */
-export function officialBand(scores: number[]): number {
-  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  const whole = Math.floor(avg);
-  const d = avg - whole;
-  return d < 0.25 ? whole : d < 0.75 ? whole + 0.5 : whole + 1;
-}
+export { officialBand };
 
 /** Overall estimate from the skills that were measured, or null if none were. */
 export function overallFromSkills(skills: SkillBands): number | null {

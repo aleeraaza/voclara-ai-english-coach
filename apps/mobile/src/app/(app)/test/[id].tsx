@@ -55,7 +55,7 @@ export default function TestScreen() {
             body="Free plans include 2 Listening and 2 Reading sets. Upgrade to unlock every set and the full mock exam."
             action={
               <View className="w-full gap-3">
-                <Button variant="primary" label="See Pro plans" onPress={() => router.replace("/paywall")} />
+                <Button variant="primary" label="See Pro plans" onPress={() => router.replace({ pathname: "/paywall", params: { from: "sets" } })} />
                 <Button variant="ghost" label="Not now" onPress={() => router.back()} />
               </View>
             }

@@ -8,8 +8,8 @@ import { Text, View } from "react-native";
 
 import { Grid, useBreakpoint } from "@/components/layout";
 import { type IconName, IconChip, ListCard, ListRow, PageTitle, Screen, SectionLabel, Tag, Tile } from "@/components/ui";
-import { officialBand } from "@/lib/placement";
-import { type AttemptSummary, type Module, useModuleCounts, useRecentAttempts } from "@/lib/practice";
+import { formatSkill, skillBands } from "@/lib/bands";
+import { type Module, useModuleCounts, useRecentAttempts } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
@@ -20,12 +20,6 @@ const SKILLS: { module: Module; icon: IconName }[] = [
   { module: "writing", icon: "create-outline" },
   { module: "speaking", icon: "chatbubble-outline" },
 ];
-
-/** Average of the last 3 bands in a skill, rounded the IELTS way. */
-function recentBand(attempts: AttemptSummary[], m: Module): number | null {
-  const bands = attempts.filter((a) => a.module === m).slice(0, 3).map((a) => a.overall_band);
-  return bands.length ? officialBand(bands) : null;
-}
 
 export default function Practice() {
   const { t } = useTranslation();
@@ -39,22 +33,26 @@ export default function Practice() {
   const lastObjective = attempts.find((a) => a.module === "reading" || a.module === "listening");
   const chevron = <Ionicons name="chevron-forward" size={18} color={colors.muted} />;
 
-  const bands = Object.fromEntries(SKILLS.map((s) => [s.module, recentBand(attempts, s.module)])) as Record<Module, number | null>;
-  const measured = SKILLS.filter((s) => bands[s.module] != null);
+  // Drills never count towards a band (lib/bands.ts).
+  const skills = skillBands(attempts);
+  const measured = SKILLS.filter((s) => skills[s.module]);
   // The weakest measured skill gets the blue outline (only once two skills have a band).
-  const weakest = measured.length > 1 ? measured.sort((a, b) => (bands[a.module] ?? 0) - (bands[b.module] ?? 0))[0].module : null;
+  const weakest = measured.length > 1 ? [...measured].sort((a, b) => skills[a.module]!.band - skills[b.module]!.band)[0].module : null;
 
   function caption(m: Module) {
-    const band = bands[m];
+    const s = skills[m];
+    const band = s ? formatSkill(s) : null;
     if (m === "writing" || m === "speaking") {
-      const left = pro
-        ? t("practice.unlimited")
-        : t("practice.checksLeft", { count: (m === "writing" ? profile?.writing_credits : profile?.speaking_credits) ?? 0 });
-      return band != null ? `${band.toFixed(1)} · ${left}` : t("practice.aiMarked", { left });
+      // Pro writing is unlimited; speaking always uses checks (Pro tops them up to 20).
+      const left =
+        pro && m === "writing"
+          ? t("practice.unlimited")
+          : t("practice.checksLeft", { count: (m === "writing" ? profile?.writing_credits : profile?.speaking_credits) ?? 0 });
+      return band != null ? `${band} · ${left}` : t("practice.aiMarked", { left });
     }
     const n = counts.data?.[m];
     const sets = n === undefined ? "" : m === "listening" ? t("practice.tests", { count: n }) : t("practice.passages", { count: n });
-    return band != null ? `${band.toFixed(1)}${m === weakest ? ` · ${t("practice.weakest")}` : sets ? ` · ${sets}` : ""}` : sets || " ";
+    return band != null ? `${band}${m === weakest ? ` · ${t("practice.weakest")}` : sets ? ` · ${sets}` : ""}` : sets || " ";
   }
 
   return (
@@ -103,6 +101,14 @@ export default function Practice() {
 
         <SectionLabel label={t("practice.more")} />
         <ListCard>
+          <ListRow
+            icon="school-outline"
+            tone="brand"
+            title={t("practice.learn")}
+            subtitle={t("practice.learnSub")}
+            right={chevron}
+            onPress={() => router.push("/learn")}
+          />
           <ListRow
             icon="flash-outline"
             tone="brand"

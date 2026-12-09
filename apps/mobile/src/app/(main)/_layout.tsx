@@ -17,14 +17,16 @@ import type { IconName } from "@/components/ui";
 import { APP_NAME } from "@/lib/brand";
 import { useProfile } from "@/lib/profile";
 import { supabase } from "@/lib/supabase";
+import { startPurchases } from "@/lib/purchases";
 import { refreshMyPlan } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const TABS: Record<string, { label: "tabs.today" | "tabs.practice" | "tabs.progress"; icon: IconName; activeIcon: IconName }> = {
+const TABS: Record<string, { label: "tabs.today" | "tabs.learn" | "tabs.practice" | "tabs.progress"; icon: IconName; activeIcon: IconName }> = {
   home: { label: "tabs.today", icon: "home-outline", activeIcon: "home" },
+  learn: { label: "tabs.learn", icon: "school-outline", activeIcon: "school" },
   practice: { label: "tabs.practice", icon: "disc-outline", activeIcon: "disc" },
   progress: { label: "tabs.progress", icon: "stats-chart-outline", activeIcon: "stats-chart" },
 };
@@ -135,6 +137,8 @@ function useSessionUpkeep() {
   useEffect(() => {
     if (!userId) return;
     void refreshMyPlan();
+    // Google Play billing knows this account by its Supabase id (lib/purchases.ts).
+    void startPurchases(userId).catch(() => undefined);
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (timezone) void supabase.from("users").update({ timezone }).eq("id", userId);
   }, [userId]);
@@ -154,10 +158,12 @@ export default function MainLayout() {
       tabBar={(props) => (isDesktop ? <SideBar {...props} /> : <BottomBar {...props} />)}
     >
       <Tabs.Screen name="home" options={{ title: t("tabs.today") }} />
+      <Tabs.Screen name="learn" options={{ title: t("tabs.learn") }} />
       <Tabs.Screen name="practice" options={{ title: t("tabs.practice") }} />
       <Tabs.Screen name="progress" options={{ title: t("tabs.progress") }} />
-      {/* Reached from the avatar; hidden from the tab bar. */}
-      <Tabs.Screen name="profile" options={{ title: t("tabs.profile"), href: null }} />
+      {/* Reached from the avatar. Not `href: null`: expo-router 58 redirects hidden tabs to the
+          first tab. Both bars above only draw the routes listed in TABS, so it stays off them. */}
+      <Tabs.Screen name="profile" options={{ title: t("tabs.profile") }} />
     </Tabs>
   );
 }

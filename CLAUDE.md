@@ -54,7 +54,7 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   the light defaults in global.css. lime/orange/purple are legacy aliases: don't use them in
   new code. Build screens from src/components (ui.tsx, Mascot, InkDots). Light mode only.
   Keep src/theme/tokens.test.ts (AA contrast) passing.
-- Navigation: tabs Today, Practice, Progress in a floating bar (Learn joins with the lessons);
+- Navigation: tabs Today, Learn, Practice, Progress in a floating bar;
   Profile opens from the avatar on Today.
 - The mascot is Pip the ink drop (src/components/Mascot.tsx, moods in PREMIUM_PLAN.md 1.3).
   Pip never sits beside band scores. Change the artwork there only.
@@ -66,8 +66,13 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   src/components/layout.tsx). "auth" shows the brand panel beside the form at 1024px+; tab
   screens get a left sidebar instead of the floating pill at 1024px+. Never let content
   stretch full width on desktop.
-- Secrets: apps/mobile/.env.local and supabase/.env (both git-ignored). Only the Supabase
-  URL and anon key may be EXPO_PUBLIC_*.
+- Secrets: apps/mobile/.env.local and supabase/.env (both git-ignored). Only public client
+  keys may be EXPO_PUBLIC_*: the Supabase URL and anon key, RevenueCat's public Android SDK
+  key (EXPO_PUBLIC_REVENUECAT_ANDROID_KEY) and the access-key page URL.
+- Bands shown in the app come only from src/lib/bands.ts: drills never count, the overall
+  estimate waits for all 4 skills, and little data shows as a range ("6.0–6.5").
+- Pro: writing marking is unlimited; speaking always uses checks (topped up to 20 when Pro
+  starts or renews). Paywall copy must match this.
 
 ## Checks before finishing
 - Mobile (in apps/mobile): `npm run typecheck && npm test && npx expo lint`
@@ -98,6 +103,13 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   `node supabase/content/build-seed.mjs` validates them (every proof must appear in its
   passage or transcript line) and regenerates the seed migration. After content is applied
   to the hosted project, put new content in a NEW migration (copy the output to a new name).
+- Lessons live in supabase/content/lessons.mjs (6 steps each, 3 Try items marked on the
+  server, one free lesson per area). `node supabase/content/build-lessons.mjs` validates
+  them (every weakness tag in src/lib/tags.ts needs a lesson) and regenerates
+  20261211000002_seed_lessons.sql. Lessons are read only through RPCs, never the tables.
+- Vocabulary words live in supabase/content/vocab.mjs; `node supabase/content/build-vocab.mjs`
+  validates them and regenerates 20261212000002_seed_vocab.sql. Cards, spacing, the free
+  20-card cap and the session's vocabulary tick are server-side (vocab_srs migration).
 - tests_bank.purpose: practice | diagnostic | drill | mock. Free plan: is_free practice sets,
   the band check and drills; writing/speaking are metered by credits; mock sets need Pro.
 

@@ -8,7 +8,7 @@ import { Text, View } from "react-native";
 
 import { SkeletonTile } from "@/components/Skeleton";
 import { Chip, PageTitle, Screen, Tag, Tile, TopBar } from "@/components/ui";
-import { officialBand } from "@/lib/placement";
+import { formatSkill, skillBands } from "@/lib/bands";
 import { type Module, useRecentAttempts } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { MODULE_LABEL } from "@/lib/tags";
@@ -61,7 +61,7 @@ export default function SetList() {
     .filter((t) => kind === "all" || t.test_type === "both" || t.test_type === kind)
     .filter((t) => status === "all" || (status === "done") === !!best.data?.[t.id]);
   const mine = (recent.data ?? []).filter((a) => a.module === module);
-  const avg = mine.length ? officialBand(mine.slice(0, 3).map((a) => a.overall_band)) : null;
+  const skill = skillBands(recent.data ?? [])[module];
   const credits = (module === "writing" ? profile?.writing_credits : profile?.speaking_credits) ?? 0;
 
   return (
@@ -73,7 +73,7 @@ export default function SetList() {
         </View>
 
         <View className="flex-row gap-2 rounded-card bg-card p-4">
-          <Stat value={avg != null ? avg.toFixed(1) : "–"} label="Recent band" />
+          <Stat value={skill ? formatSkill(skill) : "–"} label="Recent band" />
           <Stat value={`${mine.length}`} label="Sets done" />
           <Stat value={lastPractised(mine[0]?.created_at)} label="Last practised" />
         </View>
@@ -81,7 +81,7 @@ export default function SetList() {
         {metered ? (
           <View className="rounded-card bg-brand-soft p-4">
             <Text className="font-medium text-sm text-brand-text">
-              {pro
+              {pro && module === "writing"
                 ? "Unlimited AI marking with Pro."
                 : module === "writing"
                   ? `${credits} free AI essay check${credits === 1 ? "" : "s"} left.`
@@ -112,7 +112,7 @@ export default function SetList() {
           return (
             <Tile
               key={t.id}
-              onPress={() => (locked ? router.push("/paywall") : router.push({ pathname: "/test/[id]", params: { id: t.id } }))}
+              onPress={() => (locked ? router.push({ pathname: "/paywall", params: { from: "sets" } }) : router.push({ pathname: "/test/[id]", params: { id: t.id } }))}
               label={`${t.title}. ${locked ? "Pro" : b ? `Done, best ${b.best.toFixed(1)}` : `${level}${minutes}`}`}
               className={cn("gap-1.5", locked && "opacity-70")}
             >

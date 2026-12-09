@@ -10,8 +10,10 @@ import Svg, { Polyline } from "react-native-svg";
 import { Mascot } from "@/components/Mascot";
 import { SkeletonTile } from "@/components/Skeleton";
 import { TrendChart } from "@/components/TrendChart";
-import { type IconName, ListCard, ListRow, PageTitle, Screen, SectionLabel, Segmented, Tag } from "@/components/ui";
-import { type AttemptSummary, type Module, MODULES, useRecentAttempts, useWeaknesses } from "@/lib/practice";
+import { Chip, type IconName, ListCard, ListRow, PageTitle, Screen, SectionLabel, Segmented, Tag } from "@/components/ui";
+import { counted, formatSkill, skillBands, skillTrend } from "@/lib/bands";
+import { useOpenFix } from "@/lib/lessons";
+import { type Module, MODULES, useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { EARLY_SIGN_MIN } from "@/lib/taskReason";
 import { tagLabel } from "@/lib/tags";
@@ -40,18 +42,13 @@ function Sparkline({ bands, focus }: { bands: number[]; focus: boolean }) {
   const hi = Math.max(...bands) + 0.5;
   const pts = bands.map((b, i) => `${(i / (bands.length - 1)) * 68 + 2},${24 - ((b - lo) / (hi - lo)) * 20}`).join(" ");
   return (
-    <Svg width={72} height={28} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Polyline points={pts} fill="none" stroke={focus ? brand.blue : brand.charcoal} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
+    // Hidden from screen readers on the View: react-native-svg passes these props to the DOM on web.
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width={72} height={28}>
+        <Polyline points={pts} fill="none" stroke={focus ? brand.blue : brand.charcoal} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
   );
-}
-
-function skillBands(all: AttemptSummary[], m: Module) {
-  return all
-    .filter((a) => a.module === m)
-    .slice(0, 6)
-    .map((a) => a.overall_band)
-    .reverse();
 }
 
 export default function Progress() {
@@ -59,6 +56,7 @@ export default function Progress() {
   const attempts = useRecentAttempts(200);
   const weaknesses = useWeaknesses(3);
   const { data: profile } = useProfile();
+  const openFix = useOpenFix();
   const [range, setRange] = useState<Range>("30");
   const days = RANGES.find((r) => r.value === range)!.days;
   const [now] = useState(() => Date.now());
@@ -68,13 +66,15 @@ export default function Progress() {
   const empty = attempts.isSuccess && all.length === 0;
   const target = profile?.target_band ?? 7;
 
-  const trend = [...list].reverse().map((a) => a.overall_band).slice(-20);
-  const avg = list.length ? list.reduce((s, a) => s + a.overall_band, 0) / list.length : null;
+  // Honest band maths (lib/bands.ts): one trend line per skill, drills left out.
+  const skills = skillBands(all);
+  const measured = MODULES.filter((m) => skills[m]);
+  const weakest = measured.length > 1 ? [...measured].sort((a, b) => skills[a]!.band - skills[b]!.band)[0] : null;
+  const [picked, setPicked] = useState<Module | null>(null);
+  const skill: Module | null = picked ?? weakest ?? measured[0] ?? null;
+  const trend = skill ? counted(list).filter((a) => a.module === skill).reverse().map((a) => a.overall_band).slice(-20) : [];
   const change = trend.length >= 2 ? trend[trend.length - 1] - trend[0] : null;
-  const latest = (m: Module) => all.find((a) => a.module === m)?.overall_band;
   const rangeLabel = t(RANGES.find((r) => r.value === range)!.label).toLowerCase();
-  const measured = MODULES.filter((m) => latest(m) !== undefined);
-  const weakest = measured.length > 1 ? [...measured].sort((a, b) => (latest(a) ?? 0) - (latest(b) ?? 0))[0] : null;
 
   return (
     <Screen bottomInset={false}>
@@ -95,10 +95,19 @@ export default function Progress() {
           </View>
         ) : (
           <View className="gap-3 rounded-card bg-card p-4">
+            {measured.length > 1 ? (
+              <View className="flex-row flex-wrap gap-2">
+                {measured.map((m) => (
+                  <Chip key={m} label={t(`skills.${m}`)} selected={m === skill} onPress={() => setPicked(m)} />
+                ))}
+              </View>
+            ) : null}
             <View className="flex-row items-end">
               <View className="flex-1">
-                <Text className="font-regular text-caption text-muted">{t("progress.average", { count: list.length })}</Text>
-                <Text className="font-bold text-[40px] leading-[44px] text-ink">{avg === null ? "–" : avg.toFixed(1)}</Text>
+                <Text className="font-regular text-caption text-muted">
+                  {skill ? t("progress.trendOf", { skill: t(`skills.${skill}`), count: trend.length }) : t("progress.noCounted")}
+                </Text>
+                <Text className="font-bold text-[40px] leading-[44px] text-ink">{skill && skills[skill] ? formatSkill(skills[skill]!) : "–"}</Text>
               </View>
               <View className="items-end gap-1 pb-1">
                 {change != null && change !== 0 ? (
@@ -108,6 +117,7 @@ export default function Progress() {
               </View>
             </View>
             {trend.length > 0 ? <TrendChart bands={trend} target={target} /> : null}
+            <Text className="font-regular text-xs text-muted">{t("progress.drillsNote")}</Text>
           </View>
         )}
 
@@ -116,7 +126,8 @@ export default function Progress() {
             <SectionLabel label={t("progress.skills")} />
             <ListCard>
               {MODULES.map((m, i) => {
-                const b = latest(m);
+                const sb = skills[m];
+                const b = sb?.band;
                 const focus = m === weakest;
                 return (
                   <View
@@ -126,16 +137,16 @@ export default function Progress() {
                     accessibilityLabel={
                       b === undefined
                         ? t("progress.skillLabelEmpty", { skill: t(`skills.${m}`) })
-                        : t("progress.skillLabel", { skill: t(`skills.${m}`), band: b.toFixed(1), target: target.toFixed(1) })
+                        : t("progress.skillLabel", { skill: t(`skills.${m}`), band: formatSkill(sb!), target: target.toFixed(1) })
                     }
                   >
                     <View className="flex-1">
                       <Text className={cn("font-semibold text-[15px]", focus ? "text-brand-text" : "text-ink")}>{t(`skills.${m}`)}</Text>
                       {b === undefined ? <Text className="font-regular text-[13px] text-muted">{t("progress.notTried")}</Text> : null}
                     </View>
-                    <Sparkline bands={skillBands(all, m)} focus={focus} />
-                    <Text className={cn("w-9 text-right font-bold text-base", focus ? "text-brand-text" : "text-ink")}>
-                      {b === undefined ? "–" : b.toFixed(1)}
+                    <Sparkline bands={skillTrend(all, m)} focus={focus} />
+                    <Text className={cn("min-w-9 text-right font-bold text-base", focus ? "text-brand-text" : "text-ink")}>
+                      {sb ? formatSkill(sb) : "–"}
                     </Text>
                   </View>
                 );
@@ -161,7 +172,7 @@ export default function Progress() {
                     title={tagLabel(w.skill_tag)}
                     subtitle={early ? t("progress.earlySign", { right, total: w.total_attempts }) : t("progress.percentRight", { percent: Math.round(w.accuracy_percent) })}
                     right={<Tag label={t("progress.drill")} tone="brand" />}
-                    onPress={() => router.push({ pathname: "/drills", params: { tag: w.skill_tag } })}
+                    onPress={() => openFix(w.skill_tag)}
                     last={i === arr.length - 1}
                   />
                 );
@@ -179,7 +190,7 @@ export default function Progress() {
                   key={a.id}
                   icon={ICON[a.module]}
                   title={t(`skills.${a.module}`)}
-                  subtitle={shortDate(a.created_at)}
+                  subtitle={a.context === "drill" ? `${shortDate(a.created_at)} · ${t("progress.drill")}` : shortDate(a.created_at)}
                   last={i === arr.length - 1}
                   onPress={() => router.push({ pathname: "/review/[id]", params: { id: a.id } })}
                   right={<Text className="font-bold text-base text-ink">{a.overall_band.toFixed(1)}</Text>}

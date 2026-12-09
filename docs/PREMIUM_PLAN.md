@@ -155,6 +155,8 @@ Work in this order, with the new components only:
 ## Phase 2: Trust and money (can run in parallel with late Phase 1)
 
 ### 2.1 An honest paywall
+**Status 2026-12-10: built.** Benefits match the code, the first line follows `from`, and a
+labelled sample Writing report sits on the paywall (a rendered sample, not a screenshot).
 - List only benefits that exist.
 - Fix the Pro contradiction: the paywall says "20 speaking checks", but the Practice tile
   says "Unlimited".
@@ -163,12 +165,16 @@ Work in this order, with the new components only:
 - Show a real sample report (a screenshot of an actual Writing report) on the paywall.
 
 ### 2.2 Honest band maths
+**Status 2026-12-10: built** in `src/lib/bands.ts` (Today, Practice, Progress, set list).
 - Show the overall estimate only after a full test in all 4 skills; until then, show
   per-skill bands.
 - Draw trend lines per skill. Drills and the quick check never enter the trend.
 - Show a range (for example "6.0–6.5") whenever the estimate comes from little data.
 
 ### 2.3 Payments
+**Status 2026-12-10: app side built** (`react-native-purchases`, prices and trial from Play,
+restore). Still needed from you: Play Console app + subscriptions with a 3-day trial,
+RevenueCat project + webhook secret, the public SDK key, and an EAS build to test.
 - **First:** Google Play billing through RevenueCat (`react-native-purchases`), plus the
   webhook. Play shows local prices in every country. A 3-day trial.
 - **Then:** App Store billing for the iOS release.
@@ -177,6 +183,8 @@ Work in this order, with the new components only:
   payment UI in the app itself.
 
 ### 2.4 Grader calibration
+**Status 2026-12-10: harness built** (`supabase/tests/calibration`). Needs the
+examiner-marked samples before a real run.
 - Collect 50 Writing and 30 Speaking samples marked by a former examiner (also used as the
   seed of the Examiner Review product in 5.8).
 - Add `supabase/tests/calibration/` with those samples and a script that runs the grader
@@ -191,6 +199,11 @@ target.
 ---
 
 ## Phase 3: The syllabus and the Learn layer
+**Status 2026-12-11: first release built.** Lessons migration with server-side marking and
+locks (`20261211000001_lessons.sql`), 27 lessons (one per weakness tag, one free per area)
+in `supabase/content/lessons.mjs`, the Learn tab, area, lesson and Try screens (canvas
+S09–S12), and every "Fix X" opens the lesson first. Still to write: the rest of the ~110
+syllabus lessons (format, timing, Task 1 visual types, Task 2 question types, topic banks).
 
 Goal: the app teaches every part of the exam. Every weakness tag links to a lesson.
 
@@ -333,7 +346,10 @@ that exist today.
    - Real phoneme-level scores.
    - Practice words built from the student's own mispronounced words.
    - Replaces the LLM's "Clarity %".
-5. **Vocabulary SRS:**
+5. **Vocabulary SRS:** *(first release built 2026-12-12: `20261212000001_vocab_srs.sql`, 60
+   topic words in `supabase/content/vocab.mjs`, cards from Writing fixes, 20-card free cap,
+   the guided session screens S06–S08 and "swap a step". Still to add: the other 10 topic
+   banks and Speaking fixes.)*
    - Cards from the topic banks, plus every word and phrase fixed in the student's own
      Writing and Speaking reports.
    - Daily review with SM-2-style spacing, as one of the daily tasks.

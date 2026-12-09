@@ -347,7 +347,7 @@ export function SpeakingTest({
             <View className="gap-2">
               <Notice text={error.message} />
               {error.code === "no_credits" || error.code === "pro_required" ? (
-                <LinkButton label="See Pro plans" onPress={() => router.push("/paywall")} />
+                <LinkButton label="See Pro plans" onPress={() => router.push({ pathname: "/paywall", params: { from: "speaking" } })} />
               ) : null}
             </View>
           ) : null}

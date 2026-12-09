@@ -1,0 +1,7 @@
+{
+  "id": "w-001",
+  "task_type": "task2",
+  "prompt": "The task the student answered, word for word.",
+  "essay": "The student's essay, exactly as written (with the student's permission).",
+  "examiner": { "task_response": 6.0, "coherence_cohesion": 6.5, "lexical_resource": 6.0, "grammar_accuracy": 5.5 }
+}

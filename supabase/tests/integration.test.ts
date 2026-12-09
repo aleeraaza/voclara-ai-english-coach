@@ -299,9 +299,13 @@ Deno.test("quick level check: adaptive, marked on the server, answers never sent
   for (const q of seen) {
     assertEquals("answer" in q || "explanation" in q, false);
   }
-  // Starts in the middle; a right first answer moves up a level.
-  assert(String(seen[0].id).startsWith("l3-"));
-  assert(String(seen[1].id).startsWith("l4-"));
+  // Two sections (migration 000012): 5 Listening, then 5 Reading. Each section starts at
+  // level 2 and a right answer moves it up a level.
+  assertEquals(seen.slice(0, 5).map((q) => q.section), Array(5).fill("listening"));
+  assertEquals(seen.slice(5).map((q) => q.section), Array(5).fill("reading"));
+  assert(String(seen[0].id).startsWith("l2-listening"), `first item ${seen[0].id}`);
+  assert(String(seen[1].id).startsWith("l3-"), `second item ${seen[1].id}`);
+  assert(String(seen[5].id).startsWith("l2-"), `first reading item ${seen[5].id}`);
 
   const { data: result, error } = await db.rpc("finish_placement");
   assertEquals(error, null);
@@ -478,4 +482,138 @@ Deno.test("weekly goal is the only new column the app can change", opts, async (
   const { db, id } = await newUser();
   assertEquals((await db.from("users").update({ weekly_goal_days: 4 }).eq("id", id)).error, null);
   assert((await db.from("users").update({ streak_freezes: 2 }).eq("id", id)).error, "freezes are server-only");
+});
+
+Deno.test("explanations are English only: an old build's ur_hi save becomes en", opts, async () => {
+  const { db, id } = await newUser();
+  // Installed builds may still send ur_hi from their old onboarding; the save must work.
+  const { error } = await db.from("users").update({ explanation_lang: "ur_hi", daily_minutes: 45 }).eq("id", id);
+  assertEquals(error, null);
+  const { data: me } = await admin.from("users").select("explanation_lang, daily_minutes").eq("id", id).single();
+  assertEquals(me!.explanation_lang, "en");
+  assertEquals(me!.daily_minutes, 45);
+});
+
+Deno.test("lessons: answers stay on the server, locked lessons stop after the method", opts, async () => {
+  const { db, id } = await newUser();
+  for (const table of ["lessons", "lesson_items", "lesson_answers", "lesson_progress"]) {
+    const { error } = await db.from(table).select("*").limit(1);
+    assert(error, `${table} must not be readable`);
+  }
+
+  const { data: list, error: listErr } = await db.rpc("list_lessons");
+  assertEquals(listErr, null);
+  assert(list.length >= 27, "every weakness tag has a lesson");
+  const locked = list.find((l: { locked: boolean }) => l.locked);
+  assert(locked, "free users have locked lessons");
+  assert(!JSON.stringify(list).includes('"answer"'), "the list has no answers");
+
+  // A locked lesson shows what it is and the method, nothing more.
+  const { data: half } = await db.rpc("get_lesson", { p_slug: locked.slug });
+  assertEquals(half.locked, true);
+  assert(half.body.method.length >= 3);
+  assertEquals(half.body.trap, undefined);
+  assertEquals(half.items, []);
+  const { error: lockedErr } = await db.rpc("check_lesson_item", { p_item: `${locked.slug}-1`, p_answer: "x" });
+  assert(lockedErr?.message.includes("pro_required"));
+
+  // A free lesson: Try items without answers, marked here, first answer counts.
+  const { data: lesson } = await db.rpc("get_lesson", { p_slug: "reading-tfng" });
+  assertEquals(lesson.locked, false);
+  assertEquals(lesson.items.length, 3);
+  for (const item of lesson.items) assertEquals("answer" in item || "explanation" in item, false);
+  const { error: earlyErr } = await db.rpc("complete_lesson", { p_slug: "reading-tfng" });
+  assert(earlyErr, "can't finish before answering");
+
+  const { data: keys } = await admin.from("lesson_items").select("id, answer").eq("lesson_slug", "reading-tfng");
+  const answer = new Map((keys ?? []).map((k) => [k.id, k.answer as string]));
+  const r1 = (await db.rpc("check_lesson_item", { p_item: "reading-tfng-1", p_answer: "True" })).data;
+  assertEquals(r1.correct, false);
+  assert(r1.explanation && r1.proof);
+  const retry = (await db.rpc("check_lesson_item", { p_item: "reading-tfng-1", p_answer: answer.get("reading-tfng-1") })).data;
+  assertEquals(retry.correct, false, "the first answer counts");
+  for (const item of ["reading-tfng-2", "reading-tfng-3"]) {
+    await db.rpc("check_lesson_item", { p_item: item, p_answer: answer.get(item) });
+  }
+
+  const { data: done } = await db.rpc("complete_lesson", { p_slug: "reading-tfng" });
+  assertEquals(done.correct, 2);
+  assertEquals(done.total, 3);
+  assertEquals(done.next_drill, "drill-reading-tfng");
+  await db.rpc("complete_lesson", { p_slug: "reading-tfng" });
+  const { data: w } = await admin.from("weakness_tracker").select("total_attempts, mistake_count").eq("user_id", id).eq("skill_tag", "reading_tfng").single();
+  assertEquals([w!.total_attempts, w!.mistake_count], [3, 1], "only the first finish feeds the tracker");
+  const { data: after } = await db.rpc("list_lessons");
+  assertEquals(after.find((l: { slug: string }) => l.slug === "reading-tfng").try_score, 2);
+});
+
+Deno.test("vocabulary review: own Writing fixes first, spaced review, ticks today's step, free cap", opts, async () => {
+  const { db, id } = await newUser();
+  for (const table of ["vocab_words", "vocab_cards"]) {
+    const { error } = await db.from(table).select("*").limit(1);
+    assert(error, `${table} must not be readable`);
+  }
+  // A graded essay with one vocabulary fix (written by the service role, as the grader would).
+  await admin.from("user_attempts").insert({
+    user_id: id, module: "writing", overall_band: 6, context: "practice",
+    ai_feedback_json: { line_by_line_errors: [
+      { original_segment: "reduce the bad effects of", corrected_segment: "mitigate", error_category: "Vocabulary", explanation: "One precise verb." },
+      { original_segment: "peoples", corrected_segment: "people", error_category: "Grammar", explanation: "Plural." },
+    ] },
+  });
+
+  const { data: roadmap } = await db.rpc("get_today_roadmap");
+  assertEquals(roadmap.task_3_json.kind, "vocab");
+  const { error: earlyErr } = await db.rpc("finish_vocab_review");
+  assert(earlyErr, "can't finish a review before reviewing");
+
+  const { data: review, error } = await db.rpc("get_vocab_review");
+  assertEquals(error, null);
+  assertEquals(review.cards.length, 5, "5 new cards a day");
+  assertEquals(review.cards[0].front, "mitigate");
+  assertEquals(review.cards[0].source, "writing");
+  assertEquals(review.cards[0].note, 'You wrote "reduce the bad effects of"');
+  assert(!review.cards.some((c: { front: string }) => c.front === "people"), "grammar fixes are not vocabulary cards");
+  assert(!review.cards.slice(1).some((c: { front: string }) => c.front === "mitigate"), "the bank word isn't added twice");
+  assertEquals(review.card_limit, 20);
+  const again = (await db.rpc("get_vocab_review")).data;
+  assertEquals(again.card_count, 5, "no more new cards today");
+
+  const knew = (await db.rpc("review_vocab_card", { p_card: review.cards[0].id, p_knew: true })).data;
+  assertEquals(knew.interval_days, 1);
+  const notYet = (await db.rpc("review_vocab_card", { p_card: review.cards[1].id, p_knew: false })).data;
+  assertEquals(notYet.interval_days, 1);
+  assertEquals((await db.rpc("get_vocab_review")).data.due_total, 3, "reviewed cards leave today's pile");
+
+  await db.rpc("finish_vocab_review");
+  const { data: ticked } = await db.rpc("get_today_roadmap");
+  assertEquals(ticked.task_3_json.done, true);
+  assertEquals(ticked.completed_count, 1);
+
+  // Someone else's card can't be reviewed.
+  const other = await newUser();
+  const { error: otherErr } = await other.db.rpc("review_vocab_card", { p_card: review.cards[2].id, p_knew: true });
+  assert(otherErr);
+
+  // Free plan: 20 cards in total.
+  const { data: words } = await admin.from("vocab_words").select("id, word").order("order_index").range(10, 30);
+  await admin.from("vocab_cards").insert(words!.slice(0, 14).map((w) => ({
+    user_id: id, word_id: w.id, front: w.word, meaning: "x", source: "bank", due_on: "2026-01-01", created_on: "2026-01-01",
+  })));
+  await admin.from("vocab_cards").update({ created_on: "2026-01-01" }).eq("user_id", id);
+  const capped = (await db.rpc("get_vocab_review")).data;
+  assertEquals(capped.card_count, 20, "free plan stops at 20 cards");
+});
+
+Deno.test("swap a step: once per step, never a finished one", opts, async () => {
+  const { db } = await newUser();
+  const { data: before } = await db.rpc("get_today_roadmap");
+  const { data: after, error } = await db.rpc("swap_roadmap_task", { p_slot: 2 });
+  assertEquals(error, null);
+  assertEquals(after.task_2_json.swapped, true);
+  assertEquals(after.task_2_json.kind, before.task_2_json.kind);
+  const { error: twice } = await db.rpc("swap_roadmap_task", { p_slot: 2 });
+  assert(twice?.message.includes("already swapped"));
+  const { error: bad } = await db.rpc("swap_roadmap_task", { p_slot: 4 });
+  assert(bad);
 });

@@ -30,6 +30,9 @@ export interface AttemptSummary {
   module: Module;
   overall_band: number;
   created_at: string;
+  /** drill attempts never count towards bands (lib/bands.ts). */
+  context: "practice" | "diagnostic" | "mock" | "drill";
+  time_spent_seconds?: number;
 }
 
 export function useRecentAttempts(limit = 20) {
@@ -40,7 +43,7 @@ export function useRecentAttempts(limit = 20) {
     queryFn: async (): Promise<AttemptSummary[]> => {
       const { data, error } = await supabase
         .from("user_attempts")
-        .select("id, module, overall_band, created_at")
+        .select("id, module, overall_band, created_at, context, time_spent_seconds")
         .order("created_at", { ascending: false })
         .limit(limit);
       if (error) throw error;

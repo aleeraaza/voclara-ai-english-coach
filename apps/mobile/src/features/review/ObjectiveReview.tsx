@@ -12,6 +12,7 @@ import { Mascot } from "@/components/Mascot";
 import { Button, IconButton, Pill, Tag } from "@/components/ui";
 import { speakLine, speakersOf, stopSpeaking } from "@/features/exam/speech";
 import { splitHighlight } from "@/lib/exam";
+import { useOpenFix } from "@/lib/lessons";
 import { MODULE_LABEL, tagLabel } from "@/lib/tags";
 import type { AttemptReview, Question, QuestionResult } from "@/lib/tests";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ export function weakestTag(results: QuestionResult[]): string | null {
 }
 
 export function ObjectiveReview({ review }: { review: AttemptReview }) {
+  const openFix = useOpenFix();
   const insets = useSafeAreaInsets();
   const { isTablet, isDesktop } = useBreakpoint();
   const { colors } = useAppTheme();
@@ -216,8 +218,8 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
           {drillTag ? (
             <Button
               variant="primary"
-              label={`Fix ${tagLabel(drillTag)} (5-min drill)`}
-              onPress={() => router.push({ pathname: "/drills", params: { tag: drillTag } })}
+              label={`Fix ${tagLabel(drillTag)}`}
+              onPress={() => openFix(drillTag)}
             />
           ) : (
             <Button variant="primary" label="Back to practice" onPress={() => router.replace("/practice")} />
