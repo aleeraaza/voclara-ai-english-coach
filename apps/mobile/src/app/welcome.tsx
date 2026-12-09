@@ -2,9 +2,22 @@
 // Google, email, or "Try it first, sign up later" as a guest (the Duolingo pattern: the
 // student sees value before any form). Clean white pages, one dark primary button each.
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { PanResponder, Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { Mascot, type MascotMood } from "@/components/Mascot";
 import {
@@ -45,39 +58,170 @@ const SLIDES: {
   },
 ];
 
+const MASCOT_SIZE = 130;
+const ROLL_IN_MS = 850;
+const ROLL_OUT_MS = 320;
+
+/** The active dot stretches into a pill; the others shrink back to dots. */
+function Dot({ active }: { active: boolean }) {
+  const reduced = useReducedMotion();
+  const width = useSharedValue(active ? 20 : 6);
+  useEffect(() => {
+    width.value = withTiming(active ? 20 : 6, { duration: reduced ? 0 : 260, easing: Easing.out(Easing.cubic) });
+  }, [active, reduced, width]);
+  const style = useAnimatedStyle(() => ({ width: width.value, height: 6 }));
+  return (
+    <Animated.View style={style}>
+      <View className={cn("h-1.5 w-full rounded-full", active ? "bg-ink" : "bg-line")} />
+    </Animated.View>
+  );
+}
+
 function Dots({ index }: { index: number }) {
   return (
-    <View
-      className="flex-row justify-center gap-1.5"
-      accessibilityLabel={`Slide ${index + 1} of ${SLIDES.length}`}
-    >
+    <View className="flex-row justify-center gap-1.5" accessibilityLabel={`Slide ${index + 1} of ${SLIDES.length}`}>
       {SLIDES.map((s, i) => (
-        <View
-          key={s.title}
-          className={cn(
-            "h-1.5 rounded-full",
-            i === index ? "w-5 bg-ink" : "w-1.5 bg-line",
-          )}
-        />
+        <Dot key={s.title} active={i === index} />
       ))}
     </View>
   );
 }
 
+/** 1 = moving forward (to the next slide), -1 = going back. */
+type Dir = 1 | -1;
+
+/**
+ * The mascot rolls like a ball (the turn matches the distance travelled), lands with a
+ * small squash, and rolls off when the slide changes. Going forward it leaves to the right
+ * and the next one rolls in from the left; going back it rolls the other way. Its ground
+ * shadow slides along underneath without turning.
+ */
+function RollingMascot({
+  index,
+  enterDir,
+  leaving,
+  onLeft,
+}: {
+  index: number;
+  /** The direction of the move that brought this slide in. */
+  enterDir: Dir;
+  /** Set while rolling off towards the next (1) or previous (-1) slide. */
+  leaving: Dir | null;
+  onLeft: (dir: Dir) => void;
+}) {
+  const reduced = useReducedMotion();
+  const { width: screen } = useWindowDimensions();
+  const box = MASCOT_SIZE * 1.4;
+  const radius = box * 0.42; // the bun's half-width in pixels
+  const distance = Math.min(screen, 560) / 2 + box / 2;
+  const x = useSharedValue(reduced ? 0 : -distance);
+  const squash = useSharedValue(1);
+
+  // Roll in for every new slide, from the side the move came from.
+  useEffect(() => {
+    if (reduced) return;
+    x.set(-enterDir * distance);
+    squash.set(1);
+    x.set(
+      withTiming(0, { duration: ROLL_IN_MS, easing: Easing.out(Easing.cubic) }, (done) => {
+        if (done) squash.set(withSequence(withTiming(0.9, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+      }),
+    );
+  }, [index, enterDir, reduced, distance, x, squash]);
+
+  // Roll off, then let the parent show the next or previous slide.
+  useEffect(() => {
+    if (!leaving) return;
+    if (reduced) {
+      onLeft(leaving);
+      return;
+    }
+    const dir = leaving;
+    x.set(
+      withTiming(dir * distance, { duration: ROLL_OUT_MS, easing: Easing.in(Easing.quad) }, (done) => {
+        if (done) scheduleOnRN(onLeft, dir);
+      }),
+    );
+  }, [leaving, reduced, distance, x, onLeft]);
+
+  const body = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: x.value },
+      { rotate: `${(x.value / radius) * (180 / Math.PI)}deg` },
+      { scaleX: 2 - squash.value },
+      { scaleY: squash.value },
+    ],
+  }));
+  // The shadow follows, fades in as the mascot arrives and widens a little on landing.
+  const ground = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, Math.abs(x.value) / distance),
+    transform: [{ translateX: x.value }, { scaleX: 2 - squash.value }],
+  }));
+
+  return (
+    <View style={{ width: box, height: box }} className="items-center justify-center">
+      <Animated.View style={[{ position: "absolute", bottom: box * 0.06, width: box * 0.58, height: 10 }, ground]}>
+        <View className="h-full w-full rounded-full bg-ink/10" />
+      </Animated.View>
+      <Animated.View style={body}>
+        <Mascot mood={SLIDES[index].mood} size={MASCOT_SIZE} shadow={false} />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Each text line rises in a moment after the one above it. */
+const rise = (order: number) => FadeInDown.delay(380 + order * 90).duration(420).easing(Easing.out(Easing.cubic));
+
+/** How far (px) or how fast a horizontal drag must go to count as a swipe. */
+const SWIPE_DISTANCE = 50;
+const SWIPE_SPEED = 0.4;
+
 function Intro({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
+  const [enterDir, setEnterDir] = useState<Dir>(1);
+  const [leaving, setLeaving] = useState<Dir | null>(null);
   const slide = SLIDES[index];
   const last = index === SLIDES.length - 1;
+
+  const onLeft = useCallback((dir: Dir) => {
+    setLeaving(null);
+    setEnterDir(dir);
+    setIndex((i) => Math.max(0, Math.min(SLIDES.length - 1, i + dir)));
+  }, []);
+
+  /** Next on the last slide finishes the intro; back on the first does nothing. */
+  const go = useCallback(
+    (dir: Dir) => {
+      if (leaving) return;
+      if (dir === 1 && last) onDone();
+      else if (dir === -1 && index === 0) return;
+      else setLeaving(dir);
+    },
+    [leaving, last, index, onDone],
+  );
+
+  // Swipe left for the next slide, right for the previous one. Only clearly sideways drags
+  // are taken, so a vertical scroll on a small phone still works.
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dx < -SWIPE_DISTANCE || g.vx < -SWIPE_SPEED) go(1);
+          else if (g.dx > SWIPE_DISTANCE || g.vx > SWIPE_SPEED) go(-1);
+        },
+      }),
+    [go],
+  );
+
   return (
     <Screen
       width="auth"
       footer={
         <View className="gap-4">
           <Dots index={index} />
-          <Button
-            label={last ? "Get started" : "Next"}
-            onPress={() => (last ? onDone() : setIndex(index + 1))}
-          />
+          <Button label={last ? "Get started" : "Next"} onPress={() => go(1)} disabled={!!leaving} />
         </View>
       }
     >
@@ -91,31 +235,26 @@ function Intro({ onDone }: { onDone: () => void }) {
           </Pressable>
         ) : null}
       </View>
-      {/* key: each slide fades in fresh, so the mascot and text change together. Reanimated's
-          Animated.View ignores NativeWind classes, so a plain View does the layout. */}
-      <View className="flex-1 justify-center py-6">
-        <Animated.View
-          key={index}
-          entering={FadeIn.duration(250)}
-          exiting={FadeOut.duration(150)}
-          style={{ alignItems: "center", gap: 24 }}
-        >
-          <View className="h-52 w-52 items-center justify-center rounded-full bg-lime/15">
-            <Mascot mood={slide.mood} size={130} />
-          </View>
-          <View className="items-center gap-2.5">
+      {/* Reanimated's Animated.View ignores NativeWind classes, so plain Views do the layout.
+          key: the text of each slide animates in fresh. */}
+      <View
+        {...swipe.panHandlers}
+        className="flex-1 items-center justify-center gap-6 overflow-hidden py-6"
+        accessibilityHint="Swipe left or right to move between slides"
+      >
+        <RollingMascot index={index} enterDir={enterDir} leaving={leaving} onLeft={onLeft} />
+        <Animated.View key={index} exiting={FadeOut.duration(140)} style={{ alignItems: "center", gap: 10 }}>
+          <Animated.View entering={rise(0)}>
             <View className="rounded-full border border-line px-3 py-1">
-              <Text className="font-medium text-xs text-muted">
-                {slide.badge}
-              </Text>
+              <Text className="font-medium text-xs text-muted">{slide.badge}</Text>
             </View>
-            <Text className="text-center font-bold text-3xl text-ink">
-              {slide.title}
-            </Text>
-            <Text className="max-w-xs text-center font-regular text-base text-muted">
-              {slide.body}
-            </Text>
-          </View>
+          </Animated.View>
+          <Animated.View entering={rise(1)}>
+            <Text className="text-center font-bold text-3xl text-ink">{slide.title}</Text>
+          </Animated.View>
+          <Animated.View entering={rise(2)}>
+            <Text className="max-w-xs text-center font-regular text-base text-muted">{slide.body}</Text>
+          </Animated.View>
         </Animated.View>
       </View>
     </Screen>
@@ -202,7 +341,9 @@ function SignIn() {
           entering={FadeIn.duration(250)}
           style={{ alignItems: "center", gap: 12 }}
         >
-          <Mascot mood="wave" size={96} />
+          <Animated.View entering={FadeInUp.springify().damping(13).stiffness(140)}>
+            <Mascot mood="wave" size={96} />
+          </Animated.View>
           <Text className="font-bold text-3xl tracking-tight text-ink">
             {APP_NAME}
             <Text className="text-success">.</Text>
@@ -216,7 +357,20 @@ function SignIn() {
   );
 }
 
+// Remembered for this app run: if Welcome mounts again (for example when Google sends the
+// student back into the app), it opens on sign-in instead of the first slide.
+let introSeen = false;
+
 export default function Welcome() {
-  const [signIn, setSignIn] = useState(false);
-  return signIn ? <SignIn /> : <Intro onDone={() => setSignIn(true)} />;
+  const [signIn, setSignIn] = useState(introSeen);
+  return signIn ? (
+    <SignIn />
+  ) : (
+    <Intro
+      onDone={() => {
+        introSeen = true;
+        setSignIn(true);
+      }}
+    />
+  );
 }

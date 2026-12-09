@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { makeRedirectUri } from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -6,14 +7,57 @@ import { supabase } from "./supabase";
 
 WebBrowser.maybeCompleteAuthSession();
 
-/** "Continue with Google" (screens A2/A3) using Supabase OAuth with PKCE. */
+/** "Continue with Google" (screens A2/A3). */
 export function signInWithGoogle(): Promise<void> {
-  return googleOAuth("sign-in");
+  return google("sign-in");
 }
 
 /**
- * Google OAuth with PKCE. "link" attaches Google to the signed-in guest instead of signing
- * in, so the guest's band estimate and plan stay on the same user.
+ * Android builds use the native Google account sheet: it shows the app name ("Nine Bands")
+ * and never leaves the app. Web and Expo Go (which can't load the native module) use the
+ * browser flow, where Google shows the Supabase project address instead.
+ */
+async function google(mode: "sign-in" | "link"): Promise<void> {
+  const webClientId = Constants.expoConfig?.extra?.googleWebClientId as string | undefined;
+  const native =
+    Platform.OS === "android" && !!webClientId && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+  if (!native) return googleOAuth(mode);
+
+  const token = await nativeGoogleIdToken(webClientId);
+  if (!token) return; // the student closed the account sheet
+  const credentials = { provider: "google" as const, token };
+  const { error } = mode === "link" ? await supabase.auth.linkIdentity(credentials) : await supabase.auth.signInWithIdToken(credentials);
+  if (error) throw error;
+}
+
+/** Opens the native account sheet and returns Google's ID token, or null if cancelled. */
+async function nativeGoogleIdToken(webClientId: string): Promise<string | null> {
+  // Loaded here, not at the top, so Expo Go (no native module) never touches it.
+  const { GoogleSignin, isCancelledResponse, isErrorWithCode, statusCodes } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("@react-native-google-signin/google-signin") as typeof import("@react-native-google-signin/google-signin");
+  // webClientId makes the ID token's audience the web client that Supabase checks.
+  GoogleSignin.configure({ webClientId });
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    // Forget the last choice, so the student can pick a different account every time.
+    await GoogleSignin.signOut().catch(() => undefined);
+    const res = await GoogleSignin.signIn();
+    if (isCancelledResponse(res)) return null;
+    if (!res.data.idToken) throw new Error("Google sign-in didn't return a token.");
+    return res.data.idToken;
+  } catch (err) {
+    if (isErrorWithCode(err) && err.code === statusCodes.IN_PROGRESS) return null;
+    if (isErrorWithCode(err) && err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+      throw new Error("Google sign-in needs Google Play services. Use email instead.");
+    }
+    throw err;
+  }
+}
+
+/**
+ * Browser Google OAuth with PKCE. "link" attaches Google to the signed-in guest instead of
+ * signing in, so the guest's band estimate and plan stay on the same user.
  */
 async function googleOAuth(mode: "sign-in" | "link"): Promise<void> {
   const start = (options: { redirectTo: string; skipBrowserRedirect?: boolean }) =>
@@ -74,7 +118,7 @@ export async function confirmSaveCode(email: string, code: string, password: str
 }
 
 export async function saveProgressWithGoogle(): Promise<void> {
-  await googleOAuth("link");
+  await google("link");
   if (Platform.OS !== "web") await supabase.auth.refreshSession();
 }
 
@@ -101,6 +145,11 @@ export function authErrorMessage(err: unknown): string {
   // Supabase reports mail-provider failures as "Error sending confirmation/recovery/... email".
   if (/error sending .*email/i.test(message)) return "We couldn't send your code right now. Please try again in a few minutes.";
   if (/network|fetch/i.test(message)) return "No connection. Check your internet and try again.";
+  // The native Google sheet says DEVELOPER_ERROR when the app's signing key isn't on the
+  // Android OAuth client in Google Cloud (a setup problem, not the student's).
+  if (/DEVELOPER_ERROR/i.test(message) || (err as { code?: string } | null)?.code === "10") {
+    return "Google sign-in isn't set up for this version of the app yet. Use email for now.";
+  }
   return message;
 }
 

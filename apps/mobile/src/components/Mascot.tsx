@@ -243,6 +243,7 @@ export function Mascot({
   look,
   talking = false,
   still = false,
+  shadow = true,
 }: {
   mood?: MascotMood;
   size?: number;
@@ -251,6 +252,8 @@ export function Mascot({
   talking?: boolean;
   /** Freeze the idle motion (the splash art is drawn from a still mascot). */
   still?: boolean;
+  /** Off when the screen draws its own ground shadow (e.g. while the mascot rolls). */
+  shadow?: boolean;
 }) {
   const box = size * 1.4;
   const k = box / 200; // artwork units -> pixels
@@ -349,9 +352,11 @@ export function Mascot({
         </Layer>
       ) : null}
 
-      <Layer size={box}>
-        <Ellipse cx={100} cy={184} rx={58} ry={7} fill={brand.shade} opacity={0.18} />
-      </Layer>
+      {shadow ? (
+        <Layer size={box}>
+          <Ellipse cx={100} cy={184} rx={58} ry={7} fill={brand.shade} opacity={0.18} />
+        </Layer>
+      ) : null}
 
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: pct(100, 178) }, bodyStyle]}>
         <Layer size={box}>

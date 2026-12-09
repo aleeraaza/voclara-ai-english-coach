@@ -2,10 +2,11 @@
 // one in a bubble (paced to the device voice), and the student's answers show as bubbles
 // on the right. Used by the quick check and the Speaking test.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Text, View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
+import { getSpoken, subscribeSpoken } from "@/features/exam/speech";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 import { Mascot } from "./Mascot";
@@ -13,28 +14,45 @@ import { Mascot } from "./Mascot";
 /** About the pace of the device voice at rate 0.95 (roughly 170 words a minute). */
 const MS_PER_WORD = 330;
 
-/** How many words of `text` are shown; restarts when the text changes. */
+/**
+ * How many words of `text` to show. While the device voice reads this text, it follows the
+ * voice word by word; before the voice starts it shows none. Text that isn't being read
+ * aloud (or a voice that doesn't report words) is revealed on a timer. Never goes back,
+ * so "Hear it again" doesn't hide words already shown.
+ */
 export function useWordReveal(text: string, msPerWord = MS_PER_WORD): number {
   const reduced = useReducedMotion();
+  const voice = useSyncExternalStore(subscribeSpoken, getSpoken);
   const total = text.split(/\s+/).filter(Boolean).length;
-  // Progress is stored with its text, so new text starts at 0 during render.
-  const [progress, setProgress] = useState({ text, n: 0 });
+  // Re-render every 100 ms while words are still to come (drives the timer fallback).
+  const [now, setNow] = useState(() => Date.now());
+  const [mountedAt] = useState(() => ({ text, at: Date.now() }));
+  // The most words shown so far for this text (React allows this "remember from the last
+  // render" state to be set during render).
+  const [best, setBest] = useState({ text, n: 0 });
+
+  let n: number;
+  if (reduced || !text) n = total;
+  else if (voice.text === text) {
+    if (voice.done) n = total;
+    else if (voice.tracked) n = voice.words;
+    else if (voice.startedAt) n = Math.floor((now - voice.startedAt) / msPerWord) + 1;
+    else n = 0;
+  } else {
+    const start = mountedAt.text === text ? mountedAt.at : now;
+    n = Math.floor((now - start) / msPerWord) + 1;
+  }
+  n = Math.min(total, n);
+  if (best.text === text) n = Math.max(n, best.n);
+  if (best.text !== text || best.n !== n) setBest({ text, n });
+
+  const finished = n >= total;
   useEffect(() => {
-    if (reduced) return;
-    const timer = setInterval(() => {
-      setProgress((p) => {
-        const n = p.text === text ? p.n : 0;
-        if (n >= total) {
-          clearInterval(timer);
-          return p;
-        }
-        return { text, n: n + 1 };
-      });
-    }, msPerWord);
+    if (finished) return;
+    const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
-  }, [text, total, msPerWord, reduced]);
-  if (reduced) return total;
-  return progress.text === text ? progress.n : 0;
+  }, [finished]);
+  return n;
 }
 
 export function clock(seconds: number) {
@@ -45,19 +63,23 @@ export function clock(seconds: number) {
 export function MascotBubble({ text, typing = false, talking = false }: { text: string; typing?: boolean; talking?: boolean }) {
   const shown = useWordReveal(typing ? text : "");
   const words = text.split(/\s+/).filter(Boolean);
+  // Only the words already spoken are rendered, so nothing ahead of the voice can show.
   const visible = typing ? words.slice(0, shown).join(" ") : text;
-  const hidden = typing ? words.slice(shown).join(" ") : "";
   return (
     <View className="flex-row items-start gap-2 pr-10">
       <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-lime/20">
         <Mascot mood="listen" size={26} talking={talking} still={!talking} />
       </View>
-      {/* The hidden rest keeps the bubble at its final size, so nothing jumps while it types. */}
-      <View className="flex-1 rounded-2xl rounded-tl-md bg-field px-3.5 py-2.5" accessible accessibilityLabel={text}>
-        <Text className="font-medium text-[15px] leading-[22px] text-ink">
-          {visible}
-          {hidden ? <Text style={{ opacity: 0 }}> {hidden}</Text> : null}
-        </Text>
+      <View className="flex-shrink rounded-2xl rounded-tl-md bg-field px-3.5 py-2.5" accessible accessibilityLabel={text}>
+        {visible ? (
+          <Text className="font-medium text-[15px] leading-[22px] text-ink">{visible}</Text>
+        ) : (
+          <View className="h-[22px] flex-row items-center gap-1" aria-hidden>
+            <View className="h-1.5 w-1.5 rounded-full bg-muted" />
+            <View className="h-1.5 w-1.5 rounded-full bg-muted/70" />
+            <View className="h-1.5 w-1.5 rounded-full bg-muted/40" />
+          </View>
+        )}
       </View>
     </View>
   );

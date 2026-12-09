@@ -411,9 +411,8 @@
       },
       // PRD: "Continue with Google". Create a Web OAuth client in Google Cloud and put its
       // values in supabase/.env (never in this file).
-      // Off until the Google OAuth client ID and secret are in supabase/.env.
       "google": {
-        "enabled": false,
+        "enabled": true,
         "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
         "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
         "redirect_uri": "",
