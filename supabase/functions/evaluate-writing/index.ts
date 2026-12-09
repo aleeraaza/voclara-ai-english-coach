@@ -4,7 +4,7 @@
 import { checkMock, parseContext, refundCredit, takeCredit } from "../_shared/attempts.ts";
 import { calculateOfficialBand, countWords, snapToHalfBand } from "../_shared/band.ts";
 import { getGrader } from "../_shared/grader.ts";
-import { adminClient, HttpError, json, requireUser, serve } from "../_shared/http.ts";
+import { adminClient, HttpError, json, requireFullAccount, serve } from "../_shared/http.ts";
 import {
   WRITING_PROMPT_VERSION,
   WRITING_SYSTEM_PROMPT,
@@ -12,6 +12,7 @@ import {
   type WritingTaskType,
   writingUserMessage,
 } from "../_shared/prompts/writing.ts";
+import { answerIssue, ISSUE_MESSAGES } from "../_shared/quality.ts";
 
 const CRITERIA = ["task_response", "coherence_cohesion", "lexical_resource", "grammar_accuracy"] as const;
 const MAX_ESSAY_CHARS = 8000;
@@ -21,7 +22,7 @@ function asString(v: unknown, fallback = ""): string {
 }
 
 serve(async (req) => {
-  const user = await requireUser(req);
+  const user = await requireFullAccount(req);
   const body = await req.json().catch(() => null);
   const testId = asString(body?.test_id);
   const essay = asString(body?.essay);
@@ -42,6 +43,10 @@ serve(async (req) => {
   if (!test || test.module !== "writing" || test.purpose === "drill") {
     throw new HttpError(404, "not_found", "Writing task not found.");
   }
+
+  // Refuse gibberish before charging a credit or calling the model.
+  const issue = answerIssue(essay, asString(test.passage_or_prompt));
+  if (issue) throw new HttpError(422, issue, ISSUE_MESSAGES[issue].writing);
 
   const { data: profile, error: profileErr } = await db
     .from("users")

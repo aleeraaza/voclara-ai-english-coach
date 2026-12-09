@@ -7,6 +7,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/useAuthStore";
 
 import type { Module } from "./practice";
+import { audioMime, recordingBytes } from "./recordingBytes";
 import { supabase } from "./supabase";
 
 export type Purpose = "practice" | "diagnostic" | "drill" | "mock";
@@ -176,7 +177,12 @@ export async function apiErrorMessage(err: unknown): Promise<{ code: string; mes
   if (err instanceof FunctionsHttpError) {
     try {
       const body = await err.context.json();
-      return { code: body?.error ?? "error", message: body?.message ?? "Something went wrong. Please try again." };
+      // Our functions always send { error, message }. Without `error` the platform answered
+      // (time or memory limit, e.g. 546 WORKER_LIMIT): its text isn't meant for students.
+      if (typeof body?.error !== "string") {
+        return { code: "server_busy", message: "Our servers are busy right now. Please try again in a minute." };
+      }
+      return { code: body.error, message: body?.message ?? "Something went wrong. Please try again." };
     } catch {
       return { code: "error", message: "Something went wrong. Please try again." };
     }
@@ -190,7 +196,7 @@ export async function apiErrorMessage(err: unknown): Promise<{ code: string; mes
 function useInvalidateAfterAttempt() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["attempts", "weaknesses", "roadmap", "profile", "band-check", "mock", "progress", "best-bands"]) {
+    for (const key of ["attempts", "weaknesses", "roadmap", "profile", "band-check", "mock", "progress", "best-bands", "week-activity"]) {
       void qc.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -247,24 +253,13 @@ export interface RecordedPart {
   durationSeconds: number;
 }
 
-function audioExtension(uri: string, mime: string): string {
-  if (mime.includes("webm") || uri.endsWith(".webm")) return "webm";
-  if (uri.endsWith(".aac")) return "aac";
-  if (uri.endsWith(".wav")) return "wav";
-  return "m4a";
-}
-
 /** Uploads each recording to "<user id>/<random>.<ext>" in the private bucket. */
 async function uploadRecordings(userId: string, parts: RecordedPart[]) {
   return Promise.all(
     parts.map(async (p) => {
-      const res = await fetch(p.uri);
-      const blob = await res.blob();
-      const ext = audioExtension(p.uri, blob.type);
-      const contentType = { webm: "audio/webm", aac: "audio/aac", wav: "audio/wav", m4a: "audio/mp4" }[ext] ?? "audio/mp4";
+      const { body, ext } = await recordingBytes(p.uri);
       const path = `${userId}/${Date.now()}-${p.part}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const body = await blob.arrayBuffer();
-      const { error } = await supabase.storage.from("speaking-audio").upload(path, body, { contentType });
+      const { error } = await supabase.storage.from("speaking-audio").upload(path, body, { contentType: audioMime(ext) });
       if (error) throw error;
       return { part: p.part, path, duration_seconds: Math.max(1, Math.round(p.durationSeconds)) };
     }),

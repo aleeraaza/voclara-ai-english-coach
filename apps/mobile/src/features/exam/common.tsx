@@ -62,21 +62,22 @@ export function ExamTopBar({
   onExit: () => void;
   right?: ReactNode;
 }) {
+  const { colors } = useAppTheme();
   const low = secondsLeft !== null && secondsLeft !== undefined && secondsLeft <= 60;
   return (
-    <View className="h-16 flex-row items-center gap-3">
+    <View className="h-14 flex-row items-center gap-3">
       <IconButton icon="close" label="Exit test" onPress={onExit} />
-      <Text className="flex-1 font-bold text-lg text-ink" numberOfLines={1}>
+      <Text className="flex-1 font-semibold text-base text-ink" numberOfLines={1}>
         {title}
       </Text>
       {right}
       {secondsLeft !== null && secondsLeft !== undefined ? (
         <View
           accessibilityLabel={`Time left ${formatClock(secondsLeft)}`}
-          className={cn("flex-row items-center gap-1 rounded-full px-3 py-1.5", low ? "bg-danger" : "bg-orange")}
+          className={cn("flex-row items-center gap-1 rounded-full px-3 py-1.5", low ? "bg-danger" : "bg-field")}
         >
-          <Ionicons name="timer-outline" size={16} color={low ? brand.white : brand.charcoal} />
-          <Text className={cn("font-bold text-sm", low ? "text-white" : "text-charcoal")}>{formatClock(secondsLeft)}</Text>
+          <Ionicons name="time-outline" size={15} color={low ? brand.white : colors.ink} />
+          <Text className={cn("font-semibold text-sm", low ? "text-white" : "text-ink")}>{formatClock(secondsLeft)}</Text>
         </View>
       ) : null}
     </View>
@@ -104,20 +105,20 @@ function OptionPill({
       accessibilityState={{ checked: selected }}
       accessibilityLabel={sub ? `${label}. ${sub}` : label}
       className={cn(
-        "min-h-12 flex-row items-center gap-3 rounded-field border-2 px-4 py-2.5 active:opacity-80",
-        selected ? "border-lime bg-lime/20" : "border-line bg-card",
-        web(cn("cursor-pointer transition-colors", !selected && "hover:border-lime/60")),
+        "min-h-[52px] flex-row items-center gap-3 rounded-option border-2 px-3.5 py-3 active:opacity-80",
+        selected ? "border-brand bg-brand-soft" : "border-transparent bg-field",
+        web(cn("cursor-pointer transition-colors", !selected && "hover:border-brand/60")),
       )}
     >
       <View
         className={cn(
           "h-7 min-w-7 items-center justify-center rounded-full px-1.5",
-          selected ? "bg-lime" : "bg-field",
+          selected ? "bg-brand" : "bg-card",
         )}
       >
-        <Text className={cn("font-bold text-xs", selected ? "text-charcoal" : "text-ink")}>{label}</Text>
+        <Text className={cn("font-semibold text-xs", selected ? "text-white" : "text-ink")}>{label}</Text>
       </View>
-      {sub ? <Text className="flex-1 font-regular text-base text-ink">{sub}</Text> : null}
+      {sub ? <Text className="flex-1 font-regular text-[15px] text-ink">{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -135,12 +136,10 @@ export function QuestionCard({
   const { colors } = useAppTheme();
   const tooLong = q.type === "gap" && overWordLimit(value, q.word_limit);
   return (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
-      <View className="flex-row items-start gap-3">
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-charcoal">
-          <Text className="font-bold text-sm text-white">{q.number}</Text>
-        </View>
-        <Text className="flex-1 pt-1 font-medium text-base text-ink">{q.prompt}</Text>
+    <View className="gap-3 pb-6">
+      <View className="flex-row items-start gap-2.5">
+        <Text className="pt-px font-bold text-base text-muted">{q.number}.</Text>
+        <Text className="flex-1 font-semibold text-base leading-6 text-ink">{q.prompt}</Text>
       </View>
       {q.type === "tfng" ? (
         <View className="flex-row flex-wrap gap-2">
@@ -152,12 +151,12 @@ export function QuestionCard({
               accessibilityState={{ checked: value === o.key }}
               accessibilityLabel={o.text}
               className={cn(
-                "rounded-full border-2 px-4 py-2 active:opacity-80",
-                value === o.key ? "border-lime bg-lime" : "border-line bg-card",
+                "rounded-full px-4 py-2.5 active:opacity-80",
+                value === o.key ? "bg-ink" : "bg-field",
                 web("cursor-pointer"),
               )}
             >
-              <Text className={cn("font-bold text-sm", value === o.key ? "text-charcoal" : "text-ink")}>{o.text}</Text>
+              <Text className={cn("font-semibold text-sm", value === o.key ? "text-on-inverse" : "text-ink")}>{o.text}</Text>
             </Pressable>
           ))}
         </View>
@@ -172,10 +171,13 @@ export function QuestionCard({
             autoCapitalize="none"
             spellCheck={false}
             autoComplete="off"
+            // Gboard ignores autoCorrect={false} for its suggestion strip; this keyboard
+            // type is the only way to hide it. Spelling counts in the test, so no hints.
+            keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
             accessibilityLabel={`Answer for question ${q.number}`}
             className={cn(
-              "h-12 rounded-field border-2 bg-surface px-4 font-regular text-base text-ink",
-              tooLong ? "border-danger" : "border-line",
+              "h-[52px] rounded-field border-2 bg-field px-4 font-regular text-base text-ink focus:border-brand",
+              tooLong ? "border-danger" : "border-transparent",
             )}
           />
           <Text className={cn("font-medium text-xs", tooLong ? "text-danger" : "text-muted")}>
@@ -223,12 +225,11 @@ export function QuestionJumper({
             accessibilityLabel={`Question ${q.number}${done ? ", answered" : ""}`}
             className={cn(
               "h-9 w-9 items-center justify-center rounded-full border-2",
-              current === q.id ? "border-ink" : "border-line",
-              done ? "bg-lime" : "bg-card",
+              done ? "border-brand bg-brand" : current === q.id ? "border-ink bg-card" : "border-transparent bg-field",
               web("cursor-pointer"),
             )}
           >
-            <Text className={cn("font-bold text-sm", done ? "text-charcoal" : "text-ink")}>{q.number}</Text>
+            <Text className={cn("font-semibold text-[13px]", done ? "text-white" : "text-ink")}>{q.number}</Text>
           </Pressable>
         );
       })}
@@ -237,7 +238,7 @@ export function QuestionJumper({
 }
 
 export function ExamModePill({ label }: { label: string }) {
-  return <Tag tone="purple" label={label} />;
+  return <Tag tone="brand" label={label} />;
 }
 
 /** Full-width message used while a test loads or when it can't be opened. */

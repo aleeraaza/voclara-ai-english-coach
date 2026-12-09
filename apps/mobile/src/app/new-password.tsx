@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
-import { Button, Card, CheckItem, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
+import { Button, CheckItem, Notice, PageTitle, Screen, type FieldRef, TextField, TopBar } from "@/components/ui";
 import { useFormMascot } from "@/components/useFormMascot";
 import { authErrorMessage, passwordChecks } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
@@ -41,14 +41,14 @@ export default function NewPassword() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={onCancel} />
       <View className="flex-1 justify-center gap-6 py-4">
         <View className="items-center gap-3">
           <Mascot mood={buddy.mood} look={buddy.look} size={64} />
-          <PageTitle center title="Set New Password" subtitle="Choose a strong password with at least 8 characters." />
+          <PageTitle center title="Set a new password" subtitle="Choose a strong password with at least 8 characters." />
         </View>
-        <Card className="gap-4">
+        <View className="gap-4">
           <TextField
             label="New password"
             icon="lock-closed-outline"
@@ -86,8 +86,8 @@ export default function NewPassword() {
             <CheckItem ok={checks.match} label="Passwords match" />
           </View>
           {error ? <Notice text={error} /> : null}
-          <Button variant="lime" label="Update Password" onPress={onUpdate} loading={busy} disabled={!valid} />
-        </Card>
+          <Button variant="primary" label="Update password" onPress={onUpdate} loading={busy} disabled={!valid} />
+        </View>
       </View>
     </Screen>
   );

@@ -27,3 +27,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   setRecovering: (recovering) => set({ recovering }),
   setPending: (pendingEmail, pendingPurpose) => set({ pendingEmail, pendingPurpose }),
 }));
+
+/** True for a guest: signed in anonymously from "Get Started", no email or Google yet. */
+export const useIsGuest = () => useAuthStore((s) => s.session?.user.is_anonymous === true);

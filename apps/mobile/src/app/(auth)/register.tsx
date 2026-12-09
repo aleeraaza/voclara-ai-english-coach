@@ -5,10 +5,9 @@ import { Text, View } from "react-native";
 
 import {
   Button,
-  Card,
   Divider,
   GoogleButton,
-  LegalNote,
+  AgreeNote,
   LinkButton,
   Notice,
   PageTitle,
@@ -17,24 +16,12 @@ import {
   TextField,
   TopBar,
 } from "@/components/ui";
+import { StrengthBars } from "@/components/authParts";
 import { Mascot } from "@/components/Mascot";
 import { useFormMascot } from "@/components/useFormMascot";
 import { authErrorMessage, EXISTING_ACCOUNT_MESSAGE, isExistingAccount, isValidEmail, passwordChecks, signInWithGoogle } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/useAuthStore";
-
-function StrengthBars({ password }: { password: string }) {
-  const c = passwordChecks(password, password);
-  const score = [c.length, c.number, c.letter && password.length >= 12].filter(Boolean).length;
-  const fill = score === 3 ? "bg-success" : score === 2 ? "bg-orange" : "bg-danger";
-  return (
-    <View className="flex-row gap-1.5" accessibilityLabel={`Password strength ${score} of 3`}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} className={`h-1.5 flex-1 rounded-full ${i < score ? fill : "bg-field"}`} />
-      ))}
-    </View>
-  );
-}
 
 export default function Register() {
   const setPending = useAuthStore((s) => s.setPending);
@@ -96,21 +83,21 @@ export default function Register() {
   }
 
   return (
-    <Screen width="auth">
+    <Screen tone="paper" width="auth">
       <TopBar onBack={() => router.back()} />
       <View className="gap-6 pb-2 pt-2">
         <View className="items-center gap-3">
           <Mascot mood={buddy.mood} look={buddy.look} size={64} />
-          <PageTitle center title="Create Your Account" subtitle="Start with a free 15-minute IELTS band check." />
+          <PageTitle center title="Create your account" subtitle="Start with a free 15-minute IELTS band check." />
         </View>
 
-        <Card className="gap-4">
+        <View className="gap-4">
           <GoogleButton onPress={onGoogle} loading={busy === "google"} />
           <Divider label="or with email" />
           <TextField
             label="Full name"
             icon="person-outline"
-            placeholder="e.g. Ayesha Khan"
+            placeholder="Your full name"
             value={name}
             onChangeText={setName}
             autoComplete="name"
@@ -174,19 +161,19 @@ export default function Register() {
           />
           {error ? <Notice text={error} /> : null}
           <Button
-            variant="lime"
-            label="Create Account"
+            variant="primary"
+            label="Create account"
             onPress={onCreate}
             loading={busy === "form"}
             disabled={!canSubmit || busy !== null}
           />
-        </Card>
+        </View>
 
         <View className="flex-row items-center justify-center gap-1">
           <Text className="font-regular text-base text-muted">Already have an account?</Text>
-          <LinkButton label="Log In" onPress={() => router.replace("/login")} />
+          <LinkButton label="Log in" onPress={() => router.replace("/login")} />
         </View>
-        <LegalNote text="IELTS-style practice. By continuing you agree to our Terms and Privacy Policy." />
+        <AgreeNote />
       </View>
     </Screen>
   );

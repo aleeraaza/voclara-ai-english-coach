@@ -8,7 +8,7 @@ import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 import { checkMock, parseContext, refundCredit, takeCredit } from "../_shared/attempts.ts";
 import { calculateOfficialBand, countWords, snapToHalfBand } from "../_shared/band.ts";
 import { getGrader } from "../_shared/grader.ts";
-import { adminClient, HttpError, json, requireUser, serve } from "../_shared/http.ts";
+import { adminClient, HttpError, json, requireFullAccount, serve } from "../_shared/http.ts";
 import {
   SPEAKING_PROMPT_VERSION,
   SPEAKING_SYSTEM_PROMPT,
@@ -17,10 +17,13 @@ import {
   speakingUserMessage,
   TRANSCRIBE_SYSTEM_PROMPT,
 } from "../_shared/prompts/speaking.ts";
+import { answerIssue, ISSUE_MESSAGES } from "../_shared/quality.ts";
 import { countPauses, findFillers, paceLabel, wordsPerMinute } from "../_shared/speech.ts";
 
 const CRITERIA = ["fluency_coherence", "lexical_resource", "grammar_accuracy", "pronunciation"] as const;
 const MAX_BYTES = 10 * 1024 * 1024;
+/** Fewer words than this across all recordings means silence, noise or a mic problem. */
+const MIN_HEARD_WORDS = 10;
 
 interface Recording {
   part: 1 | 2 | 3;
@@ -57,7 +60,7 @@ const asString = (v: unknown, fallback = "") => (typeof v === "string" ? v : fal
 const clamp100 = (v: unknown) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
 serve(async (req) => {
-  const user = await requireUser(req);
+  const user = await requireFullAccount(req);
   const body = await req.json().catch(() => null);
   const testId = asString(body?.test_id);
   if (!testId) throw new HttpError(400, "bad_request", "test_id is required.");
@@ -128,9 +131,12 @@ serve(async (req) => {
 
     const fullTranscript = parts.map((p) => p.transcript).join(" ");
     const totalSeconds = parts.reduce((s, p) => s + p.duration_seconds, 0);
-    if (countWords(fullTranscript.replace(/\(pause\)/gi, " ")) < 5) {
-      throw new HttpError(422, "no_speech", "We couldn't hear an answer. Check your microphone and try again.");
+    if (countWords(fullTranscript.replace(/\(pause\)/gi, " ")) < MIN_HEARD_WORDS) {
+      throw new HttpError(422, "no_speech", "We couldn't hear an answer. Check your microphone, speak for longer and try again.");
     }
+    // Stop before the examiner call; the catch below refunds the credit.
+    const issue = answerIssue(fullTranscript, parts.flatMap((p) => p.questions).join(" "));
+    if (issue) throw new HttpError(422, issue, ISSUE_MESSAGES[issue].speaking);
 
     // Deterministic metrics from the transcript; the model's numbers are averaged by length.
     const fillers = findFillers(fullTranscript);

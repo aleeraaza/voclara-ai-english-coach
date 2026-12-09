@@ -1,12 +1,13 @@
 # IELTS Prep Engine: project rules for AI assistants
 
 ## What this is
-An Android-first IELTS-style practice app for Pakistan, India and South Asia: all four
+An Android-first IELTS-style practice app for students in any country: all four
 skills, practice with diagnosis (proof sentences, audio replays), AI-graded Writing and
 Speaking, a weakness tracker and a daily 3-task roadmap. The source of truth for features,
 screens, schema and prompts is the PRD:
-"IELTS Preparation Android App - Product Requirements & Technical Documentation (PRD).docx".
-Screen designs come from Stitch (Google) via the `stitch` MCP server, styled with PRD section 9.
+"IELTS Preparation Android App - Product Requirements & Technical Documentation (PRD).docx",
+updated by docs/PREMIUM_PLAN.md (the current roadmap: design first, then features).
+Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_PLAN.md Phase 0.
 
 ## Layout
 - apps/mobile: Expo SDK 58 (React Native 0.88), TypeScript strict, Expo Router.
@@ -22,7 +23,8 @@ Screen designs come from Stitch (Google) via the `stitch` MCP server, styled wit
 - Backend: Supabase (Postgres + RLS, Auth, Storage, Edge Functions). No other server.
 - Grading: Gemini (writing, speaking content) + Azure Speech pronunciation (speaking).
 - Builds: EAS (`npx eas-cli@latest build -p android --profile preview`).
-- Payments (Sprint 5): RevenueCat + Google Play; JazzCash/Easypaisa/UPI via web access keys.
+- Payments: RevenueCat + Google Play (local store prices), then the App Store. Per-country
+  web checkouts issuing access keys only where demand shows (no country UI in the app).
 
 ## Rules
 - Security model: the app only reads its own rows and edits its own goal columns
@@ -36,17 +38,26 @@ Screen designs come from Stitch (Google) via the `stitch` MCP server, styled wit
 - Model names and providers come from env (GEMINI_MODEL, GRADER_PROVIDER), never code.
   GRADER_PROVIDER=fake is free and deterministic: use it for development and tests.
 - Never log essays or transcripts. Never keep raw speaking audio longer than 30 days.
-- Explanation language is a user setting (en | ur_hi). No hard-coded Urdu in the UI.
+- English only for now (simple English for everyone). The old ur_hi setting is being removed
+  (PREMIUM_PLAN.md "Global audience"); new text goes through the i18n layer once it exists.
 - Say "IELTS-style practice"; never claim affiliation with IELTS, British Council or IDP.
-- UI: colours and fonts only through Tailwind theme names (bg-surface, text-ink, bg-lime,
-  font-bold ...). Raw values live only in src/theme/tokens.ts (+ light defaults in
-  global.css). Build screens from src/components (ui.tsx, Mascot). One primary CTA per
-  screen. Support light and dark. Keep src/theme/tokens.test.ts (AA contrast) passing.
-- The mascot is a placeholder in src/components/Mascot.tsx; swap artwork there only.
+- UI ("Bento"): grey canvas (bg-surface) with white tiles (Card/Tile, radius 24, no borders),
+  a black pill (Button primary) for the one next step per screen, Pip blue (brand,
+  brand-soft, brand-text) for "your focus", the yellow marker for proof sentences, Outfit
+  for all text. Tab screens use the canvas; focus screens (lessons, tests, reviews, auth,
+  onboarding) pass tone="paper" to <Screen> for a white page. Colours and fonts only through
+  Tailwind theme names; raw values live only in src/theme/tokens.ts, tailwind.config.js and
+  the light defaults in global.css. lime/orange/purple are legacy aliases: don't use them in
+  new code. Build screens from src/components (ui.tsx, Mascot, InkDots). Light mode only.
+  Keep src/theme/tokens.test.ts (AA contrast) passing.
+- Navigation: tabs Today, Practice, Progress in a floating bar (Learn joins with the lessons);
+  Profile opens from the avatar on Today.
+- The mascot is Pip the ink drop (src/components/Mascot.tsx, moods in PREMIUM_PLAN.md 1.3).
+  Pip never sits beside band scores. Change the artwork there only.
 - shadcn: controls are React Native Reusables (shadcn/ui for React Native) in
   src/components/shadcn, added with `npx @react-native-reusables/cli@latest add <name> --yes`
   (components.json). Their theme names (primary, background, border ...) are mapped onto
-  the PRD tokens in tailwind.config.js. Screens use the wrappers in src/components/ui.tsx.
+  the Bento tokens in tailwind.config.js. Screens use the wrappers in src/components/ui.tsx.
 - Web/tablet layout: every screen passes a `width` to `<Screen>` ("auth" | "form" | "wide",
   src/components/layout.tsx). "auth" shows the brand panel beside the form at 1024px+; tab
   screens get a left sidebar instead of the floating pill at 1024px+. Never let content

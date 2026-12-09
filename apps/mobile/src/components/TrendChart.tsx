@@ -39,10 +39,10 @@ export function TrendChart({ bands, target }: { bands: number[]; target: number 
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityLabel={`Band trend: ${bands.join(", ")}`}>
       <Svg width={width} height={height}>
-        <Line x1={pad} x2={width - pad} y1={y(target)} y2={y(target)} stroke={brand.orange} strokeDasharray="6 6" strokeWidth={1.5} />
-        <Path d={smoothPath(pts)} stroke={brand.lime} strokeWidth={4} fill="none" strokeLinecap="round" />
+        <Line x1={pad} x2={width - pad} y1={y(target)} y2={y(target)} stroke={brand.charcoal} strokeDasharray="6 6" strokeWidth={1.5} />
+        <Path d={smoothPath(pts)} stroke={brand.blue} strokeWidth={4} fill="none" strokeLinecap="round" />
         {pts.map((p, i) => (
-          <Circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 6 : 3.5} fill={i === pts.length - 1 ? brand.lime : colors.card} stroke={brand.lime} strokeWidth={2} />
+          <Circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 6 : 3.5} fill={i === pts.length - 1 ? brand.blue : colors.card} stroke={brand.blue} strokeWidth={2} />
         ))}
       </Svg>
       {last ? (
@@ -51,7 +51,7 @@ export function TrendChart({ bands, target }: { bands: number[]; target: number 
         </View>
       ) : null}
       <View className="flex-row items-center gap-1.5 pt-1">
-        <View className="h-0.5 w-4 bg-orange" />
+        <View className="h-0.5 w-4 bg-charcoal" />
         <Text className="font-regular text-xs text-muted">Target {target.toFixed(1)}</Text>
       </View>
     </View>

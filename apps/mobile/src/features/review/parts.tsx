@@ -5,32 +5,32 @@ import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Container, useBreakpoint } from "@/components/layout";
-import { Mascot, type MascotMood } from "@/components/Mascot";
+import type { MascotMood } from "@/components/Mascot";
 import { IconButton, ProgressBar } from "@/components/ui";
 
 export function ReportShell({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const { isTablet } = useBreakpoint();
-  const pad = isTablet ? "px-8" : "px-5";
+  const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="form">
-          <View className="h-16 flex-row items-center gap-3">
+          <View className="h-14 flex-row items-center gap-3">
             <IconButton icon="arrow-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))} />
-            <Text className="flex-1 font-bold text-lg text-ink" numberOfLines={1}>
+            <Text className="flex-1 font-semibold text-base text-ink" numberOfLines={1}>
               {title}
             </Text>
           </View>
         </Container>
       </View>
       <ScrollView className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
-        <Container width="form" className="gap-4">
+        <Container width="form" className="gap-5 pt-2">
           {children}
         </Container>
       </ScrollView>
       {footer ? (
-        <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <View className="border-t border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
           <Container width="form" className="gap-2">
             {footer}
           </Container>
@@ -40,15 +40,52 @@ export function ReportShell({ title, children, footer }: { title: string; childr
   );
 }
 
-export function BandHero({ band, label, mood, sub }: { band: number; label: string; mood: MascotMood; sub?: string }) {
+/** The band in a blue ring, with a label and a short line under it. `children` (e.g. the
+ * criteria grid) sits to the right of the ring. */
+export function BandHero({
+  band,
+  label,
+  sub,
+  children,
+}: {
+  band: number;
+  label: string;
+  mood?: MascotMood;
+  sub?: string;
+  children?: ReactNode;
+}) {
   return (
-    <View className="flex-row items-center gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
-      <Mascot mood={mood} size={64} glow />
-      <View className="flex-1 gap-1">
-        <Text className="font-bold text-xs uppercase tracking-wider text-lime">{label}</Text>
-        <Text className="font-bold text-4xl text-white">Band {band.toFixed(1)}</Text>
-        {sub ? <Text className="font-regular text-sm text-white">{sub}</Text> : null}
+    <View className="flex-row items-center gap-4" accessible accessibilityLabel={`${label}: band ${band.toFixed(1)}${sub ? `. ${sub}` : ""}`}>
+      <View className="items-center gap-1">
+        <View className="h-[88px] w-[88px] items-center justify-center rounded-full border-[6px] border-brand">
+          <Text className="font-bold text-[28px] text-ink">{band.toFixed(1)}</Text>
+        </View>
+        {sub ? <Text className="font-regular text-xs text-muted">{sub}</Text> : null}
       </View>
+      <View className="flex-1">
+        {children ?? (
+          <>
+            <Text className="font-regular text-sm text-muted">{label}</Text>
+            <Text className="font-bold text-2xl text-ink">Band {band.toFixed(1)}</Text>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** Two-by-two criteria scores beside the band ring. */
+export function CriteriaGrid({ items }: { items: { name: string; score: number }[] }) {
+  return (
+    <View className="flex-row flex-wrap gap-y-2.5">
+      {items.map((c) => (
+        <View key={c.name} className="w-1/2 pr-2">
+          <Text className="font-regular text-xs text-muted" numberOfLines={1}>
+            {c.name}
+          </Text>
+          <Text className="font-bold text-base text-ink">{c.score.toFixed(1)}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -60,7 +97,7 @@ export function CriterionRow({ name, score, note }: { name: string; score: numbe
         <Text className="font-semibold text-sm text-ink">{name}</Text>
         <Text className="font-bold text-base text-ink">{score.toFixed(1)}</Text>
       </View>
-      <ProgressBar value={score / 9} tone={score >= 7 ? "lime" : score >= 6 ? "purple" : "orange"} />
+      <ProgressBar value={score / 9} tone={score >= 7 ? "success" : "brand"} />
       {note ? <Text className="font-regular text-sm text-muted">{note}</Text> : null}
     </View>
   );

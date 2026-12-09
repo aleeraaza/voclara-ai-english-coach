@@ -3,20 +3,21 @@
 @tailwind utilities;
 
 /*
- * Light-mode defaults for the theme variables. The real values (light or dark) are set
- * at runtime on the root view from src/theme/tokens.ts, which is the source of truth.
- * Values are "R G B" so Tailwind opacity modifiers (bg-lime/20) work.
+ * Theme variables (the app is light-only, "Bento" theme). They are also set on the root
+ * view from src/theme/tokens.ts, the source of truth: change both together.
+ * Values are "R G B" so Tailwind opacity modifiers (bg-brand/20) work.
  */
 :root {
-  --surface: 246 246 246;
+  --surface: 242 243 245;
+  --paper: 255 255 255;
   --card: 255 255 255;
-  --ink: 36 36 36;
-  --muted: 107 107 107;
-  --line: 228 228 228;
-  --field: 240 240 240;
-  --inverse: 36 36 36;
+  --ink: 21 23 28;
+  --muted: 94 98 107;
+  --line: 227 229 234;
+  --field: 242 243 245;
+  --inverse: 21 23 28;
   --on-inverse: 255 255 255;
-  --accent-text: 214 117 0;
-  --lime-text: 74 115 0;
-  --purple-text: 107 63 217;
+  --accent-text: 35 56 196;
+  --lime-text: 35 56 196;
+  --purple-text: 35 56 196;
 }

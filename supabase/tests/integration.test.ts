@@ -44,6 +44,15 @@ async function invoke(db: SupabaseClient, fn: string, body: Record<string, unkno
 
 const opts = { sanitizeOps: false, sanitizeResources: false };
 
+// A genuine, varied answer: the answer check in _shared/quality.ts refuses repeated text.
+const ESSAY =
+  "Many people believe that young people should do unpaid work in their local community, and I largely agree. " +
+  "First, volunteering teaches teenagers responsibility, because they must arrive on time and finish what they promised. " +
+  "For example, a student who helps at a food bank learns how to organise stock and talk politely to strangers. " +
+  "Second, it connects different generations. Older residents often feel lonely, while young people gain advice and experience. " +
+  "However, schools should not make this work compulsory, since students already have heavy exam pressure and part-time jobs. " +
+  "In conclusion, community work is valuable, but it works best when young people choose it themselves.";
+
 Deno.test("app can't read answers or explanations", opts, async () => {
   const { db } = await newUser();
   const { error } = await db.from("tests_bank").select("answers_json").limit(1);
@@ -118,7 +127,7 @@ Deno.test("listening review includes the transcript segment", opts, async () => 
 
 Deno.test("writing: band check is free, then credits are used up, then 402", opts, async () => {
   const { db, id } = await newUser();
-  const essay = "In modern society many people believe that young people should do unpaid community work. ".repeat(8);
+  const essay = ESSAY;
   const diag = await invoke(db, "evaluate-writing", { test_id: await testId("writing-diagnostic"), essay, context: "diagnostic" });
   assertEquals(diag.error, null);
   assertEquals(diag.data.overall_band, 6); // fake grader: 6, 6.5, 6, 5.5 -> 6.0
@@ -164,7 +173,7 @@ Deno.test("band check completes, roadmap is built and ticks off", opts, async ()
   const { db, id } = await newUser();
   await db.rpc("submit_objective_attempt", { p_test: await testId("listening-diagnostic"), p_answers: { q1: "35" }, p_context: "diagnostic" });
   await db.rpc("submit_objective_attempt", { p_test: await testId("reading-diagnostic"), p_answers: { q1: "FALSE" }, p_context: "diagnostic" });
-  const essay = "Young people can learn a lot from helping others in their community, and it builds responsibility. ".repeat(6);
+  const essay = ESSAY;
   assertEquals((await invoke(db, "evaluate-writing", { test_id: await testId("writing-diagnostic"), essay, context: "diagnostic" })).error, null);
   const path = `${id}/diag.m4a`;
   await db.storage.from("speaking-audio").upload(path, new Uint8Array(1024), { contentType: "audio/mp4" });
@@ -203,7 +212,7 @@ Deno.test("access key unlocks Pro once; mock exam computes an overall band", opt
   const { data: mockId } = await db.rpc("start_mock");
   await db.rpc("submit_objective_attempt", { p_test: await testId("listening-mock-1"), p_answers: {}, p_context: "mock", p_mock: mockId });
   await db.rpc("submit_objective_attempt", { p_test: await testId("reading-mock-1"), p_answers: {}, p_context: "mock", p_mock: mockId });
-  const essay = "Working from home has clear benefits for many employees, although it also brings real challenges. ".repeat(10);
+  const essay = ESSAY;
   assertEquals((await invoke(db, "evaluate-writing", { test_id: await testId("writing-mock-1"), essay, context: "mock", mock_id: mockId })).error, null);
   const path = `${id}/mock.m4a`;
   await db.storage.from("speaking-audio").upload(path, new Uint8Array(1024), { contentType: "audio/mp4" });
@@ -234,4 +243,239 @@ Deno.test("RevenueCat webhook grants once per transaction", opts, async () => {
   const bad = await fetch(`${URL}/functions/v1/revenuecat-webhook`, { method: "POST", headers: { Authorization: "Bearer wrong" }, body: "{}" });
   assertEquals(bad.status, 401);
   await bad.body?.cancel();
+});
+
+// GUEST MODE + QUICK LEVEL CHECK ---------------------------------------------------------
+
+async function newGuest(): Promise<{ db: SupabaseClient; id: string }> {
+  const db = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { data, error } = await db.auth.signInAnonymously();
+  if (error) throw error;
+  return { db, id: data.user!.id };
+}
+
+/** Answers all 10 questions, right on the odd ones, and returns the questions seen. */
+async function runPlacement(db: SupabaseClient) {
+  const { data: keys } = await admin.from("placement_items").select("id, answer");
+  const answer = new Map((keys ?? []).map((k) => [k.id, k.answer as string]));
+  const seen: Record<string, unknown>[] = [];
+  let { data: q, error } = await db.rpc("start_placement");
+  assertEquals(error, null);
+  while (q) {
+    seen.push(q);
+    const right = seen.length % 2 === 1;
+    const { data: r } = await db.rpc("check_placement_answer", { p_item: q.id, p_answer: right ? answer.get(q.id) : "zzz" });
+    assertEquals(r.correct, right);
+    assert(r.explanation, "feedback explains the answer");
+    ({ data: q } = await db.rpc("next_placement_item"));
+  }
+  return seen;
+}
+
+/** The 6-digit code from the newest email to `to` in the local Mailpit inbox. */
+async function latestCode(to: string): Promise<string> {
+  const mail = Deno.env.get("MAILPIT_URL") ?? "http://127.0.0.1:54324";
+  for (let i = 0; i < 20; i++) {
+    const list = await fetch(`${mail}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`).then((r) => r.json());
+    const id = list.messages?.[0]?.ID;
+    if (id) {
+      const msg = await fetch(`${mail}/api/v1/message/${id}`).then((r) => r.json());
+      const code = String(msg.Text ?? msg.HTML ?? "").match(/\b\d{6}\b/)?.[0];
+      if (code) return code;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`no code emailed to ${to}`);
+}
+
+Deno.test("quick level check: adaptive, marked on the server, answers never sent early", opts, async () => {
+  const { db, id } = await newGuest();
+  const { error: readErr } = await db.from("placement_items").select("answer").limit(1);
+  assert(readErr, "placement answers must not be selectable");
+
+  const seen = await runPlacement(db);
+  assertEquals(seen.length, 10);
+  assertEquals(new Set(seen.map((q) => q.id)).size, 10);
+  for (const q of seen) {
+    assertEquals("answer" in q || "explanation" in q, false);
+  }
+  // Starts in the middle; a right first answer moves up a level.
+  assert(String(seen[0].id).startsWith("l3-"));
+  assert(String(seen[1].id).startsWith("l4-"));
+
+  const { data: result, error } = await db.rpc("finish_placement");
+  assertEquals(error, null);
+  assertEquals(result.correct, 5);
+  assertEquals(Number(result.band_high) - Number(result.band_low), 0.5);
+  const { data: me } = await db.from("users").select("placement_band, placement_completed_at").eq("id", id).single();
+  assertEquals(Number(me!.placement_band), Number(result.band_low));
+  const { count } = await db.from("weakness_tracker").select("id", { count: "exact", head: true });
+  assert((count ?? 0) > 0, "mistakes feed the weakness tracker");
+
+  // The app can't write the estimate itself.
+  const { error: writeErr } = await db.from("users").update({ placement_band: 9 }).eq("id", id);
+  assert(writeErr, "placement_band must not be writable");
+});
+
+Deno.test("guests can't spend: AI grading, access keys and mocks need an account", opts, async () => {
+  const { db } = await newGuest();
+  const essay = ESSAY;
+  const res = await invoke(db, "evaluate-writing", { test_id: await testId("writing-diagnostic"), essay, context: "diagnostic" });
+  assertEquals(res.error?.error, "account_required");
+  const { data: key } = await db.rpc("redeem_access_key", { p_code: "ANYTHING" });
+  assertEquals(key.error, "account_required");
+  const { error: mockErr } = await db.rpc("start_mock");
+  assert(mockErr, "guests can't start a mock");
+});
+
+Deno.test("saving progress keeps the same user and their data", opts, async () => {
+  const { db, id } = await newGuest();
+  await runPlacement(db);
+  const { data: result } = await db.rpc("finish_placement");
+
+  const email = `saved-${crypto.randomUUID()}@example.com`;
+  const { error: emailErr } = await db.auth.updateUser({ email });
+  assertEquals(emailErr, null);
+  const { error: otpErr } = await db.auth.verifyOtp({ email, token: await latestCode(email), type: "email_change" });
+  assertEquals(otpErr, null);
+  const { error: pwErr } = await db.auth.updateUser({ password: "Passw0rd!x" });
+  assertEquals(pwErr, null);
+
+  // A fresh device can now log in to the same account, with the estimate intact.
+  const other = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { data: login, error: loginErr } = await other.auth.signInWithPassword({ email, password: "Passw0rd!x" });
+  assertEquals(loginErr, null);
+  assertEquals(login.user!.id, id);
+  assertEquals(login.user!.is_anonymous, false);
+  const { data: me } = await other.from("users").select("placement_band").eq("id", id).single();
+  assertEquals(Number(me!.placement_band), Number(result.band_low));
+});
+
+Deno.test("saving progress to an email that already has an account is refused", opts, async () => {
+  const email = `taken-${crypto.randomUUID()}@example.com`;
+  await admin.auth.admin.createUser({ email, password: "Passw0rd!x", email_confirm: true });
+  const { db } = await newGuest();
+  const { error } = await db.auth.updateUser({ email });
+  assert(error, "email already in use");
+  assertEquals((error as { code?: string }).code, "email_exists");
+});
+
+Deno.test("delete account removes the user, their rows and their recordings", opts, async () => {
+  const { db, id } = await newUser();
+  const bytes = new Uint8Array(1024).map((_, i) => i % 255);
+  assertEquals((await db.storage.from("speaking-audio").upload(`${id}/a.m4a`, bytes, { contentType: "audio/mp4" })).error, null);
+  await runPlacement(db);
+  assertEquals((await db.rpc("finish_placement")).error, null);
+
+  const res = await invoke(db, "delete-account", {});
+  assertEquals(res.error, null);
+  assertEquals((await admin.auth.admin.getUserById(id)).data.user, null);
+  assertEquals((await admin.from("users").select("id").eq("id", id)).data, []);
+  assertEquals((await admin.from("weakness_tracker").select("user_id").eq("user_id", id)).data, []);
+  assertEquals((await admin.storage.from("speaking-audio").list(id)).data, []);
+});
+
+Deno.test("a guest can delete their data; no token is refused", opts, async () => {
+  const { db, id } = await newGuest();
+  assertEquals((await invoke(db, "delete-account", {})).error, null);
+  assertEquals((await admin.auth.admin.getUserById(id)).data.user, null);
+  const res = await fetch(`${URL}/functions/v1/delete-account`, { method: "POST", headers: { apikey: ANON }, body: "{}" });
+  assert(res.status === 401, `expected 401, got ${res.status}`);
+});
+
+Deno.test("writing: gibberish is refused before grading and costs no credit", opts, async () => {
+  const { db, id } = await newUser();
+  const before = await admin.from("users").select("writing_credits").eq("id", id).single();
+  const mash = "asdkj qwe rtyu zxcv lkjh poiu mnbv asdf ghjk wert yuio cvbn sdfg hjkl qazw sxed crfv tgby yhnu ujmi";
+  const res = await invoke(db, "evaluate-writing", { test_id: await testId("writing-diagnostic"), essay: `${mash} ${mash}`, context: "practice" });
+  assertEquals(res.error?.error, "not_english");
+  const after = await admin.from("users").select("writing_credits").eq("id", id).single();
+  assertEquals(after.data?.writing_credits, before.data?.writing_credits);
+  const { count } = await admin.from("user_attempts").select("id", { count: "exact", head: true }).eq("user_id", id);
+  assertEquals(count, 0);
+});
+
+// ---- First batch: per-skill quick check, streak freezes, weekly goal, referrals ----
+
+const PARAGRAPH =
+  "I learned to cook when I moved to a new city for university. At first I burned almost everything, " +
+  "but my neighbour showed me simple recipes. Now I can make healthy meals cheaply, which saves money and time.";
+
+Deno.test("quick check: per-skill bands, and the AI sample is free once for a guest", opts, async () => {
+  const { db, id } = await newGuest();
+  await runPlacement(db);
+  const { data: result } = await db.rpc("finish_placement");
+  assert(result.skills.listening >= 4 && result.skills.reading >= 4, "listening and reading bands");
+
+  const path = `${id}/placement.m4a`;
+  await db.storage.from("speaking-audio").upload(path, new Uint8Array(1024), { contentType: "audio/mp4" });
+  const body = { essay: PARAGRAPH, recording: { path, duration_seconds: 40 } };
+  const first = await invoke(db, "evaluate-placement", body);
+  assertEquals(first.error, null);
+  assertEquals(first.data.writing.band, 6); // fake grader: 6, 6.5, 6, 5.5
+  assertEquals(first.data.speaking.band, 6);
+  assertEquals(first.data.skills.writing, 6);
+  const again = await invoke(db, "evaluate-placement", body);
+  assertEquals(again.error?.error, "already_used");
+});
+
+Deno.test("quick check: gibberish is refused without using the free sample", opts, async () => {
+  const { db, id } = await newGuest();
+  const mash = "asdkj qwe rtyu zxcv lkjh poiu mnbv asdf ghjk wert yuio cvbn sdfg hjkl qazw sxed crfv tgby yhnu ujmi";
+  const res = await invoke(db, "evaluate-placement", { essay: `${mash} ${mash}` });
+  assertEquals(res.error?.error, "not_english");
+  const { data } = await admin.from("users").select("placement_ai_at").eq("id", id).single();
+  assertEquals(data?.placement_ai_at, null);
+});
+
+/** Today's date in the default time zone the server uses (Asia/Karachi). */
+function karachiDate(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(d);
+}
+
+Deno.test("streak: a freeze covers a missed day, and the 7th day earns one", opts, async () => {
+  const { db, id } = await newUser();
+  await admin.from("users").update({ streak_count: 6, last_streak_date: karachiDate(-2), streak_freezes: 1 }).eq("id", id);
+  await db.rpc("submit_objective_attempt", { p_test: await testId("reading-diagnostic"), p_answers: {}, p_context: "diagnostic" });
+  const { data } = await admin.from("users").select("streak_count, streak_freezes, last_freeze_used_on").eq("id", id).single();
+  assertEquals(data?.streak_count, 7);
+  assertEquals(data?.streak_freezes, 1); // 1 used, 1 earned on day 7
+  assertEquals(data?.last_freeze_used_on, karachiDate());
+
+  const { data: week } = await db.rpc("week_activity");
+  assertEquals(week.days, 1);
+  assertEquals(week.goal, 5);
+});
+
+Deno.test("streak: without a freeze a missed day restarts it", opts, async () => {
+  const { db, id } = await newUser();
+  await admin.from("users").update({ streak_count: 4, last_streak_date: karachiDate(-2), streak_freezes: 0 }).eq("id", id);
+  await db.rpc("submit_objective_attempt", { p_test: await testId("reading-diagnostic"), p_answers: {}, p_context: "diagnostic" });
+  const { data } = await admin.from("users").select("streak_count").eq("id", id).single();
+  assertEquals(data?.streak_count, 1);
+});
+
+Deno.test("referral: both get a speaking credit, once, never your own code or as a guest", opts, async () => {
+  const a = await newUser();
+  const b = await newUser();
+  const { data: aRow } = await admin.from("users").select("referral_code, speaking_credits").eq("id", a.id).single();
+  const { data: bBefore } = await admin.from("users").select("speaking_credits").eq("id", b.id).single();
+
+  assertEquals((await b.db.rpc("redeem_referral", { p_code: aRow!.referral_code.toLowerCase() })).error, null);
+  const { data: aAfter } = await admin.from("users").select("speaking_credits").eq("id", a.id).single();
+  const { data: bAfter } = await admin.from("users").select("speaking_credits").eq("id", b.id).single();
+  assertEquals(aAfter?.speaking_credits, aRow!.speaking_credits + 1);
+  assertEquals(bAfter?.speaking_credits, bBefore!.speaking_credits + 1);
+
+  assert((await b.db.rpc("redeem_referral", { p_code: aRow!.referral_code })).error?.message.includes("already_redeemed"));
+  assert((await a.db.rpc("redeem_referral", { p_code: aRow!.referral_code })).error?.message.includes("own_code"));
+  const guest = await newGuest();
+  assert((await guest.db.rpc("redeem_referral", { p_code: aRow!.referral_code })).error?.message.includes("account_required"));
+});
+
+Deno.test("weekly goal is the only new column the app can change", opts, async () => {
+  const { db, id } = await newUser();
+  assertEquals((await db.from("users").update({ weekly_goal_days: 4 }).eq("id", id)).error, null);
+  assert((await db.from("users").update({ streak_freezes: 2 }).eq("id", id)).error, "freezes are server-only");
 });

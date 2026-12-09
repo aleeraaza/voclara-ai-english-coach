@@ -1,4 +1,13 @@
-import { authErrorMessage, isExistingAccount, isValidEmail, passwordChecks } from "./auth";
+import {
+  authErrorMessage,
+  EXISTING_ACCOUNT_MESSAGE,
+  GOOGLE_TAKEN_MESSAGE,
+  isExistingAccount,
+  isGuestUser,
+  isValidEmail,
+  passwordChecks,
+  saveProgressErrorMessage,
+} from "./auth";
 
 jest.mock("./supabase", () => ({ supabase: {} }));
 jest.mock("expo-web-browser", () => ({ maybeCompleteAuthSession: jest.fn() }));
@@ -10,6 +19,28 @@ describe("sign-up with an email that already has an account", () => {
     expect(isExistingAccount({ identities: [{ provider: "email" }] })).toBe(false);
     expect(isExistingAccount({ identities: null })).toBe(false);
     expect(isExistingAccount(null)).toBe(false);
+  });
+});
+
+describe("guest mode", () => {
+  it("tells guests apart from full accounts", () => {
+    expect(isGuestUser({ is_anonymous: true })).toBe(true);
+    expect(isGuestUser({ is_anonymous: false })).toBe(false);
+    expect(isGuestUser({})).toBe(false);
+    expect(isGuestUser(null)).toBe(false);
+  });
+
+  it("explains when the email or Google account to save to is already taken", () => {
+    expect(saveProgressErrorMessage({ code: "email_exists", message: "x" })).toBe(EXISTING_ACCOUNT_MESSAGE);
+    expect(saveProgressErrorMessage(new Error("A user with this email address has already been registered"))).toBe(
+      EXISTING_ACCOUNT_MESSAGE,
+    );
+    expect(saveProgressErrorMessage({ code: "identity_already_exists", message: "x" })).toBe(GOOGLE_TAKEN_MESSAGE);
+  });
+
+  it("falls back to the normal auth messages", () => {
+    const err = new Error("Token has expired or is invalid");
+    expect(saveProgressErrorMessage(err)).toBe(authErrorMessage(err));
   });
 });
 

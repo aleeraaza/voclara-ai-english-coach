@@ -53,12 +53,12 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   const title = review.test_title ?? MODULE_LABEL[review.module];
 
   const context = isListening ? (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
       <Text className="font-bold text-xs uppercase tracking-wider text-muted">Transcript</Text>
       {review.transcript.map((l) => {
         const hit = l.id === current?.segment;
         return (
-          <View key={l.id} className={cn("gap-1 rounded-field p-2", hit && "bg-lime/30")}>
+          <View key={l.id} className={cn("gap-1 rounded-field p-2", hit && "bg-marker/60")}>
             <Text className="font-bold text-xs text-muted">{l.speaker}</Text>
             <Text className="font-regular text-base leading-6 text-ink">
               {hit && current?.proof
@@ -78,7 +78,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
                 accessibilityRole="button"
                 className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-charcoal px-3 py-1.5"
               >
-                <Ionicons name="play" size={14} color={brand.lime} />
+                <Ionicons name="play" size={14} color={brand.white} />
                 <Text className="font-bold text-xs text-white">Replay this part</Text>
               </Pressable>
             ) : null}
@@ -87,12 +87,12 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
       })}
     </View>
   ) : (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-3 rounded-card border-2 border-line bg-card p-4">
       <Text className="font-bold text-xs uppercase tracking-wider text-muted">Passage</Text>
       {(review.passage ?? "").split(/\n\s*\n/).map((para, i) => (
         <Text key={i} selectable className="font-regular text-base leading-7 text-ink">
           {splitHighlight(para, current?.proof).map((p, j) => (
-            <Text key={j} className={p.mark ? "bg-lime/60 font-medium text-ink" : undefined}>
+            <Text key={j} className={p.mark ? "bg-marker font-medium text-ink" : undefined}>
               {p.text}
             </Text>
           ))}
@@ -102,10 +102,10 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   );
 
   const diagnosis = current ? (
-    <View className="gap-4 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-4 rounded-card border-2 border-line bg-card p-4">
       <View className="flex-row items-center justify-between gap-2">
         <Text className="font-bold text-base text-ink">Question {question?.number ?? ""}</Text>
-        <Tag tone="purple" label={tagLabel(current.skill_tag)} />
+        <Tag tone="brand" label={tagLabel(current.skill_tag)} />
       </View>
       <Text className="font-regular text-base text-ink">{question?.prompt}</Text>
       <View className="gap-2">
@@ -140,10 +140,10 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
     </View>
   );
 
-  const pad = isTablet ? "px-8" : "px-5";
+  const pad = isTablet ? "px-8" : "px-4";
   const scoreLabel = `Score: ${review.correct ?? 0}/${review.total ?? 0} (Band ${review.band.toFixed(1)})`;
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="wide">
           <View className="h-16 flex-row items-center gap-3">
@@ -151,7 +151,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
             <Text className="flex-1 font-bold text-lg text-ink" numberOfLines={1}>
               {MODULE_LABEL[review.module]} diagnosis
             </Text>
-            <Pill tone="lime" label={scoreLabel} />
+            <Pill tone="brand" label={scoreLabel} />
           </View>
           <Text className="pb-2 font-medium text-sm text-muted" numberOfLines={1}>
             {title}
@@ -201,7 +201,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
           </Container>
         </ScrollView>
       )}
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      <View className="border-t-2 border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2">
           {list.length > 1 ? (
             <View className="flex-row gap-2">
@@ -221,12 +221,12 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
           ) : null}
           {drillTag ? (
             <Button
-              variant="lime"
+              variant="primary"
               label={`Fix ${tagLabel(drillTag)} (5-min drill)`}
               onPress={() => router.push({ pathname: "/drills", params: { tag: drillTag } })}
             />
           ) : (
-            <Button variant="lime" label="Back to practice" onPress={() => router.replace("/practice")} />
+            <Button variant="primary" label="Back to practice" onPress={() => router.replace("/practice")} />
           )}
           <Text className="text-center font-regular text-xs text-muted" style={{ color: colors.muted }}>
             Mistakes are added to your weakness tracker automatically.

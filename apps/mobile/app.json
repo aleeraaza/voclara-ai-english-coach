@@ -1,24 +1,30 @@
 {
   "expo": {
-    "name": "IELTS Prep Engine",
+    "name": "Nine Bands",
     "slug": "ielts-prep-engine",
     "scheme": "ieltsprep",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false
     },
     "android": {
       "package": "com.voclara.ieltsprep",
       "adaptiveIcon": {
-        "backgroundColor": "#BCEB5B",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -32,10 +38,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F6F6",
-          "dark": { "backgroundColor": "#121212" },
-          "image": "./assets/icon.png",
-          "imageWidth": 160
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/splash-wordmark.png",
+          "imageWidth": 300
         }
       ],
       "expo-web-browser",
@@ -45,10 +50,23 @@
         {
           "microphonePermission": "Allow $(PRODUCT_NAME) to record your answers for Speaking practice."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "67006731-602e-40a0-9754-f53de8e160cb"
+      },
+      "googleWebClientId": "1078097793512-70k3j8sp176igvgtg77r1ikf85u89ubj.apps.googleusercontent.com"
+    },
+    "owner": "aliraza755"
   }
 }

@@ -1,129 +1,376 @@
-// Screen A1: Welcome. The first screen a student ever sees, built on the pattern the big
-// learning apps use: a large friendly mascot that greets you in a typing speech bubble,
-// the four skills floating around it, one clear promise, and two full-width buttons
-// ("I already have an account" is a real button, not a small link).
-import Ionicons from "@expo/vector-icons/Ionicons";
+// Screen A1: Welcome. Three short intro slides (what the app does), then one sign-in step:
+// Google, email, or "Try it first, sign up later" as a guest (the Duolingo pattern: the
+// student sees value before any form). Clean white pages, one dark primary button each.
 import { router } from "expo-router";
-import { useEffect } from "react";
-import { Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { PanResponder, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
+  withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
-import { useBreakpoint } from "@/components/layout";
-import { Mascot } from "@/components/Mascot";
-import { useTypewriter } from "@/components/MascotSay";
-import { Button, type IconName, LegalNote, LinkButton, PageTitle, Pill, Screen } from "@/components/ui";
+import { Mascot, type MascotMood } from "@/components/Mascot";
+import {
+  AgreeNote,
+  Button,
+  GoogleButton,
+  Notice,
+  Screen,
+} from "@/components/ui";
+import { authErrorMessage, signInWithGoogle, startAsGuest } from "@/lib/auth";
+import { APP_NAME, TAGLINE } from "@/lib/brand";
+import { notify } from "@/lib/confirm";
 import { cn } from "@/lib/utils";
-import { brand } from "@/theme/tokens";
 
-const GREETING = "Hi! I'm your IELTS study buddy.";
-
-const SKILLS: { icon: IconName; label: string; box: string; fg: string; spot: string; delay: number }[] = [
-  { icon: "headset", label: "Listening", box: "bg-purple", fg: brand.white, spot: "left-0 top-3", delay: 0 },
-  { icon: "book", label: "Reading", box: "bg-lime", fg: brand.charcoal, spot: "right-0 top-10", delay: 400 },
-  { icon: "create", label: "Writing", box: "bg-orange", fg: brand.charcoal, spot: "bottom-8 left-2", delay: 800 },
-  { icon: "mic", label: "Speaking", box: "bg-white", fg: brand.charcoal, spot: "bottom-1 right-3", delay: 1200 },
+const SLIDES: {
+  badge: string;
+  title: string;
+  body: string;
+  mood: MascotMood;
+}[] = [
+  {
+    badge: TAGLINE,
+    title: "Practise all 4 skills",
+    body: "Listening, Reading, Writing and Speaking, in the same format as the real test.",
+    mood: "wave",
+  },
+  {
+    badge: "Feedback in seconds",
+    title: "An AI examiner that explains",
+    body: "Every Writing and Speaking answer gets a band on all 4 criteria and the exact lines to fix.",
+    mood: "listen",
+  },
+  {
+    badge: "About 20 minutes a day",
+    title: "Three tasks a day",
+    body: "A short daily plan built from your weak spots, with a streak to keep you going.",
+    mood: "celebrate",
+  },
 ];
 
-/** A skill bubble that drifts up and down, each on its own beat. */
-function FloatingSkill({ icon, label, box, fg, spot, delay }: (typeof SKILLS)[number]) {
+const MASCOT_SIZE = 130;
+const ROLL_IN_MS = 850;
+const ROLL_OUT_MS = 320;
+
+/** The active dot stretches into a pill; the others shrink back to dots. */
+function Dot({ active }: { active: boolean }) {
   const reduced = useReducedMotion();
-  const y = useSharedValue(0);
+  const width = useSharedValue(active ? 20 : 6);
+  useEffect(() => {
+    width.value = withTiming(active ? 20 : 6, { duration: reduced ? 0 : 260, easing: Easing.out(Easing.cubic) });
+  }, [active, reduced, width]);
+  const style = useAnimatedStyle(() => ({ width: width.value, height: 6 }));
+  return (
+    <Animated.View style={style}>
+      <View className={cn("h-1.5 w-full rounded-full", active ? "bg-ink" : "bg-line")} />
+    </Animated.View>
+  );
+}
+
+function Dots({ index }: { index: number }) {
+  return (
+    <View className="flex-row justify-center gap-1.5" accessibilityLabel={`Slide ${index + 1} of ${SLIDES.length}`}>
+      {SLIDES.map((s, i) => (
+        <Dot key={s.title} active={i === index} />
+      ))}
+    </View>
+  );
+}
+
+/** 1 = moving forward (to the next slide), -1 = going back. */
+type Dir = 1 | -1;
+
+/**
+ * The mascot rolls like a ball (the turn matches the distance travelled), lands with a
+ * small squash, and rolls off when the slide changes. Going forward it leaves to the right
+ * and the next one rolls in from the left; going back it rolls the other way. Its ground
+ * shadow slides along underneath without turning.
+ */
+function RollingMascot({
+  index,
+  enterDir,
+  leaving,
+  onLeft,
+}: {
+  index: number;
+  /** The direction of the move that brought this slide in. */
+  enterDir: Dir;
+  /** Set while rolling off towards the next (1) or previous (-1) slide. */
+  leaving: Dir | null;
+  onLeft: (dir: Dir) => void;
+}) {
+  const reduced = useReducedMotion();
+  const { width: screen } = useWindowDimensions();
+  const box = MASCOT_SIZE * 1.4;
+  const radius = box * 0.42; // the bun's half-width in pixels
+  const distance = Math.min(screen, 560) / 2 + box / 2;
+  const x = useSharedValue(reduced ? 0 : -distance);
+  const squash = useSharedValue(1);
+
+  // Roll in for every new slide, from the side the move came from.
   useEffect(() => {
     if (reduced) return;
-    y.value = withDelay(delay, withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [delay, reduced, y]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * y.value }] }));
-  // Reanimated's Animated.View doesn't take NativeWind classNames, so plain Views carry
-  // the position and colours and the animated wrapper only moves.
+    x.set(-enterDir * distance);
+    squash.set(1);
+    x.set(
+      withTiming(0, { duration: ROLL_IN_MS, easing: Easing.out(Easing.cubic) }, (done) => {
+        if (done) squash.set(withSequence(withTiming(0.9, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+      }),
+    );
+  }, [index, enterDir, reduced, distance, x, squash]);
+
+  // Roll off, then let the parent show the next or previous slide.
+  useEffect(() => {
+    if (!leaving) return;
+    if (reduced) {
+      onLeft(leaving);
+      return;
+    }
+    const dir = leaving;
+    x.set(
+      withTiming(dir * distance, { duration: ROLL_OUT_MS, easing: Easing.in(Easing.quad) }, (done) => {
+        if (done) scheduleOnRN(onLeft, dir);
+      }),
+    );
+  }, [leaving, reduced, distance, x, onLeft]);
+
+  const body = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: x.value },
+      { rotate: `${(x.value / radius) * (180 / Math.PI)}deg` },
+      { scaleX: 2 - squash.value },
+      { scaleY: squash.value },
+    ],
+  }));
+  // The shadow follows, fades in as the mascot arrives and widens a little on landing.
+  const ground = useAnimatedStyle(() => ({
+    opacity: 1 - Math.min(1, Math.abs(x.value) / distance),
+    transform: [{ translateX: x.value }, { scaleX: 2 - squash.value }],
+  }));
+
   return (
-    <View className={cn("absolute", spot)} accessible accessibilityLabel={label}>
-      <Animated.View style={style}>
-        <View className={cn("h-12 w-12 items-center justify-center rounded-full border-b-4 border-shade/20", box)}>
-          <Ionicons name={icon} size={22} color={fg} />
-        </View>
+    <View style={{ width: box, height: box }} className="items-center justify-center">
+      <Animated.View style={[{ position: "absolute", bottom: box * 0.06, width: box * 0.58, height: 10 }, ground]}>
+        <View className="h-full w-full rounded-full bg-ink/10" />
+      </Animated.View>
+      <Animated.View style={body}>
+        <Mascot mood={SLIDES[index].mood} size={MASCOT_SIZE} shadow={false} />
       </Animated.View>
     </View>
   );
 }
 
-function Hero() {
-  const shown = useTypewriter(GREETING);
-  return (
-    <View className="items-center gap-3 rounded-card border-b-4 border-shade/40 bg-charcoal px-5 pb-6 pt-6">
-      {/* Speech bubble with a tail pointing down at the mascot. */}
-      <View accessible accessibilityLabel={GREETING} className="items-center">
-        <View className="rounded-card border-2 border-white/15 bg-white/10 px-4 py-2.5">
-          <Text className="font-bold text-base text-white">
-            {GREETING.slice(0, shown)}
-            <Text style={{ opacity: 0 }}>{GREETING.slice(shown)}</Text>
-          </Text>
-        </View>
-        <View className="-mt-1.5 h-3 w-3 rotate-45 border-b-2 border-r-2 border-white/15 bg-charcoal" />
-      </View>
-      <View className="h-52 w-full items-center justify-center">
-        {SKILLS.map((s) => (
-          <FloatingSkill key={s.label} {...s} />
-        ))}
-        <Mascot mood={shown < GREETING.length ? "wave" : "celebrate"} size={120} glow talking={shown < GREETING.length} />
-      </View>
-      <Pill tone="neutral" icon="sparkles" label="Academic  |  General  |  UKVI" />
-    </View>
+/** Each text line rises in a moment after the one above it. */
+const rise = (order: number) => FadeInDown.delay(380 + order * 90).duration(420).easing(Easing.out(Easing.cubic));
+
+/** How far (px) or how fast a horizontal drag must go to count as a swipe. */
+const SWIPE_DISTANCE = 50;
+const SWIPE_SPEED = 0.4;
+
+function Intro({ onDone }: { onDone: () => void }) {
+  const [index, setIndex] = useState(0);
+  const [enterDir, setEnterDir] = useState<Dir>(1);
+  const [leaving, setLeaving] = useState<Dir | null>(null);
+  const slide = SLIDES[index];
+  const last = index === SLIDES.length - 1;
+
+  const onLeft = useCallback((dir: Dir) => {
+    setLeaving(null);
+    setEnterDir(dir);
+    setIndex((i) => Math.max(0, Math.min(SLIDES.length - 1, i + dir)));
+  }, []);
+
+  /** Next on the last slide finishes the intro; back on the first does nothing. */
+  const go = useCallback(
+    (dir: Dir) => {
+      if (leaving) return;
+      if (dir === 1 && last) onDone();
+      else if (dir === -1 && index === 0) return;
+      else setLeaving(dir);
+    },
+    [leaving, last, index, onDone],
   );
-}
 
-export default function Welcome() {
-  const { isDesktop } = useBreakpoint();
-
-  if (isDesktop) {
-    return (
-      <Screen width="auth">
-        <View className="gap-8">
-          <PageTitle title="Welcome" subtitle="Start with a free 15-minute band check, then get a daily plan built around your weak spots." />
-          <View className="flex-row flex-wrap gap-2">
-            <Pill tone="neutral" icon="school-outline" label="Academic" />
-            <Pill tone="neutral" icon="airplane-outline" label="General Training" />
-            <Pill tone="neutral" icon="shield-checkmark-outline" label="UKVI" />
-          </View>
-          <View className="gap-4">
-            <Button variant="lime" label="Get Started" onPress={() => router.push("/register")} />
-            <View className="flex-row items-center justify-center gap-1">
-              <Text className="font-regular text-sm text-muted">Already have an account?</Text>
-              <LinkButton label="Log In" onPress={() => router.push("/login")} />
-            </View>
-          </View>
-        </View>
-      </Screen>
-    );
-  }
+  // Swipe left for the next slide, right for the previous one. Only clearly sideways drags
+  // are taken, so a vertical scroll on a small phone still works.
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderRelease: (_e, g) => {
+          if (g.dx < -SWIPE_DISTANCE || g.vx < -SWIPE_SPEED) go(1);
+          else if (g.dx > SWIPE_DISTANCE || g.vx > SWIPE_SPEED) go(-1);
+        },
+      }),
+    [go],
+  );
 
   return (
-    <Screen
+    <Screen tone="paper"
       width="auth"
       footer={
-        <View className="gap-3">
-          <Button variant="lime" label="Get Started" onPress={() => router.push("/register")} />
-          <Button variant="outline" label="I already have an account" onPress={() => router.push("/login")} />
-          <LegalNote text="IELTS-style practice. Not affiliated with IELTS, the British Council or IDP." />
+        <View className="gap-4">
+          <Dots index={index} />
+          <Button label={last ? "Get started" : "Next"} onPress={() => go(1)} disabled={!!leaving} />
         </View>
       }
     >
-      <View className="flex-1 justify-center gap-6 py-4">
-        <Hero />
-        <View className="items-center gap-2">
-          <Text className="text-center font-bold text-3xl text-ink">Hit your target band,{"\n"}one day at a time.</Text>
-          <Text className="text-center font-regular text-base text-muted">
-            Free 15-minute band check, then a daily plan built around your weak spots.
-          </Text>
-        </View>
+      <View className="h-14 flex-row items-center justify-between">
+        <Text className="font-regular text-sm text-muted">
+          {index + 1} of {SLIDES.length}
+        </Text>
+        {!last ? (
+          <Pressable accessibilityRole="button" onPress={onDone} hitSlop={12}>
+            <Text className="font-semibold text-sm text-ink">Skip</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {/* Reanimated's Animated.View ignores NativeWind classes, so plain Views do the layout.
+          key: the text of each slide animates in fresh. */}
+      <View
+        {...swipe.panHandlers}
+        className="flex-1 items-center justify-center gap-6 overflow-hidden py-6"
+        accessibilityHint="Swipe left or right to move between slides"
+      >
+        <RollingMascot index={index} enterDir={enterDir} leaving={leaving} onLeft={onLeft} />
+        <Animated.View key={index} exiting={FadeOut.duration(140)} style={{ alignItems: "center", gap: 10 }}>
+          <Animated.View entering={rise(0)}>
+            <View className="rounded-full bg-field px-3 py-1">
+              <Text className="font-medium text-xs text-muted">{slide.badge}</Text>
+            </View>
+          </Animated.View>
+          <Animated.View entering={rise(1)}>
+            <Text className="text-center font-bold text-title text-ink">{slide.title}</Text>
+          </Animated.View>
+          <Animated.View entering={rise(2)}>
+            <Text className="max-w-xs text-center font-regular text-base text-muted">{slide.body}</Text>
+          </Animated.View>
+        </Animated.View>
       </View>
     </Screen>
+  );
+}
+
+function SignIn() {
+  const [busy, setBusy] = useState<"guest" | "google" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onGoogle() {
+    setError(null);
+    setBusy("google");
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // A guest signs in anonymously; the root layout then opens onboarding. If guest sign-in
+  // is unavailable, the student goes to the normal sign-up form instead.
+  async function onGuest() {
+    setError(null);
+    setBusy("guest");
+    try {
+      await startAsGuest();
+    } catch (err) {
+      setBusy(null);
+      router.push("/register");
+      // Development builds say why, so a missing setting (anonymous sign-ins off in the
+      // Supabase dashboard) isn't hidden behind the fallback. Real users never see it.
+      if (__DEV__) {
+        const code = (err as { code?: string })?.code;
+        const message = err instanceof Error ? err.message : String(err);
+        notify(
+          "Guest sign-in failed (dev only)",
+          `${message}${code ? ` [${code}]` : ""}`,
+        );
+      }
+    }
+  }
+
+  return (
+    <Screen tone="paper"
+      width="auth"
+      footer={
+        <View className="gap-3">
+          {error ? <Notice text={error} /> : null}
+          <GoogleButton
+            onPress={() => void onGoogle()}
+            loading={busy === "google"}
+          />
+          <Button
+            variant="outline"
+            icon="mail-outline"
+            label="Continue with email"
+            onPress={() => router.push("/register")}
+          />
+          <Button
+            label="Try it first, sign up later"
+            onPress={() => void onGuest()}
+            loading={busy === "guest"}
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/login")}
+            className="items-center py-1"
+            hitSlop={8}
+          >
+            <Text className="font-regular text-sm text-muted">
+              Already have an account?{" "}
+              <Text className="font-bold text-ink">Log in</Text>
+            </Text>
+          </Pressable>
+          <AgreeNote />
+        </View>
+      }
+    >
+      <View className="flex-1 justify-center py-8">
+        <Animated.View
+          entering={FadeIn.duration(250)}
+          style={{ alignItems: "center", gap: 12 }}
+        >
+          <Animated.View entering={FadeInUp.springify().damping(13).stiffness(140)}>
+            <Mascot mood="wave" size={96} />
+          </Animated.View>
+          <Text className="font-bold text-title text-ink">
+            {APP_NAME}
+            <Text className="text-success">.</Text>
+          </Text>
+          <Text className="text-center font-regular text-base text-muted">
+            Save your band, plan and streak.
+          </Text>
+        </Animated.View>
+      </View>
+    </Screen>
+  );
+}
+
+// Remembered for this app run: if Welcome mounts again (for example when Google sends the
+// student back into the app), it opens on sign-in instead of the first slide.
+let introSeen = false;
+
+export default function Welcome() {
+  const [signIn, setSignIn] = useState(introSeen);
+  return signIn ? (
+    <SignIn />
+  ) : (
+    <Intro
+      onDone={() => {
+        introSeen = true;
+        setSignIn(true);
+      }}
+    />
   );
 }

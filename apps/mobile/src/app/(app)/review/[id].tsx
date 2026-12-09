@@ -17,7 +17,7 @@ export default function ReviewScreen() {
 
   if (review.isPending) {
     return (
-      <View className="flex-1 items-center justify-center bg-surface">
+      <View className="flex-1 items-center justify-center bg-paper">
         <ActivityIndicator color={colors.ink} />
       </View>
     );

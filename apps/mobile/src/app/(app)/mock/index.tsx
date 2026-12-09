@@ -5,7 +5,6 @@ import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
 import { Button, Card, IconButton, ListCard, ListRow, Notice, Pill, Screen, SectionLabel, Tag } from "@/components/ui";
-import { formatClock } from "@/lib/exam";
 import { useProfile } from "@/lib/profile";
 import { MODULE_LABEL } from "@/lib/tags";
 import { apiErrorMessage, MOCK_ORDER, useMocks, useStartMock } from "@/lib/tests";
@@ -44,7 +43,7 @@ export default function MockLobby() {
         <View className="gap-2">
           {error ? <Notice text={error} /> : null}
           <Button
-            variant="lime"
+            variant="primary"
             label={!pro ? "Unlock with Pro" : open ? "Continue Mock Exam" : "Begin Full Mock Exam"}
             onPress={() => void begin()}
             loading={start.isPending}
@@ -57,18 +56,18 @@ export default function MockLobby() {
         <Text className="font-bold text-lg text-ink">Full Mock Test #{past.length + 1}</Text>
       </View>
       <View className="gap-5">
-        <View className="flex-row items-center gap-4 rounded-card border-b-4 border-shade/40 bg-charcoal p-5">
+        <View className="flex-row items-center gap-4 rounded-card bg-charcoal p-4">
           <Mascot mood="fire" size={64} glow />
           <View className="flex-1 gap-2">
             <Text className="font-bold text-xl text-white">Exam Simulation</Text>
-            <Pill tone="lime" label={`Total Time: ${formatClock(total * 60)}`} />
+            <Pill tone="brand" label={`About ${total} min`} />
           </View>
         </View>
         <Card className="gap-3">
           <SectionLabel label="Exam order" />
           {MOCK_ORDER.map((m, i) => (
             <View key={m.module} className="flex-row items-center gap-3">
-              <View className="h-8 w-8 items-center justify-center rounded-full bg-lime">
+              <View className="h-8 w-8 items-center justify-center rounded-full bg-brand-soft">
                 <Text className="font-bold text-sm text-charcoal">{i + 1}</Text>
               </View>
               <View className="flex-1">
@@ -88,7 +87,7 @@ export default function MockLobby() {
             </Text>
           ))}
           <Text className="pt-1 font-regular text-xs text-muted">
-            This practice mock is shorter than the real exam (about {Math.round(total / 5) * 5} minutes) and uses one speaking credit.
+            This practice mock takes about {total} minutes, shorter than the real exam (about 2 hours 45 minutes), and uses one speaking credit.
           </Text>
         </Card>
         {past.length ? (
@@ -99,10 +98,10 @@ export default function MockLobby() {
                 <ListRow
                   key={m.id}
                   icon="ribbon"
-                  tone="purple"
+                  tone="neutral"
                   title={`Mock ${past.length - i}`}
                   subtitle={new Date(m.started_at).toLocaleDateString()}
-                  right={<Tag tone="lime" label={`Band ${m.overall_band?.toFixed(1) ?? "-"}`} />}
+                  right={<Tag tone="brand" label={`Band ${m.overall_band?.toFixed(1) ?? "-"}`} />}
                   onPress={() => router.push({ pathname: "/mock/[id]", params: { id: m.id } })}
                   last={i === past.length - 1}
                 />

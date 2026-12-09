@@ -4,10 +4,10 @@ import { Text, View } from "react-native";
 import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
 
 import type { ChartData } from "@/lib/tests";
-import { brand } from "@/theme/tokens";
+import { chartSeries } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const SERIES = [brand.purple, brand.orange, brand.lime];
+const SERIES = chartSeries;
 
 export function BarChart({ data, width = 320 }: { data: ChartData; width?: number }) {
   const { colors } = useAppTheme();

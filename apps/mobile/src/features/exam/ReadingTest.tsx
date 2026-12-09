@@ -1,8 +1,9 @@
-// Stitch B3: Active Reading Test (Exam Mode). Passage and questions switch with a pill
-// toggle on phones and sit side by side on desktop. The highlighter marks sentences the
+// Stitch B3 / redesign r-20: Active Reading Test (Exam Mode). Passage and questions switch
+// with a segmented toggle on phones and sit side by side on desktop. Numbered chips above
+// Submit show what's answered and jump to a question. The highlighter marks sentences the
 // student taps, like a pen on paper.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { confirmExit, ExamBuddy, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { confirmExit, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
 
 /** Paragraphs split into sentences, so each can be highlighted on its own. */
 export function sentencesOf(passage: string): string[][] {
@@ -27,14 +28,14 @@ function Passage({ text, marks, pen, onToggle }: { text: string; marks: Set<stri
   return (
     <View className="gap-4">
       {paras.map((sentences, p) => (
-        <Text key={p} selectable={!pen} className="font-regular text-base leading-7 text-ink">
+        <Text key={p} selectable={!pen} className="font-regular text-[15.5px] leading-[26px] text-ink">
           {sentences.map((s, i) => {
             const key = `${p}:${i}`;
             return (
               <Text
                 key={key}
                 onPress={pen ? () => onToggle(key) : undefined}
-                className={marks.has(key) ? "bg-lime/50 text-ink" : undefined}
+                className={marks.has(key) ? "bg-marker text-ink" : undefined}
               >
                 {s}
               </Text>
@@ -59,6 +60,16 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
   const elapsed = useElapsed();
   const qScroll = useRef<KeyboardScrollRef>(null);
   const positions = useRef<Record<string, number>>({});
+  // A chip tapped on the passage view: switch to the questions, then scroll once laid out.
+  const [jumpTo, setJumpTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!jumpTo || view !== "questions") return;
+    const t = setTimeout(() => {
+      qScroll.current?.scrollTo({ y: positions.current[jumpTo] ?? 0, animated: true });
+      setJumpTo(null);
+    }, 80);
+    return () => clearTimeout(t);
+  }, [jumpTo, view]);
 
   async function send() {
     if (submit.isPending) return;
@@ -90,25 +101,27 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
       accessibilityRole="switch"
       accessibilityState={{ checked: pen }}
       accessibilityLabel="Highlighter"
-      className={cn("h-10 w-10 items-center justify-center rounded-full border-2", pen ? "border-lime bg-lime" : "border-line bg-card")}
+      className={cn("h-9 w-9 items-center justify-center rounded-full border-2", pen ? "border-brand bg-brand-soft" : "border-transparent bg-field")}
     >
-      <Ionicons name="color-wand" size={18} color={pen ? brand.charcoal : colors.ink} />
+      <Ionicons name="color-wand-outline" size={17} color={pen ? brand.charcoal : colors.ink} />
     </Pressable>
   );
 
   const passage = (
-    <View className="gap-3 rounded-card border-2 border-line bg-card p-5">
+    <View className="gap-3 pt-1">
       {pen ? <Text className="font-medium text-xs text-muted">Tap a sentence to highlight it.</Text> : null}
       <Passage text={test.passage_or_prompt ?? ""} marks={marks} pen={pen} onToggle={toggle} />
     </View>
   );
   const questions = (
-    <View className="gap-4">
-      <QuestionJumper
-        questions={qs}
-        answers={answers}
-        onJump={(id) => qScroll.current?.scrollTo({ y: positions.current[id] ?? 0, animated: true })}
-      />
+    <View className="gap-5 pt-1">
+      {split ? (
+        <QuestionJumper
+          questions={qs}
+          answers={answers}
+          onJump={(id) => qScroll.current?.scrollTo({ y: positions.current[id] ?? 0, animated: true })}
+        />
+      ) : null}
       {qs.map((q) => (
         <View key={q.id} onLayout={(e) => (positions.current[q.id] = e.nativeEvent.layout.y)}>
           <QuestionCard q={q} value={answers[q.id] ?? ""} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
@@ -117,9 +130,9 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
     </View>
   );
 
-  const pad = isTablet ? "px-8" : "px-5";
+  const pad = isTablet ? "px-8" : "px-4";
   return (
-    <View className="flex-1 bg-surface" style={{ paddingTop: insets.top }}>
+    <View className="flex-1 bg-paper" style={{ paddingTop: insets.top }}>
       <View className={pad}>
         <Container width="wide">
           <ExamTopBar
@@ -129,17 +142,17 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
             right={instructionsOnly ? undefined : penButton}
           />
           {split || instructionsOnly ? null : (
-            <View className="mb-3 flex-row rounded-full bg-field p-1">
+            <View className="mb-3 flex-row rounded-full bg-field p-1" accessibilityRole="tablist">
               {(["passage", "questions"] as const).map((v) => (
                 <Pressable
                   key={v}
                   onPress={() => setView(v)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: view === v }}
-                  className={cn("h-10 flex-1 items-center justify-center rounded-full", view === v && "bg-charcoal")}
+                  className={cn("h-9 flex-1 items-center justify-center rounded-full", view === v && "bg-card")}
                 >
-                  <Text className={cn("font-bold text-sm", view === v ? "text-white" : "text-ink")}>
-                    {v === "passage" ? "Reading Passage" : `Questions (1-${qs.length})`}
+                  <Text className={cn("text-[13px]", view === v ? "font-semibold text-ink" : "font-medium text-muted")}>
+                    {v === "passage" ? "Passage" : `Questions 1–${qs.length}`}
                   </Text>
                 </Pressable>
               ))}
@@ -172,14 +185,23 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
           </Container>
         </KeyboardScroll>
       )}
-      <View className="border-t-2 border-line bg-surface px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-        <Container width="form" className="gap-2">
-          {error ? <Notice text={error} /> : null}
-          <View className="flex-row items-center gap-2">
-            <ExamBuddy progress={answered} total={qs.length} secondsLeft={timer.left} />
-            <View className="flex-1">
-              <Button variant="lime" label={`Submit answers (${answered}/${qs.length})`} onPress={() => void send()} loading={submit.isPending} />
-            </View>
+      <View className="border-t border-line bg-paper pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+        <Container width="form" className="gap-3">
+          {split ? null : (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName={cn("gap-1.5", pad)}>
+              <QuestionJumper
+                questions={qs}
+                answers={answers}
+                onJump={(id) => {
+                  setView("questions");
+                  setJumpTo(id);
+                }}
+              />
+            </ScrollView>
+          )}
+          <View className={cn("gap-2", pad)}>
+            {error ? <Notice text={error} /> : null}
+            <Button label={`Submit answers (${answered} of ${qs.length})`} onPress={() => void send()} loading={submit.isPending} />
           </View>
         </Container>
       </View>
