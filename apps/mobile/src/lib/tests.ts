@@ -87,7 +87,6 @@ export interface QuestionResult {
   correct: boolean;
   answer: string;
   explanation: string;
-  explanation_ur: string | null;
   proof: string | null;
   segment: string | null;
   trap: string | null;

@@ -10,13 +10,13 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from "expo-audio";
-import * as Haptics from "expo-haptics";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import Ionicons from "@expo/vector-icons/Ionicons";
 
+import { haptic } from "@/lib/motion";
 import { AnswerBubble, clock, MascotBubble, RecordingBubble, useWordReveal } from "@/components/MascotChat";
 import { Button, IconButton, LinkButton, Notice, Screen } from "@/components/ui";
 import { speakText, stopSpeaking } from "@/features/exam/speech";
@@ -33,9 +33,7 @@ const QUESTIONS = PLACEMENT_SPEAKING_QUESTIONS;
 type Stage = "asking" | "ready" | "starting" | "recording";
 export type MiniRecording = { uri: string; durationSeconds: number };
 
-const tap = () => {
-  if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-};
+const tap = haptic.tap;
 
 export function MiniSpeaking({ onDone, onSkip }: { onDone: (r: MiniRecording[]) => void; onSkip: () => void }) {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });

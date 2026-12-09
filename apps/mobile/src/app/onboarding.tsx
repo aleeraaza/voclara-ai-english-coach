@@ -173,7 +173,6 @@ export default function Onboarding() {
       target_band: band,
       exam_date: examDate,
       daily_minutes: minutes,
-      explanation_lang: "en",
       onboarded_at: new Date().toISOString(),
     });
     // The root layout opens Home once the profile shows onboarded_at.

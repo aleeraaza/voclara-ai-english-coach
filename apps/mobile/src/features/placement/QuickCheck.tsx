@@ -4,10 +4,10 @@
 // marks every answer and picks the next question (harder after a right answer, easier
 // after a wrong one), and the skill tabs at the top fill as each section is answered.
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 
+import { haptic } from "@/lib/motion";
 import { MascotSay } from "@/components/MascotSay";
 import { Button, IconButton, Notice, Screen } from "@/components/ui";
 import { speakText, stopSpeaking } from "@/features/exam/speech";
@@ -30,10 +30,6 @@ import { useAppTheme } from "@/theme/useAppTheme";
 import { SkillTabs } from "./SkillTabs";
 
 
-function buzz(correct: boolean) {
-  if (Platform.OS === "web") return;
-  void Haptics.notificationAsync(correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
-}
 
 export function QuickCheck({ onDone, onSkip }: { onDone: (result: PlacementResult) => void; onSkip: () => void }) {
   const [item, setItem] = useState<PlacementItem | null>(null);
@@ -66,7 +62,7 @@ export function QuickCheck({ onDone, onSkip }: { onDone: (result: PlacementResul
       const r = await checkPlacementAnswer(item.id, choice);
       setCheck(r);
       setStreak((s) => (r.correct ? s + 1 : 0));
-      buzz(r.correct);
+      haptic.result(r.correct);
       upcoming.current = nextPlacementItem();
       upcoming.current.catch(() => undefined); // handled when Continue awaits it
     } catch {

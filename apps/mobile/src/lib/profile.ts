@@ -5,7 +5,6 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { supabase } from "./supabase";
 
 export type TestType = "academic" | "general";
-export type ExplanationLang = "en" | "ur_hi";
 export type DailyMinutes = 20 | 45 | 60;
 
 export interface Profile {
@@ -15,7 +14,6 @@ export interface Profile {
   target_band: number;
   exam_date: string | null;
   daily_minutes: DailyMinutes;
-  explanation_lang: ExplanationLang;
   onboarded_at: string | null;
   plan_status: "free" | "pro";
   speaking_credits: number;
@@ -48,14 +46,13 @@ export type ProfileUpdate = Partial<
     | "target_band"
     | "exam_date"
     | "daily_minutes"
-    | "explanation_lang"
     | "onboarded_at"
     | "weekly_goal_days"
   >
 >;
 
 const COLUMNS =
-  "id, full_name, test_type, target_band, exam_date, daily_minutes, explanation_lang, onboarded_at, plan_status, speaking_credits, writing_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, placement_band, placement_skills, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
+  "id, full_name, test_type, target_band, exam_date, daily_minutes, onboarded_at, plan_status, speaking_credits, writing_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, placement_band, placement_skills, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
 
 export function useProfile() {
   const userId = useAuthStore((s) => s.session?.user.id);

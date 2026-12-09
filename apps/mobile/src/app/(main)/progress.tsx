@@ -3,10 +3,12 @@
 // the weak spots with a drill button, and the history.
 import { router } from "expo-router";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 
 import { Mascot } from "@/components/Mascot";
+import { SkeletonTile } from "@/components/Skeleton";
 import { TrendChart } from "@/components/TrendChart";
 import { type IconName, ListCard, ListRow, PageTitle, Screen, SectionLabel, Segmented, Tag } from "@/components/ui";
 import { type AttemptSummary, type Module, MODULES, useRecentAttempts, useWeaknesses } from "@/lib/practice";
@@ -16,16 +18,16 @@ import { tagLabel } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 
-const MODULE: Record<Module, { label: string; icon: IconName }> = {
-  listening: { label: "Listening", icon: "headset-outline" },
-  reading: { label: "Reading", icon: "book-outline" },
-  writing: { label: "Writing", icon: "create-outline" },
-  speaking: { label: "Speaking", icon: "chatbubble-outline" },
+const ICON: Record<Module, IconName> = {
+  listening: "headset-outline",
+  reading: "book-outline",
+  writing: "create-outline",
+  speaking: "chatbubble-outline",
 };
 const RANGES = [
-  { value: "7", label: "7 days", days: 7 },
-  { value: "30", label: "30 days", days: 30 },
-  { value: "all", label: "All time", days: 100000 },
+  { value: "7", label: "progress.days7", days: 7 },
+  { value: "30", label: "progress.days30", days: 30 },
+  { value: "all", label: "progress.allTime", days: 100000 },
 ] as const;
 type Range = (typeof RANGES)[number]["value"];
 
@@ -53,6 +55,7 @@ function skillBands(all: AttemptSummary[], m: Module) {
 }
 
 export default function Progress() {
+  const { t } = useTranslation();
   const attempts = useRecentAttempts(200);
   const weaknesses = useWeaknesses(3);
   const { data: profile } = useProfile();
@@ -69,39 +72,39 @@ export default function Progress() {
   const avg = list.length ? list.reduce((s, a) => s + a.overall_band, 0) / list.length : null;
   const change = trend.length >= 2 ? trend[trend.length - 1] - trend[0] : null;
   const latest = (m: Module) => all.find((a) => a.module === m)?.overall_band;
-  const rangeLabel = RANGES.find((r) => r.value === range)!.label.toLowerCase();
+  const rangeLabel = t(RANGES.find((r) => r.value === range)!.label).toLowerCase();
   const measured = MODULES.filter((m) => latest(m) !== undefined);
   const weakest = measured.length > 1 ? [...measured].sort((a, b) => (latest(a) ?? 0) - (latest(b) ?? 0))[0] : null;
 
   return (
     <Screen bottomInset={false}>
       <View className="px-1 pb-4 pt-2">
-        <PageTitle title="Progress" subtitle="Your bands over time, skill by skill" />
+        <PageTitle title={t("progress.title")} subtitle={t("progress.subtitle")} />
       </View>
 
       <View className="gap-3">
-        <Segmented options={RANGES.map(({ value, label }) => ({ value, label }))} value={range} onChange={setRange} />
+        <Segmented options={RANGES.map(({ value, label }) => ({ value, label: t(label) }))} value={range} onChange={setRange} />
 
-        {empty ? (
+        {attempts.isPending ? (
+          <SkeletonTile className="h-[230px]" lines={3} />
+        ) : empty ? (
           <View className="items-center gap-2 rounded-card bg-card p-6">
             <Mascot mood="think" size={64} />
-            <Text className="text-center font-semibold text-base text-ink">No scores yet</Text>
-            <Text className="text-center font-regular text-sm text-muted">
-              Finish a practice task and your band trend and weak spots show up here.
-            </Text>
+            <Text className="text-center font-semibold text-base text-ink">{t("progress.emptyTitle")}</Text>
+            <Text className="text-center font-regular text-sm text-muted">{t("progress.emptyBody")}</Text>
           </View>
         ) : (
           <View className="gap-3 rounded-card bg-card p-4">
             <View className="flex-row items-end">
               <View className="flex-1">
-                <Text className="font-regular text-caption text-muted">Average · {list.length} marked</Text>
+                <Text className="font-regular text-caption text-muted">{t("progress.average", { count: list.length })}</Text>
                 <Text className="font-bold text-[40px] leading-[44px] text-ink">{avg === null ? "–" : avg.toFixed(1)}</Text>
               </View>
               <View className="items-end gap-1 pb-1">
                 {change != null && change !== 0 ? (
-                  <Tag label={`${change > 0 ? "+" : ""}${change.toFixed(1)} in ${rangeLabel}`} tone={change > 0 ? "success" : "neutral"} />
+                  <Tag label={t("progress.change", { change: `${change > 0 ? "+" : ""}${change.toFixed(1)}`, range: rangeLabel })} tone={change > 0 ? "success" : "neutral"} />
                 ) : null}
-                <Text className="font-regular text-xs text-muted">Target {target.toFixed(1)}</Text>
+                <Text className="font-regular text-xs text-muted">{t("common.target", { band: target.toFixed(1) })}</Text>
               </View>
             </View>
             {trend.length > 0 ? <TrendChart bands={trend} target={target} /> : null}
@@ -110,7 +113,7 @@ export default function Progress() {
 
         {!empty ? (
           <>
-            <SectionLabel label="Skills" />
+            <SectionLabel label={t("progress.skills")} />
             <ListCard>
               {MODULES.map((m, i) => {
                 const b = latest(m);
@@ -120,11 +123,15 @@ export default function Progress() {
                     key={m}
                     className={cn("min-h-[58px] flex-row items-center gap-3 px-4 py-3", i < MODULES.length - 1 && "border-b border-line")}
                     accessible
-                    accessibilityLabel={`${MODULE[m].label}: ${b === undefined ? "not tried yet" : `band ${b.toFixed(1)}, target ${target.toFixed(1)}`}`}
+                    accessibilityLabel={
+                      b === undefined
+                        ? t("progress.skillLabelEmpty", { skill: t(`skills.${m}`) })
+                        : t("progress.skillLabel", { skill: t(`skills.${m}`), band: b.toFixed(1), target: target.toFixed(1) })
+                    }
                   >
                     <View className="flex-1">
-                      <Text className={cn("font-semibold text-[15px]", focus ? "text-brand-text" : "text-ink")}>{MODULE[m].label}</Text>
-                      {b === undefined ? <Text className="font-regular text-[13px] text-muted">Not tried yet</Text> : null}
+                      <Text className={cn("font-semibold text-[15px]", focus ? "text-brand-text" : "text-ink")}>{t(`skills.${m}`)}</Text>
+                      {b === undefined ? <Text className="font-regular text-[13px] text-muted">{t("progress.notTried")}</Text> : null}
                     </View>
                     <Sparkline bands={skillBands(all, m)} focus={focus} />
                     <Text className={cn("w-9 text-right font-bold text-base", focus ? "text-brand-text" : "text-ink")}>
@@ -139,7 +146,7 @@ export default function Progress() {
 
         {weaknesses.data && weaknesses.data.length > 0 ? (
           <>
-            <SectionLabel label="Weak spots to fix" />
+            <SectionLabel label={t("progress.weakSpots")} />
             <ListCard>
               {weaknesses.data.map((w, i, arr) => {
                 // With only a couple of answers a percentage ("0%") reads like a final score,
@@ -152,8 +159,8 @@ export default function Progress() {
                     icon="locate-outline"
                     tone={i === 0 ? "brand" : "neutral"}
                     title={tagLabel(w.skill_tag)}
-                    subtitle={early ? `${right} of ${w.total_attempts} right · early sign` : `${Math.round(w.accuracy_percent)}% right`}
-                    right={<Tag label="Drill" tone="brand" />}
+                    subtitle={early ? t("progress.earlySign", { right, total: w.total_attempts }) : t("progress.percentRight", { percent: Math.round(w.accuracy_percent) })}
+                    right={<Tag label={t("progress.drill")} tone="brand" />}
                     onPress={() => router.push({ pathname: "/drills", params: { tag: w.skill_tag } })}
                     last={i === arr.length - 1}
                   />
@@ -165,13 +172,13 @@ export default function Progress() {
 
         {list.length > 0 ? (
           <>
-            <SectionLabel label="History" />
+            <SectionLabel label={t("progress.history")} />
             <ListCard>
               {list.slice(0, 30).map((a, i, arr) => (
                 <ListRow
                   key={a.id}
-                  icon={MODULE[a.module].icon}
-                  title={MODULE[a.module].label}
+                  icon={ICON[a.module]}
+                  title={t(`skills.${a.module}`)}
                   subtitle={shortDate(a.created_at)}
                   last={i === arr.length - 1}
                   onPress={() => router.push({ pathname: "/review/[id]", params: { id: a.id } })}

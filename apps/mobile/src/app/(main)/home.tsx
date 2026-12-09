@@ -7,11 +7,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { InkDots } from "@/components/InkDots";
 import { Grid } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
+import { SkeletonPage, SkeletonTile } from "@/components/Skeleton";
 import { type IconName, ListCard, ListRow, Screen, SectionLabel, Tag, Tile, type Tone } from "@/components/ui";
 import { officialBand } from "@/lib/placement";
 import { type AttemptSummary, useRecentAttempts, useWeaknesses } from "@/lib/practice";
@@ -25,13 +27,13 @@ import { cn } from "@/lib/utils";
 import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const KIND: Record<RoadmapTask["kind"], { label: string; icon: IconName; tone: Tone }> = {
-  micro: { label: "Drill", icon: "flash-outline", tone: "brand" },
-  active: { label: "Practice", icon: "create-outline", tone: "neutral" },
-  vocab: { label: "Speed drill", icon: "text-outline", tone: "neutral" },
+const KIND: Record<RoadmapTask["kind"], { label: "today.drill" | "today.practice" | "today.speedDrill"; icon: IconName; tone: Tone }> = {
+  micro: { label: "today.drill", icon: "flash-outline", tone: "brand" },
+  active: { label: "today.practice", icon: "create-outline", tone: "neutral" },
+  vocab: { label: "today.speedDrill", icon: "text-outline", tone: "neutral" },
 };
 const MODULES = ["listening", "reading", "writing", "speaking"] as const;
-const MODULE: Record<string, string> = { listening: "Listening", reading: "Reading", writing: "Writing", speaking: "Speaking" };
+const isModule = (m: string): m is (typeof MODULES)[number] => (MODULES as readonly string[]).includes(m);
 
 /** Which days of the current Monday-to-Sunday week have at least one attempt. */
 export function weekActivity(attempts: { created_at: string }[], today = new Date()): boolean[] {
@@ -74,6 +76,9 @@ function StartPill({ label }: { label: string }) {
 }
 
 export default function Home() {
+  const { t } = useTranslation();
+  /** "Reading", or the task kind when the module is unknown. */
+  const moduleName = (m: string, kind: RoadmapTask["kind"]) => (isModule(m) ? t(`skills.${m}`) : t(KIND[kind].label));
   const { data: profile } = useProfile();
   const attempts = useRecentAttempts(60);
   const qc = useQueryClient();
@@ -107,7 +112,12 @@ export default function Home() {
     });
   }, [guest, userId, qc]);
 
-  if (!profile) return null;
+  if (!profile)
+    return (
+      <Screen bottomInset={false}>
+        <SkeletonPage tiles={4} />
+      </Screen>
+    );
 
   // Guests have no name yet.
   const firstName = profile.full_name?.split(" ")[0];
@@ -120,8 +130,8 @@ export default function Home() {
   const atRisk = profile.streak_count > 0 && !practisedToday;
   const savedByFreeze = freezeJustUsed(profile.last_freeze_used_on) && profile.streak_count > 1;
   const tasks = roadmap.data?.tasks ?? [];
-  const next = tasks.find((t) => !t.done);
-  const minutesLeft = tasks.filter((t) => !t.done).reduce((m, t) => m + t.minutes, 0);
+  const next = tasks.find((x) => !x.done);
+  const minutesLeft = tasks.filter((x) => !x.done).reduce((m, x) => m + x.minutes, 0);
   const checkDone = Object.keys(bandCheck.data ?? {}).length;
   const weak = weaknesses.data ?? [];
   const weakest = weak[0];
@@ -132,28 +142,33 @@ export default function Home() {
   // The session tile: the band check first, then today's next step, then "all done".
   const session = !bandCheckDone
     ? {
-        caption: "Start here",
-        title: checkDone > 0 ? `Band check · ${checkDone} of 4 done` : profile.placement_band != null ? "Confirm your band" : "Find your starting band",
-        chips: ["All 4 skills", "Free", "15 min"],
-        cta: checkDone > 0 ? "Continue" : "Start",
+        caption: t("today.startHere"),
+        title:
+          checkDone > 0
+            ? t("today.bandCheckProgress", { done: checkDone })
+            : profile.placement_band != null
+              ? t("today.confirmBand")
+              : t("today.findBand"),
+        chips: [t("today.allSkills"), t("common.free"), t("today.fifteenMin")],
+        cta: checkDone > 0 ? t("common.continue") : t("common.start"),
         mood: "hello" as const,
         go: () => router.push("/band-check"),
       }
     : next
       ? {
-          caption: "Today's session",
-          title: `${tasks.filter((t) => !t.done).length} ${tasks.filter((t) => !t.done).length === 1 ? "step" : "steps"} · ${minutesLeft} min`,
-          chips: tasks.filter((t) => !t.done).map((t) => (t.kind === "micro" ? "Drill" : (MODULE[t.module] ?? KIND[t.kind].label))),
-          cta: tasks.some((t) => t.done) ? "Continue" : "Start",
+          caption: t("today.session"),
+          title: t("today.steps", { count: tasks.filter((x) => !x.done).length, minutes: minutesLeft }),
+          chips: tasks.filter((x) => !x.done).map((x) => (x.kind === "micro" ? t("today.drill") : moduleName(x.module, x.kind))),
+          cta: tasks.some((x) => x.done) ? t("common.continue") : t("common.start"),
           mood: "hello" as const,
           go: () => openTask(next),
         }
       : roadmap.data?.is_completed
         ? {
-            caption: "Today's session",
-            title: "All done for today",
-            chips: ["See you tomorrow"],
-            cta: "Practise more",
+            caption: t("today.session"),
+            title: t("today.allDone"),
+            chips: [t("today.seeYouTomorrow")],
+            cta: t("today.practiseMore"),
             mood: "celebrate" as const,
             go: () => router.push("/practice"),
           }
@@ -165,16 +180,16 @@ export default function Home() {
       <View className="flex-row items-center gap-3 px-1 pb-3 pt-2">
         <View className="flex-1">
           <Text className="font-bold text-title text-ink" numberOfLines={1}>
-            {firstName ? `Hi, ${firstName}` : "Hi there"}
+            {firstName ? t("today.hi", { name: firstName }) : t("today.hiThere")}
           </Text>
           <Text className="font-regular text-body text-muted">
-            {examIn === null ? "Set your exam date in Profile" : examIn === 0 ? "Exam day. You've got this!" : `Exam in ${examIn} days`}
+            {examIn === null ? t("today.noExamDate") : examIn === 0 ? t("today.examDay") : t("today.examIn", { count: examIn })}
           </Text>
         </View>
         <Pressable
           onPress={() => router.push("/profile")}
           accessibilityRole="button"
-          accessibilityLabel="Profile and settings"
+          accessibilityLabel={t("tabs.profileAndSettings")}
           className="h-11 w-11 items-center justify-center rounded-full bg-card active:opacity-80"
         >
           <Text className="font-semibold text-base text-ink">{initial}</Text>
@@ -197,38 +212,42 @@ export default function Home() {
             <Mascot mood={atRisk && session.mood === "hello" ? "sleepy" : session.mood} size={76} />
           </Tile>
         ) : (
-          <View className="rounded-card bg-card p-4">
-            <Text className="font-regular text-body text-muted">{roadmap.isError ? "Couldn't load today's plan. Pull down to retry." : "Building your plan..."}</Text>
-          </View>
+          roadmap.isError ? (
+            <View className="rounded-card bg-card p-4">
+              <Text className="font-regular text-body text-muted">{t("today.planError")}</Text>
+            </View>
+          ) : (
+            <SkeletonTile className="h-[150px]" lines={3} />
+          )
         )}
 
         <Grid>
-          <Tile onPress={() => router.push("/progress")} label={`Band estimate ${estimate != null ? estimate.toFixed(1) : "not measured yet"}, target ${profile.target_band.toFixed(1)}`} className="h-[146px] justify-between">
-            <Text className="font-regular text-caption text-muted">Band estimate</Text>
+          <Tile onPress={() => router.push("/progress")} label={t("today.bandEstimateLabel", { band: estimate != null ? estimate.toFixed(1) : t("today.notMeasured"), target: profile.target_band.toFixed(1) })} className="h-[146px] justify-between">
+            <Text className="font-regular text-caption text-muted">{t("today.bandEstimate")}</Text>
             <Text className="font-bold text-display text-ink">{estimate != null ? estimate.toFixed(1) : "–"}</Text>
-            <Text className="font-semibold text-xs text-ink">Target {profile.target_band.toFixed(1)}</Text>
+            <Text className="font-semibold text-xs text-ink">{t("common.target", { band: profile.target_band.toFixed(1) })}</Text>
           </Tile>
           <View
             className="h-[146px] justify-between rounded-card bg-card p-4"
             accessible
-            accessibilityLabel={`${profile.streak_count} day streak${atRisk ? ". Practise today to keep it" : ""}`}
+            accessibilityLabel={`${t("today.streakLabel", { count: profile.streak_count })}${atRisk ? `. ${t("today.keepStreak")}` : ""}`}
           >
-            <Text className="font-regular text-caption text-muted">{atRisk ? "Practise today to keep it" : "Streak"}</Text>
+            <Text className="font-regular text-caption text-muted">{atRisk ? t("today.keepStreak") : t("today.streak")}</Text>
             <Text className="font-bold text-display text-ink">
               {profile.streak_count}
-              <Text className="font-medium text-lg text-ink"> {profile.streak_count === 1 ? "day" : "days"}</Text>
+              <Text className="font-medium text-lg text-ink"> {t("today.days", { count: profile.streak_count })}</Text>
             </Text>
             <InkDots days={week} width={136} />
           </View>
         </Grid>
 
-        <Tile onPress={() => router.push("/progress")} label="Your band in each skill" className="flex-row gap-2 py-3.5">
+        <Tile onPress={() => router.push("/progress")} label={t("today.skillBands")} className="flex-row gap-2 py-3.5">
           {MODULES.map((m) => {
             const b = bands.get(m);
             const focus = m === focusModule && bands.size > 1;
             return (
               <View key={m} className="flex-1 gap-0.5">
-                <Text className="font-regular text-xs text-muted">{MODULE[m]}</Text>
+                <Text className="font-regular text-xs text-muted">{t(`skills.${m}`)}</Text>
                 <Text className={cn("font-bold text-[22px]", focus ? "text-brand-text" : "text-ink")}>{b != null ? b.toFixed(1) : "–"}</Text>
               </View>
             );
@@ -239,15 +258,15 @@ export default function Home() {
           <Tile
             tone="brand"
             onPress={() => router.push({ pathname: "/drills", params: { tag: weakest.skill_tag } })}
-            label={`Your weak spot: ${tagLabel(weakest.skill_tag)}. Fix it.`}
+            label={t("today.weakSpotLabel", { skill: tagLabel(weakest.skill_tag) })}
             className="flex-row items-center gap-3"
           >
             <View className="flex-1 gap-0.5">
-              <Text className="font-regular text-xs text-white/85">Your weak spot · {Math.round(weakest.accuracy_percent)}% right</Text>
+              <Text className="font-regular text-xs text-white/85">{t("today.weakSpot", { percent: Math.round(weakest.accuracy_percent) })}</Text>
               <Text className="font-semibold text-[17px] text-white">{tagLabel(weakest.skill_tag)}</Text>
             </View>
             <View className="rounded-full bg-white/20 px-3 py-1.5">
-              <Text className="font-semibold text-xs text-white">Fix it</Text>
+              <Text className="font-semibold text-xs text-white">{t("today.fixIt")}</Text>
             </View>
           </Tile>
         ) : null}
@@ -258,16 +277,16 @@ export default function Home() {
               <ListRow
                 icon="snow-outline"
                 tone="brand"
-                title={`A freeze saved your ${profile.streak_count}-day streak`}
-                subtitle="You earn one every 7 days of streak"
+                title={t("today.freezeSaved", { count: profile.streak_count })}
+                subtitle={t("today.freezeHow")}
                 last={!guest}
               />
             ) : null}
             {guest ? (
               <ListRow
                 icon="cloud-upload-outline"
-                title="Save your progress"
-                subtitle="Your band and plan aren't saved to an account yet"
+                title={t("today.saveProgress")}
+                subtitle={t("today.notSaved")}
                 right={<Ionicons name="chevron-forward" size={18} color={colors.muted} />}
                 onPress={() => router.push("/save-progress")}
                 last
@@ -279,22 +298,22 @@ export default function Home() {
         {bandCheckDone && tasks.length ? (
           <>
             <SectionLabel
-              label="Today's steps"
-              right={roadmap.data ? <Text className="font-regular text-caption text-muted">{roadmap.data.completed_count} of 3 done</Text> : null}
+              label={t("today.stepsTitle")}
+              right={roadmap.data ? <Text className="font-regular text-caption text-muted">{t("today.stepsDone", { done: roadmap.data.completed_count })}</Text> : null}
             />
             <ListCard>
-              {tasks.map((t, i) => {
-                const kind = KIND[t.kind];
-                const what = t.kind === "micro" && t.skill_tag ? tagLabel(t.skill_tag) : t.title;
+              {tasks.map((task, i) => {
+                const kind = KIND[task.kind];
+                const what = task.kind === "micro" && task.skill_tag ? tagLabel(task.skill_tag) : task.title;
                 return (
                   <ListRow
-                    key={`${t.kind}-${t.test_id}`}
-                    icon={t.done ? "checkmark" : t.kind === "active" && t.module === "speaking" ? "mic-outline" : kind.icon}
-                    tone={t.done ? "success" : t === next ? "brand" : kind.tone}
-                    title={`${MODULE[t.module] ?? kind.label} · ${what}`}
-                    subtitle={t.done ? "Done · tap to review" : `${t.minutes} min · ${taskReason(t, weak).split(". ")[0].replace(/\.$/, "")}`}
-                    right={t.done ? null : <IconChipArrow />}
-                    onPress={() => openTask(t)}
+                    key={`${task.kind}-${task.test_id}`}
+                    icon={task.done ? "checkmark" : task.kind === "active" && task.module === "speaking" ? "mic-outline" : kind.icon}
+                    tone={task.done ? "success" : task === next ? "brand" : kind.tone}
+                    title={`${moduleName(task.module, task.kind)} · ${what}`}
+                    subtitle={task.done ? t("today.stepDone") : `${t("common.minutes", { count: task.minutes })} · ${taskReason(task, weak).split(". ")[0].replace(/\.$/, "")}`}
+                    right={task.done ? null : <IconChipArrow />}
+                    onPress={() => openTask(task)}
                     last={i === tasks.length - 1}
                   />
                 );

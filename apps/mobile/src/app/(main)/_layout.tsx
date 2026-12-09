@@ -7,6 +7,7 @@ import { router, Tabs } from "expo-router";
 // SDK 58 bundles React Navigation inside expo-router; this is where the tab bar type lives.
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -22,13 +23,14 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const TABS: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
-  home: { label: "Today", icon: "home-outline", activeIcon: "home" },
-  practice: { label: "Practice", icon: "disc-outline", activeIcon: "disc" },
-  progress: { label: "Progress", icon: "stats-chart-outline", activeIcon: "stats-chart" },
+const TABS: Record<string, { label: "tabs.today" | "tabs.practice" | "tabs.progress"; icon: IconName; activeIcon: IconName }> = {
+  home: { label: "tabs.today", icon: "home-outline", activeIcon: "home" },
+  practice: { label: "tabs.practice", icon: "disc-outline", activeIcon: "disc" },
+  progress: { label: "tabs.progress", icon: "stats-chart-outline", activeIcon: "stats-chart" },
 };
 
 function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { colors } = useAppTheme();
   // Profile is a page of its own (with a back button), so the bar steps aside there.
@@ -49,7 +51,7 @@ function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
             <Pressable
               key={route.key}
               accessibilityRole="tab"
-              accessibilityLabel={tab.label}
+              accessibilityLabel={t(tab.label)}
               accessibilityState={{ selected: focused }}
               onPress={() => {
                 if (!focused) navigateToTab(route.key);
@@ -57,7 +59,7 @@ function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
               className="h-full flex-1 items-center justify-center gap-0.5"
             >
               <Ionicons name={focused ? tab.activeIcon : tab.icon} size={22} color={focused ? brand.blue : colors.muted} />
-              <Text className={cn("text-[11px]", focused ? "font-bold text-brand-text" : "font-medium text-muted")}>{tab.label}</Text>
+              <Text className={cn("text-[11px]", focused ? "font-bold text-brand-text" : "font-medium text-muted")}>{t(tab.label)}</Text>
             </Pressable>
           );
         })}
@@ -68,6 +70,7 @@ function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
 
 /** Desktop web (1024px+): a left sidebar with labels instead of the floating pill. */
 function SideBar({ state, navigateToTab }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const { data: profile } = useProfile();
   const email = useAuthStore((s) => s.session?.user.email);
   const { colors } = useAppTheme();
@@ -87,7 +90,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
               <Pressable
                 key={route.key}
                 accessibilityRole="tab"
-                accessibilityLabel={tab.label}
+                accessibilityLabel={t(tab.label)}
                 accessibilityState={{ selected: focused }}
                 onPress={() => {
                   if (!focused) navigateToTab(route.key);
@@ -98,7 +101,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
                 )}
               >
                 <Ionicons name={focused ? tab.activeIcon : tab.icon} size={20} color={focused ? brand.blueText : colors.ink} />
-                <Text className={cn("font-semibold text-sm", focused ? "text-brand-text" : "text-ink")}>{tab.label}</Text>
+                <Text className={cn("font-semibold text-sm", focused ? "text-brand-text" : "text-ink")}>{t(tab.label)}</Text>
               </Pressable>
             );
           })}
@@ -107,7 +110,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
       <Pressable
         onPress={() => router.push("/profile")}
         accessibilityRole="button"
-        accessibilityLabel="Profile and settings"
+        accessibilityLabel={t("tabs.profileAndSettings")}
         className="cursor-pointer flex-row items-center gap-3 rounded-field bg-field p-3 hover:opacity-90"
       >
         <View className="h-9 w-9 items-center justify-center rounded-full bg-card">
@@ -115,7 +118,7 @@ function SideBar({ state, navigateToTab }: BottomTabBarProps) {
         </View>
         <View className="flex-1">
           <Text className="font-semibold text-sm text-ink" numberOfLines={1}>
-            {profile?.full_name ?? "Student"}
+            {profile?.full_name ?? t("common.student")}
           </Text>
           <Text className="font-regular text-xs text-muted" numberOfLines={1}>
             {email}
@@ -138,6 +141,7 @@ function useSessionUpkeep() {
 }
 
 export default function MainLayout() {
+  const { t } = useTranslation();
   const { isDesktop } = useBreakpoint();
   useSessionUpkeep();
   return (
@@ -149,11 +153,11 @@ export default function MainLayout() {
       }}
       tabBar={(props) => (isDesktop ? <SideBar {...props} /> : <BottomBar {...props} />)}
     >
-      <Tabs.Screen name="home" options={{ title: "Today" }} />
-      <Tabs.Screen name="practice" options={{ title: "Practice" }} />
-      <Tabs.Screen name="progress" options={{ title: "Progress" }} />
+      <Tabs.Screen name="home" options={{ title: t("tabs.today") }} />
+      <Tabs.Screen name="practice" options={{ title: t("tabs.practice") }} />
+      <Tabs.Screen name="progress" options={{ title: t("tabs.progress") }} />
       {/* Reached from the avatar; hidden from the tab bar. */}
-      <Tabs.Screen name="profile" options={{ title: "Profile", href: null }} />
+      <Tabs.Screen name="profile" options={{ title: t("tabs.profile"), href: null }} />
     </Tabs>
   );
 }

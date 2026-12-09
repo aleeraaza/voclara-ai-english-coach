@@ -12,7 +12,6 @@ import { Mascot } from "@/components/Mascot";
 import { Button, IconButton, Pill, Tag } from "@/components/ui";
 import { speakLine, speakersOf, stopSpeaking } from "@/features/exam/speech";
 import { splitHighlight } from "@/lib/exam";
-import { useProfile } from "@/lib/profile";
 import { MODULE_LABEL, tagLabel } from "@/lib/tags";
 import type { AttemptReview, Question, QuestionResult } from "@/lib/tests";
 import { cn } from "@/lib/utils";
@@ -38,7 +37,6 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   const insets = useSafeAreaInsets();
   const { isTablet, isDesktop } = useBreakpoint();
   const { colors } = useAppTheme();
-  const { data: profile } = useProfile();
   const results = useMemo(() => review.results ?? [], [review.results]);
   const mistakes = results.filter((r) => !r.correct);
   const [onlyMistakes, setOnlyMistakes] = useState(mistakes.length > 0);
@@ -48,7 +46,6 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   const question = review.questions.find((q) => q.id === current?.id);
   const isListening = review.module === "listening";
   const speakers = speakersOf(review.transcript);
-  const urdu = profile?.explanation_lang === "ur_hi";
   const drillTag = weakestTag(results);
   const title = review.test_title ?? MODULE_LABEL[review.module];
 
@@ -127,14 +124,11 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
             <Text className="font-bold text-sm text-accent-text">Trap alert: {current.trap}</Text>
           ) : null}
           <Text className="font-regular text-sm text-ink">{current.explanation}</Text>
-          {urdu && current.explanation_ur ? (
-            <Text className="font-regular text-sm italic text-muted">{current.explanation_ur}</Text>
-          ) : null}
         </View>
       </View>
     </View>
   ) : (
-    <View className="items-center gap-2 rounded-card border-2 border-line bg-card p-6">
+    <View className="items-center gap-2 rounded-card bg-field p-6">
       <Mascot mood="celebrate" size={70} />
       <Text className="font-bold text-lg text-ink">No mistakes!</Text>
     </View>

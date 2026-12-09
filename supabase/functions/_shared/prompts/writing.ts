@@ -1,6 +1,6 @@
 // Writing examiner prompt from PRD 10.1. Bump the version whenever the text changes:
 // it is saved on every graded attempt.
-export const WRITING_PROMPT_VERSION = "writing-v1";
+export const WRITING_PROMPT_VERSION = "writing-v2";
 
 export const WRITING_WEAKNESS_TAGS = [
   "writing_task_response",
@@ -36,8 +36,8 @@ export const WRITING_SYSTEM_PROMPT = `You are a strict, experienced IELTS-style 
 - Band 7.5+: Consistently controlled, precise vocabulary, rare non-systematic errors.
 
 ### LANGUAGE INSTRUCTION
-- If explanation_lang is "en": Write all feedback and explanations in simple, plain English (easy for a Band 5.5 student to understand).
-- If explanation_lang is "ur_hi": Write explanations in simple English with a short Roman Urdu/Hindi clarification in brackets for complex grammar rules.
+- Write all feedback and explanations in simple, plain English (easy for a Band 5.5 student to understand).
+- The student may live in any country: never assume their first language, and use examples that work for everyone.
 
 ### ALLOWED WEAKNESS TAGS (PICK EXACTLY ONE FOR top_weakness_tag)
 ${WRITING_WEAKNESS_TAGS.map((t) => `- ${t}`).join("\n")}
@@ -72,13 +72,11 @@ export function writingUserMessage(input: {
   promptText: string;
   essay: string;
   wordCount: number;
-  explanationLang: "en" | "ur_hi";
 }): string {
   return JSON.stringify({
     task_type: input.taskType,
     prompt_text: input.promptText,
     student_essay: input.essay,
     word_count: input.wordCount,
-    explanation_lang: input.explanationLang,
   });
 }

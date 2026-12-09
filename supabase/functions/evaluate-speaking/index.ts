@@ -78,12 +78,6 @@ serve(async (req) => {
   if (testErr) throw testErr;
   if (!test || test.module !== "speaking") throw new HttpError(404, "not_found", "Speaking task not found.");
 
-  const { data: profile, error: profileErr } = await db
-    .from("users")
-    .select("explanation_lang")
-    .eq("id", user.id)
-    .single();
-  if (profileErr) throw profileErr;
 
   // Download before charging, so a missing upload costs nothing.
   const audio = await Promise.all(
@@ -157,7 +151,6 @@ serve(async (req) => {
         text: speakingUserMessage({
           parts: parts.map(({ part, questions, transcript, duration_seconds }) => ({ part, questions, transcript, duration_seconds })),
           metrics,
-          explanationLang: profile.explanation_lang === "ur_hi" ? "ur_hi" : "en",
         }),
       },
     ])) as Record<string, any>;

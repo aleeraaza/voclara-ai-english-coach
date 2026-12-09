@@ -3,6 +3,7 @@
 // then quick drills and a way back to your last mistakes.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 import { Grid, useBreakpoint } from "@/components/layout";
@@ -13,11 +14,11 @@ import { useProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const SKILLS: { module: Module; title: string; icon: IconName }[] = [
-  { module: "listening", title: "Listening", icon: "headset-outline" },
-  { module: "reading", title: "Reading", icon: "book-outline" },
-  { module: "writing", title: "Writing", icon: "create-outline" },
-  { module: "speaking", title: "Speaking", icon: "chatbubble-outline" },
+const SKILLS: { module: Module; icon: IconName }[] = [
+  { module: "listening", icon: "headset-outline" },
+  { module: "reading", icon: "book-outline" },
+  { module: "writing", icon: "create-outline" },
+  { module: "speaking", icon: "chatbubble-outline" },
 ];
 
 /** Average of the last 3 bands in a skill, rounded the IELTS way. */
@@ -27,6 +28,7 @@ function recentBand(attempts: AttemptSummary[], m: Module): number | null {
 }
 
 export default function Practice() {
+  const { t } = useTranslation();
   const counts = useModuleCounts();
   const { data: profile } = useProfile();
   const recent = useRecentAttempts(40);
@@ -45,18 +47,20 @@ export default function Practice() {
   function caption(m: Module) {
     const band = bands[m];
     if (m === "writing" || m === "speaking") {
-      const left = pro ? "unlimited" : `${(m === "writing" ? profile?.writing_credits : profile?.speaking_credits) ?? 0} checks left`;
-      return band != null ? `${band.toFixed(1)} · ${left}` : `AI marked · ${left}`;
+      const left = pro
+        ? t("practice.unlimited")
+        : t("practice.checksLeft", { count: (m === "writing" ? profile?.writing_credits : profile?.speaking_credits) ?? 0 });
+      return band != null ? `${band.toFixed(1)} · ${left}` : t("practice.aiMarked", { left });
     }
     const n = counts.data?.[m];
-    const sets = n === undefined ? "" : `${n} ${m === "listening" ? "tests" : "passages"}`;
-    return band != null ? `${band.toFixed(1)}${m === weakest ? " · weakest" : sets ? ` · ${sets}` : ""}` : sets || " ";
+    const sets = n === undefined ? "" : m === "listening" ? t("practice.tests", { count: n }) : t("practice.passages", { count: n });
+    return band != null ? `${band.toFixed(1)}${m === weakest ? ` · ${t("practice.weakest")}` : sets ? ` · ${sets}` : ""}` : sets || " ";
   }
 
   return (
     <Screen bottomInset={false}>
       <View className="px-1 pb-4 pt-2">
-        <PageTitle title="Practice" subtitle="Exam tasks, marked with proof" />
+        <PageTitle title={t("practice.title")} subtitle={t("practice.subtitle")} />
       </View>
 
       <View className="gap-3">
@@ -67,12 +71,12 @@ export default function Practice() {
               <Tile
                 key={s.module}
                 onPress={() => router.push({ pathname: "/sets/[module]", params: { module: s.module } })}
-                label={`${s.title}. ${caption(s.module)}`}
+                label={`${t(`skills.${s.module}`)}. ${caption(s.module)}`}
                 className={cn("gap-3.5 border-2", focus ? "border-brand" : "border-transparent")}
               >
                 <IconChip icon={s.icon} tone={focus ? "brand" : "neutral"} size={40} />
                 <View className="gap-0.5">
-                  <Text className="font-semibold text-[16px] text-ink">{s.title}</Text>
+                  <Text className="font-semibold text-[16px] text-ink">{t(`skills.${s.module}`)}</Text>
                   <Text className={cn("font-regular text-caption", focus ? "text-brand-text" : "text-muted")} numberOfLines={1}>
                     {caption(s.module)}
                   </Text>
@@ -82,42 +86,42 @@ export default function Practice() {
           })}
         </Grid>
 
-        <Tile tone="dark" onPress={() => router.push("/mock")} label="Full mock test. All 4 skills, real timing." className="flex-row items-center gap-3">
+        <Tile tone="dark" onPress={() => router.push("/mock")} label={`${t("practice.mockCaption")}. ${t("practice.mockTitle")}`} className="flex-row items-center gap-3">
           <View className="flex-1 gap-0.5">
-            <Text className="font-regular text-xs text-white/70">Full mock test</Text>
-            <Text className="font-semibold text-[18px] text-white">All 4 skills, real timing</Text>
-            <Text className="font-regular text-xs text-white/70">About 2 h 45 min · full report</Text>
+            <Text className="font-regular text-xs text-white/70">{t("practice.mockCaption")}</Text>
+            <Text className="font-semibold text-[18px] text-white">{t("practice.mockTitle")}</Text>
+            <Text className="font-regular text-xs text-white/70">{t("practice.mockSub")}</Text>
           </View>
           {pro ? (
             <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
           ) : (
             <View className="rounded-full bg-white/15 px-3 py-1.5">
-              <Text className="font-semibold text-xs text-white">Pro</Text>
+              <Text className="font-semibold text-xs text-white">{t("common.pro")}</Text>
             </View>
           )}
         </Tile>
 
-        <SectionLabel label="More practice" />
+        <SectionLabel label={t("practice.more")} />
         <ListCard>
           <ListRow
             icon="flash-outline"
             tone="brand"
-            title="Quick drills"
-            subtitle="5-minute fixes for your weak spots"
+            title={t("practice.drills")}
+            subtitle={t("practice.drillsSub")}
             right={chevron}
             onPress={() => router.push("/drills")}
           />
           <ListRow
             icon="speedometer-outline"
-            title={profile?.diagnostic_completed_at ? "Band check results" : "Free band check"}
-            subtitle="All 4 skills in about 15 minutes"
-            right={profile?.diagnostic_completed_at ? chevron : <Tag label="Free" tone="brand" />}
+            title={profile?.diagnostic_completed_at ? t("practice.bandCheckResults") : t("practice.bandCheck")}
+            subtitle={t("practice.bandCheckSub")}
+            right={profile?.diagnostic_completed_at ? chevron : <Tag label={t("common.free")} tone="brand" />}
             onPress={() => router.push("/band-check")}
           />
           <ListRow
             icon="refresh-outline"
-            title="Recent mistakes"
-            subtitle={lastObjective ? "Review your last Listening or Reading test" : "Take a Listening or Reading test first"}
+            title={t("practice.mistakes")}
+            subtitle={lastObjective ? t("practice.mistakesSub") : t("practice.mistakesEmpty")}
             right={lastObjective ? chevron : undefined}
             onPress={lastObjective ? () => router.push({ pathname: "/review/[id]", params: { id: lastObjective.id } }) : undefined}
             last
@@ -125,7 +129,7 @@ export default function Practice() {
         </ListCard>
 
         {counts.isError ? (
-          <Text className="px-1 font-regular text-sm text-danger">Couldn&apos;t load practice sets. Check your connection.</Text>
+          <Text className="px-1 font-regular text-sm text-danger">{t("practice.loadError")}</Text>
         ) : null}
       </View>
     </Screen>

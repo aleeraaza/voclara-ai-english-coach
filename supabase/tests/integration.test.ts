@@ -145,7 +145,7 @@ Deno.test("writing: band check is free, then credits are used up, then 402", opt
   assertEquals(out.error?.error, "no_credits");
 
   const { data: attempt } = await db.from("user_attempts").select("prompt_version, context").eq("module", "writing").eq("context", "diagnostic").single();
-  assertEquals(attempt!.prompt_version, "writing-v1");
+  assertEquals(attempt!.prompt_version, "writing-v2");
 });
 
 Deno.test("speaking: upload, grade (fake), credit spent, own folder only", opts, async () => {

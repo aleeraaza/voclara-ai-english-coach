@@ -1,11 +1,11 @@
 // The quick-check result: the starting band as an honest range, one row per skill with a
 // bar, and the 2 weak spots to fix first. The top part (with the app name) is also the
 // image people share. Clearly labelled as an estimate; the full band check goes deeper.
-import * as Haptics from "expo-haptics";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
+import { haptic } from "@/lib/motion";
 import { Mascot } from "@/components/Mascot";
 import { Button, type IconName, IconChip, ListCard, Notice, Screen } from "@/components/ui";
 import { shareCard } from "@/features/share/share";
@@ -67,7 +67,7 @@ export function ResultReveal({
   const days = daysUntil(examDate ?? null);
 
   useEffect(() => {
-    const t = setTimeout(() => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined), 900);
+    const t = setTimeout(haptic.success, 900);
     return () => clearTimeout(t);
   }, []);
 

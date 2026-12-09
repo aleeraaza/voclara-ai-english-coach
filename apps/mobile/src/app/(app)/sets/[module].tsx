@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { SkeletonTile } from "@/components/Skeleton";
 import { Chip, PageTitle, Screen, Tag, Tile, TopBar } from "@/components/ui";
 import { officialBand } from "@/lib/placement";
 import { type Module, useRecentAttempts } from "@/lib/practice";
@@ -99,7 +100,7 @@ export default function SetList() {
               ))}
         </View>
 
-        {list.isPending ? <Text className="px-1 font-regular text-sm text-muted">Loading sets...</Text> : null}
+        {list.isPending ? [0, 1, 2].map((i) => <SkeletonTile key={i} />) : null}
         {list.isError ? <Text className="px-1 font-regular text-sm text-danger">Couldn&apos;t load sets. Check your connection.</Text> : null}
         {list.isSuccess && !sets.length ? <Text className="px-1 font-regular text-sm text-muted">Nothing here yet.</Text> : null}
 

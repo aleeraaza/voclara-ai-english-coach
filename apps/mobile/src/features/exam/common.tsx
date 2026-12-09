@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
+import { haptic } from "@/lib/motion";
 import { Mascot, type MascotMood } from "@/components/Mascot";
 import { IconButton, Tag } from "@/components/ui";
 import { confirmAsync } from "@/lib/confirm";
@@ -39,6 +40,7 @@ export function ExamBuddy({ progress, total, secondsLeft }: { progress: number; 
 
 /** Where to go once an attempt is saved. */
 export function goAfterAttempt(attemptId: string, context: AttemptContext, mockId?: string | null) {
+  haptic.success(); // the task is done
   if (mockId) router.replace({ pathname: "/mock/[id]", params: { id: mockId } });
   else if (context === "diagnostic") router.replace("/band-check");
   else router.replace({ pathname: "/review/[id]", params: { id: attemptId } });

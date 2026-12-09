@@ -6,6 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { type ComponentProps, type ReactNode, type Ref, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, type TextInputInstance, type TextInputProps, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button as ShadButton } from "@/components/shadcn/button";
@@ -15,6 +16,7 @@ import { Label } from "@/components/shadcn/label";
 import { Progress } from "@/components/shadcn/progress";
 import { Separator } from "@/components/shadcn/separator";
 import { Text as ShadText } from "@/components/shadcn/text";
+import { usePressScale } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
@@ -190,10 +192,13 @@ export function Button({
   }[v];
   const text = { primary: "text-on-inverse", brand: "text-white", outline: "text-ink", ghost: "text-ink", danger: "text-white" }[v];
   const fg = { primary: colors.onInverse, brand: brand.white, outline: colors.ink, ghost: colors.ink, danger: brand.white }[v];
+  const press = usePressScale();
   return (
+    <Animated.View style={press.style}>
     <ShadButton
       variant={shadVariant[v]}
       onPress={onPress}
+      {...press.handlers}
       disabled={inactive}
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
@@ -214,6 +219,7 @@ export function Button({
         </>
       )}
     </ShadButton>
+    </Animated.View>
   );
 }
 
@@ -341,15 +347,20 @@ export function Tile({
   className?: string;
   tone?: TileTone;
 }) {
+  // The squeeze sits on a wrapper so the tile's own layout classes stay on the Pressable.
+  const press = usePressScale(0.98);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      className={cn("rounded-card p-4 active:opacity-80", tileBg[tone], web("cursor-pointer transition-opacity hover:opacity-90"), className)}
-    >
-      {children}
-    </Pressable>
+    <Animated.View style={press.style}>
+      <Pressable
+        onPress={onPress}
+        {...press.handlers}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        className={cn("rounded-card p-4", tileBg[tone], web("cursor-pointer transition-opacity hover:opacity-90"), className)}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
   );
 }
 

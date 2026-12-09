@@ -38,8 +38,12 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
 - Model names and providers come from env (GEMINI_MODEL, GRADER_PROVIDER), never code.
   GRADER_PROVIDER=fake is free and deterministic: use it for development and tests.
 - Never log essays or transcripts. Never keep raw speaking audio longer than 30 days.
-- English only for now (simple English for everyone). The old ur_hi setting is being removed
-  (PREMIUM_PLAN.md "Global audience"); new text goes through the i18n layer once it exists.
+- English only (simple English for everyone, any country). explanation_lang is locked to 'en'
+  (migration 20261210000001); grader prompts never assume the student's first language.
+- UI text goes through i18n: `const { t } = useTranslation()` with keys in src/i18n/en.ts
+  (type-checked). The tab screens are on it; move other screens over when you touch them.
+- Motion and haptics only through src/lib/motion.ts (springs, haptic, usePressScale); use
+  Skeleton/SkeletonTile/SkeletonPage instead of "Loading..." text.
 - Say "IELTS-style practice"; never claim affiliation with IELTS, British Council or IDP.
 - UI ("Bento"): grey canvas (bg-surface) with white tiles (Card/Tile, radius 24, no borders),
   a black pill (Button primary) for the one next step per screen, Pip blue (brand,

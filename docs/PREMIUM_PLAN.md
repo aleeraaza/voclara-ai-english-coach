@@ -22,6 +22,8 @@ artifact (every screen, from this plan) before any feature code is written.
   Copy, examples, names, prices and imagery must work for a student anywhere.
 - **English only for now.** Every explanation, lesson, report and AI feedback is in clear,
   simple English (aimed at a Band 5.5 reader).
+  - **Done 2026-12-10:** `ur_hi` removed from the app, Profile and grader prompts
+    (writing-v2, speaking-v2); the column is locked to `en`.
   - Remove the `ur_hi` explanation language from the app, the Profile setting and the
     grader prompts (bump the prompt versions). `CLAUDE.md` must be updated to match.
 - **Built ready for more languages later.**

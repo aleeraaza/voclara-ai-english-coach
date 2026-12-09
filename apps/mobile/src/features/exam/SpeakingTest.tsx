@@ -15,6 +15,7 @@ import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { haptic } from "@/lib/motion";
 import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
 import { AnswerBubble, MascotBubble, RecordingBubble } from "@/components/MascotChat";
@@ -137,6 +138,7 @@ export function SpeakingTest({
     if (unmounted.current) return;
     answerStart.current = recorder.getStatus().durationMillis ?? 0;
     recorder.record();
+    haptic.tap();
     setStage({ kind: "questions", part, index, asking: false });
   }
 
@@ -144,12 +146,14 @@ export function SpeakingTest({
     await speakText("Please start speaking now.");
     await recorder.prepareToRecordAsync();
     recorder.record();
+    haptic.tap();
     setStage({ kind: "cue", left: speakSeconds });
   }
 
   async function finishPart(part: Part) {
     const seconds = Math.round((recorder.getStatus().durationMillis ?? 0) / 1000);
     await recorder.stop();
+    haptic.tap();
     const uri = recorder.uri;
     const next = uri && seconds >= 1 ? [...recordings, { part, uri, durationSeconds: seconds }] : recordings;
     setRecordings(next);

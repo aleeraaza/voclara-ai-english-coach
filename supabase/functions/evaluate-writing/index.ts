@@ -48,12 +48,6 @@ serve(async (req) => {
   const issue = answerIssue(essay, asString(test.passage_or_prompt));
   if (issue) throw new HttpError(422, issue, ISSUE_MESSAGES[issue].writing);
 
-  const { data: profile, error: profileErr } = await db
-    .from("users")
-    .select("explanation_lang")
-    .eq("id", user.id)
-    .single();
-  if (profileErr) throw profileErr;
 
   const charged = await takeCredit(db, user.id, "writing", context, test.purpose);
 
@@ -73,7 +67,6 @@ serve(async (req) => {
           promptText: asString(test.passage_or_prompt),
           essay,
           wordCount,
-          explanationLang: profile.explanation_lang === "ur_hi" ? "ur_hi" : "en",
         }),
       },
     ])) as Record<string, any>;
