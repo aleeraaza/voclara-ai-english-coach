@@ -102,7 +102,7 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
 - Tests live in supabase/content/*.mjs (original writing only, never copied IELTS papers).
   `node supabase/content/build-seed.mjs` validates them (every proof must appear in its
   passage or transcript line) and regenerates the seed migration. Layouts (matching, word-box
-  summary, flow-chart, map/plan, diagram) are `groups` in a set; see apps/mobile/src/lib/questionGroups.ts. After content is applied
+  summary, flow-chart, map/plan, diagram, table) are `groups` in a set; see apps/mobile/src/lib/questionGroups.ts. After content is applied
   to the hosted project, put new content in a NEW migration: `--out <new file>.sql` (the
   seed upserts by slug; build-lessons.mjs takes --out too).
 - Listening and Speaking-examiner audio: `node supabase/content/build-audio.mjs` (dry run: voices and character

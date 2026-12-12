@@ -388,6 +388,32 @@ C. Some farmers now plant strips of wild flowers beside their fields. These stri
         proof: "pressed between hot rollers until it is dry", explanation: "Hot rollers press and dry the pulp." },
     ],
   },
+  {
+    slug: "drill-reading-table",
+    title: "Drill: Table Completion",
+    tags: ["reading_diagram_flowchart"],
+    passage: `Three kinds of renewable power are common in small towns. Solar panels are usually fixed to roofs, where they turn sunlight into electricity; their main drawback is that they produce nothing at night. Small wind turbines are placed on open hills and work best in winter, when winds are strongest, but some neighbours complain about the noise. Micro-hydro systems use the flow of a stream to turn a wheel. They give steady power all year, although they can only be built where there is running water close by.`,
+    groups: [
+      { id: "table", layout: "table", instructions: "Complete the table. Choose ONE WORD ONLY from the passage for each answer.", title: "Renewable power in small towns",
+        columns: ["Type", "Usual place", "Drawback"],
+        rows: [
+          ["Solar panels", "on ___", "no power at ___"],
+          ["Wind turbines", "on open hills", "some people dislike the ___"],
+          ["Micro-hydro", "beside a ___", "needs running water nearby"],
+        ] },
+    ],
+    questions: [
+      { group: "table", answer: ["roofs", "roof"], limit: 1, tag: "reading_diagram_flowchart",
+        proof: "Solar panels are usually fixed to roofs", explanation: "Solar panels are usually fixed to roofs." },
+      { group: "table", answer: ["night"], limit: 1, tag: "reading_diagram_flowchart",
+        proof: "they produce nothing at night", explanation: "They produce nothing at night.",
+        trap: "\"Sunlight\" is nearby, but the drawback is when there is none: at night." },
+      { group: "table", answer: ["noise"], limit: 1, tag: "reading_diagram_flowchart",
+        proof: "some neighbours complain about the noise", explanation: "Neighbours complain about the noise." },
+      { group: "table", answer: ["stream"], limit: 1, tag: "reading_diagram_flowchart",
+        proof: "use the flow of a stream to turn a wheel", explanation: "Micro-hydro uses a stream." },
+    ],
+  },
 ];
 
 // 5-minute vocabulary drills (PRD Flow 3, Task 3): collocations in context.

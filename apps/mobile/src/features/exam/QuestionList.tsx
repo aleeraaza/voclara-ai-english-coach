@@ -1,12 +1,13 @@
 // The questions of a Reading or Listening test, in order: single questions as cards, and
-// layout groups (lib/questionGroups.ts) with their shared list, summary, flow-chart, map or
-// diagram drawn once. Answers are still one value per question id.
+// layout groups (lib/questionGroups.ts) with their shared list, summary, flow-chart, map,
+// diagram or table drawn once. Answers are still one value per question id.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Fragment } from "react";
-import { Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { PlanDrawing } from "@/components/PlanDrawing";
-import { blocksOf, splitBlanks, type QuestionGroup } from "@/lib/questionGroups";
+import { blocksOf, splitBlanks, tableCells, type QuestionGroup } from "@/lib/questionGroups";
+import { cn } from "@/lib/utils";
 import type { Question, QuestionOption } from "@/lib/tests";
 import { useAppTheme } from "@/theme/useAppTheme";
 
@@ -100,6 +101,21 @@ function GroupCard({ group, qs, answers, onChange }: { group: QuestionGroup; qs:
       ) : null}
 
       {group.layout === "flowchart" ? <Flowchart steps={group.steps ?? []} qs={qs} answers={answers} onChange={onChange} /> : null}
+
+      {group.layout === "table" ? (
+        <>
+          <Table columns={group.columns ?? []} rows={group.rows ?? []} qs={qs} answers={answers} />
+          {qs.map((q) => (
+            <View key={q.id} className="gap-2">
+              <View className="flex-row items-start gap-2.5">
+                <Text className="pt-px font-bold text-base text-muted">{q.number}.</Text>
+                <Text className="flex-1 font-regular text-[15px] leading-6 text-muted">{q.prompt}</Text>
+              </View>
+              <GapInput q={q} value={answers[q.id] ?? ""} onChange={(v) => onChange(q.id, v)} />
+            </View>
+          ))}
+        </>
+      ) : null}
     </View>
   );
 }
@@ -178,5 +194,45 @@ function Flowchart({ steps, qs, answers, onChange }: { steps: string[]; qs: Ques
         );
       })}
     </View>
+  );
+}
+
+/**
+ * The table, drawn once; each blank shows its number and what has been typed so far. Wide
+ * tables scroll sideways on phones. The answer boxes sit under it (easier to type on a phone).
+ */
+function Table({ columns, rows, qs, answers }: { columns: string[]; rows: string[][]; qs: Question[]; answers: Record<string, string> }) {
+  const cells = tableCells(rows, qs);
+  const width = columns.length > 3 ? 132 : undefined;
+  const cellBox = (last: boolean) => cn("flex-1 px-3 py-2.5", !last && "border-r border-line");
+  return (
+    <ScrollView horizontal={columns.length > 3} showsHorizontalScrollIndicator={false} accessibilityRole="none">
+      <View className="flex-1 overflow-hidden rounded-option border-2 border-line">
+        <View className="flex-row bg-field">
+          {columns.map((c, i) => (
+            <View key={c} className={cellBox(i === columns.length - 1)} style={width ? { width } : undefined}>
+              <Text className="font-bold text-sm text-ink">{c}</Text>
+            </View>
+          ))}
+        </View>
+        {cells.map((row, ri) => (
+          <View key={`r${ri}`} className="flex-row border-t border-line bg-card">
+            {row.map((cell, ci) => (
+              <View key={`c${ci}`} className={cellBox(ci === row.length - 1)} style={width ? { width } : undefined}>
+                <Text className="font-regular text-[15px] leading-6 text-ink">
+                  {cell.pieces[0]}
+                  {cell.q ? (
+                    <Text className="rounded bg-brand-soft font-semibold text-brand-text">
+                      {` (${cell.q.number}) ${answers[cell.q.id]?.trim() || "______"} `}
+                    </Text>
+                  ) : null}
+                  {cell.pieces[1] ?? null}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
   );
 }

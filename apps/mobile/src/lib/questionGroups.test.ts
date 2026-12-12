@@ -1,4 +1,4 @@
-import { blocksOf, countBlanks, groupsOf, splitBlanks, type QuestionGroup } from "./questionGroups";
+import { blocksOf, countBlanks, groupsOf, splitBlanks, tableCells, type QuestionGroup } from "./questionGroups";
 import type { Question } from "./tests";
 
 const q = (n: number, group?: string): Question => ({
@@ -40,5 +40,22 @@ describe("groupsOf", () => {
     expect(groupsOf({ groups: [box] })).toEqual([box]);
     expect(groupsOf({})).toEqual([]);
     expect(groupsOf(null)).toEqual([]);
+  });
+});
+
+describe("tableCells", () => {
+  const q = (n: number) => ({ id: `q${n}`, number: n, type: "gap", prompt: "" }) as never;
+  it("numbers blanks row by row, left to right", () => {
+    const cells = tableCells(
+      [
+        ["Oslo", "2009", "___"],
+        ["___", "2014", "£___ a year"],
+      ],
+      [q(1), q(2), q(3)],
+    );
+    expect(cells[0][2].q).toMatchObject({ number: 1 });
+    expect(cells[1][0].q).toMatchObject({ number: 2 });
+    expect(cells[1][2]).toMatchObject({ pieces: ["£", " a year"], q: { number: 3 } });
+    expect(cells[0][0]).toEqual({ pieces: ["Oslo"] });
   });
 });

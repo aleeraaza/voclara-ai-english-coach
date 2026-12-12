@@ -1,10 +1,11 @@
 // Question layouts that share something drawn once (PREMIUM_PLAN.md 4.2): a list of
-// options, a summary with a word box, a flow-chart, a map or plan, a labelled diagram.
+// options, a summary with a word box, a flow-chart, a map or plan, a labelled diagram, a
+// table to complete.
 // Each question in a group is still an ordinary question (a letter to pick or words to
 // type) marked on the server like any other; the group only changes how it is shown.
 import type { Question, QuestionOption } from "./tests";
 
-export type GroupLayout = "matching" | "wordbox" | "flowchart" | "plan" | "diagram";
+export type GroupLayout = "matching" | "wordbox" | "flowchart" | "plan" | "diagram" | "table";
 
 /** A block of a map, plan or diagram, in drawing units. */
 export interface PlanShape {
@@ -47,6 +48,10 @@ export interface QuestionGroup {
   steps?: string[];
   /** plan and diagram: the drawing. */
   plan?: Plan;
+  /** table: the column headings. */
+  columns?: string[];
+  /** table: one array of cells per row; a cell may hold one ___ blank, read row by row. */
+  rows?: string[][];
 }
 
 export type Block = { kind: "one"; q: Question } | { kind: "group"; group: QuestionGroup; qs: Question[] };
@@ -88,4 +93,21 @@ export function countBlanks(text: string): number {
 export function groupsOf(extra: unknown): QuestionGroup[] {
   const groups = (extra as { groups?: unknown } | null | undefined)?.groups;
   return Array.isArray(groups) ? (groups as QuestionGroup[]) : [];
+}
+
+/** A table cell: the text around its blank (one piece when there is none) and the question. */
+export interface TableCell {
+  pieces: string[];
+  q?: Question;
+}
+
+/** The table's cells with each blank's question, numbered row by row, left to right. */
+export function tableCells(rows: string[][], qs: Question[]): TableCell[][] {
+  let next = 0;
+  return rows.map((row) =>
+    row.map((cell) => {
+      const pieces = splitBlanks(cell);
+      return pieces.length > 1 ? { pieces, q: qs[next++] } : { pieces };
+    }),
+  );
 }

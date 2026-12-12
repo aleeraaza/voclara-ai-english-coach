@@ -21,7 +21,7 @@ const errors = [];
 const fail = (slug, msg) => errors.push(`${slug}: ${msg}`);
 
 // Layout groups (apps/mobile/src/lib/questionGroups.ts): what each layout's questions are.
-const GROUP_TYPE = { matching: "match", wordbox: "match", plan: "match", flowchart: "gap", diagram: "gap" };
+const GROUP_TYPE = { matching: "match", wordbox: "match", plan: "match", flowchart: "gap", diagram: "gap", table: "gap" };
 const letters = (list) => list.map((text, j) => ({ key: String.fromCharCode(65 + j), text }));
 const BLANK = /_{3,}/;
 const blanks = (text) => text.split(BLANK).length - 1;
@@ -47,6 +47,23 @@ function buildGroups(set) {
       contexts[g.id] = found.map((part) => part.replace(BLANK, "______"));
       if (g.layout === "wordbox") group.text = g.text;
       else group.steps = g.steps;
+    }
+    if (g.layout === "table") {
+      // Blanks are read row by row; each question's prompt names its row and column.
+      if (!g.columns?.length || !g.rows?.length) fail(set.slug, `group ${g.id} needs columns and rows`);
+      const found = [];
+      for (const row of g.rows ?? []) {
+        if (row.length !== g.columns.length) fail(set.slug, `group ${g.id}: a row has ${row.length} cells for ${g.columns.length} columns`);
+        row.forEach((cell, c) => {
+          const n = blanks(cell);
+          if (n > 1) fail(set.slug, `group ${g.id}: one blank per cell`);
+          if (n === 1) found.push(`${row[0].replace(BLANK, "______")} · ${g.columns[c]}: ${cell.replace(BLANK, "______")}`);
+        });
+      }
+      if (found.length !== mine.length) fail(set.slug, `group ${g.id}: ${found.length} blanks for ${mine.length} questions`);
+      contexts[g.id] = found;
+      group.columns = g.columns;
+      group.rows = g.rows;
     }
     if (g.layout === "plan" || g.layout === "diagram") {
       if (!g.plan?.markers?.length) fail(set.slug, `group ${g.id} needs a plan with markers`);
