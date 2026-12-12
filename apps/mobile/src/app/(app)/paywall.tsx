@@ -126,7 +126,12 @@ export default function Paywall() {
         setCode("");
         setMessage({
           tone: "success",
-          text: res.product === "speaking_pack_10" ? "10 speaking credits added." : "Pro is active. Enjoy unlimited practice!",
+          text:
+            res.product === "speaking_pack_10"
+              ? "10 speaking credits added."
+              : res.product === "examiner_review"
+                ? "One Examiner Review added. Send an essay or speaking test from its report."
+                : "Pro is active. Enjoy unlimited practice!",
         });
       } else {
         setMessage({ tone: "danger", text: res.error === "used" ? "This key has already been used." : "That key isn't valid. Check it and try again." });

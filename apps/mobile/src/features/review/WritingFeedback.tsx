@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
+import { ExaminerReviewCard } from "./ExaminerReviewCard";
 import { BandHero, CriteriaGrid, CriterionRow, ReportShell } from "./parts";
 
 interface LineError {
@@ -168,6 +169,8 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
           )}
         </ListCard>
       ) : null}
+
+      <ExaminerReviewCard attemptId={review.attempt_id} module="writing" />
 
       {review.test_id ? (
         <ListCard>

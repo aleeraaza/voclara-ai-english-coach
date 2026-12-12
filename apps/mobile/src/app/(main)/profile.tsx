@@ -11,6 +11,7 @@ import { Pressable, Text, View } from "react-native";
 import { SkeletonPage } from "@/components/Skeleton";
 import { ListCard, ListRow, Screen, SectionLabel, Tile, TopBar } from "@/components/ui";
 import { confirmAsync, notify } from "@/lib/confirm";
+import { useIsExaminer } from "@/lib/examinerReview";
 import { useOffline } from "@/lib/offline";
 import { useProfile, useUpdateProfile } from "@/lib/profile";
 import { getReminder, REMINDER_TIMES, type ReminderTime, reminderLabel, remindersSupported, setReminder } from "@/lib/reminders";
@@ -52,6 +53,7 @@ export default function Profile() {
   const offline = useOffline();
   const update = useUpdateProfile();
   const guest = useIsGuest();
+  const isExaminer = useIsExaminer(!guest);
   const { colors } = useAppTheme();
   const [reminder, setReminderState] = useState<ReminderTime>("off");
   useEffect(() => {
@@ -175,8 +177,18 @@ export default function Profile() {
             subtitle={t("testDay.profileRowSub")}
             right={chevron}
             onPress={() => router.push("/guide")}
-            last
+            last={!isExaminer.data}
           />
+          {isExaminer.data ? (
+            <ListRow
+              icon="checkmark-done-outline"
+              title={t("examiner.profileRow")}
+              subtitle={t("examiner.profileRowSub")}
+              right={chevron}
+              onPress={() => router.push("/examiner")}
+              last
+            />
+          ) : null}
         </ListCard>
 
         {guest ? null : (

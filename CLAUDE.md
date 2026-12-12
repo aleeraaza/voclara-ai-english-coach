@@ -71,6 +71,8 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   key (EXPO_PUBLIC_REVENUECAT_ANDROID_KEY) and the access-key page URL.
 - Bands shown in the app come only from src/lib/bands.ts: drills never count, the overall
   estimate waits for all 4 skills, and little data shows as a range ("6.0–6.5").
+- Examiner Review (human marking): markers are rows in public.examiners and work only
+  through the examiner_* RPCs, which never show the student or the AI marks. Never loosen this.
 - Pro: writing marking is unlimited; speaking always uses checks (topped up to 20 when Pro
   starts or renews). Paywall copy must match this.
 

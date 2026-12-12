@@ -15,6 +15,7 @@ import { type AttemptReview, useSpeakingRecordings } from "@/lib/tests";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 import { BandHero, CriteriaGrid, ReportShell } from "./parts";
+import { ExaminerReviewCard } from "./ExaminerReviewCard";
 import { PartReplay } from "./PartReplay";
 
 const CRITERIA = ["fluency_coherence", "lexical_resource", "grammar_accuracy", "pronunciation"] as const;
@@ -73,6 +74,8 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
           )}
         </View>
       ) : null}
+
+      <ExaminerReviewCard attemptId={review.attempt_id} module="speaking" />
 
       {review.test_id ? (
         <ListCard>

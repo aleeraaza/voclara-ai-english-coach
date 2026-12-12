@@ -413,6 +413,15 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    - A human former examiner marks one essay or one speaking test within 48 hours, sold
      separately.
    - The marked samples feed grader calibration (Phase 2.4).
+   *(built 2026-12-12: `20261216000020_examiner_review.sql`. A review credit (product
+   `examiner_review`: an access key now, a store product id containing "examiner_review"
+   later) sends one report to the queue; it can be cancelled for the credit back until a
+   marker opens it. Markers are rows in `public.examiners` (add them in the SQL editor);
+   they use `/examiner` (a row on Profile), claim a review for 12 hours, see the task and
+   the answer (and hear the recordings) but never the student or the AI marks, choose half
+   bands, write a summary and add notes that must quote the answer. The server works out
+   the overall band and keeps the AI marks beside it for calibration. Nobody marks their
+   own answer. Still to do: hire markers, set the price, and a refund rule for late reviews.)*
 9. **Offline:** lessons, listening audio and reading sets cached for offline practice.
    *(Reading and Listening built 2026-12-12: `lib/offline.ts` + `(app)/offline.tsx`. A save
    button on each set keeps the test (never the answers) and, on phones, its Listening

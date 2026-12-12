@@ -941,3 +941,85 @@ Deno.test("mock Listening: four parts marked together out of 40", opts, async ()
   // 10 of 40 on the Listening scale → 4.0 (Part 1 alone would give 9.0).
   assertEquals(Number(mock!.bands_json.listening), 4);
 });
+
+Deno.test("examiner review: a credit buys one blind human review, returned to the student", opts, async () => {
+  const { db, id } = await newUser();
+  const t = await testId("writing-diagnostic");
+  const graded = await invoke(db, "evaluate-writing", { test_id: t, essay: ESSAY, context: "practice" });
+  const attemptId = graded.data.attempt_id as string;
+
+  // No credit yet, and the student can't give themselves one.
+  assertEquals((await db.rpc("request_examiner_review", { p_attempt: attemptId })).data.error, "no_credit");
+  assert((await db.from("users").update({ review_credits: 5 }).eq("id", id)).error !== null);
+  const { data: keys } = await admin.rpc("create_access_keys", { p_product: "examiner_review", p_count: 1 });
+  assertEquals((await db.rpc("redeem_access_key", { p_code: (keys as string[])[0] })).data.product, "examiner_review");
+
+  // Request, cancel (credit back), request again.
+  const first = (await db.rpc("request_examiner_review", { p_attempt: attemptId })).data;
+  assertEquals(first.ok, true);
+  assertEquals((await db.rpc("request_examiner_review", { p_attempt: attemptId })).data.error, "already");
+  assertEquals((await db.rpc("cancel_examiner_review", { p_review: first.review_id })).data, true);
+  const req = (await db.rpc("request_examiner_review", { p_attempt: attemptId })).data;
+  assertEquals(req.ok, true);
+  const { data: me } = await db.from("users").select("review_credits").eq("id", id).single();
+  assertEquals(me!.review_credits, 0);
+  // The student sees the review but not the calibration copy of the AI marks.
+  assert((await db.from("examiner_reviews").select("ai_band").eq("id", req.review_id)).error !== null);
+
+  // Non-markers can't see the queue or claim.
+  assert((await db.rpc("examiner_queue")).error !== null);
+  assertEquals((await db.rpc("is_examiner")).data, false);
+
+  // A marker claims it and sees the essay, but not who wrote it or the AI marks.
+  const marker = await newUser();
+  await admin.from("examiners").insert({ user_id: marker.id, name: "Test marker" });
+  assertEquals((await marker.db.rpc("is_examiner")).data, true);
+  const queue = (await marker.db.rpc("examiner_queue")).data as { id: string }[];
+  assert(queue.some((q) => q.id === req.review_id));
+  assertEquals((await marker.db.rpc("examiner_get", { p_review: req.review_id })).data, null);
+  assertEquals((await marker.db.rpc("examiner_claim", { p_review: req.review_id })).data, true);
+  const task = (await marker.db.rpc("examiner_get", { p_review: req.review_id })).data;
+  assertEquals(task.answer, ESSAY);
+  const text = JSON.stringify(task);
+  assert(!text.includes(id) && !text.includes("overall_band") && !text.includes("criteria"));
+  // A second marker can't take a claimed review.
+  const other = await newUser();
+  await admin.from("examiners").insert({ user_id: other.id, name: "Other marker" });
+  assertEquals((await other.db.rpc("examiner_claim", { p_review: req.review_id })).data, false);
+
+  // Marks must be half bands and notes must quote the essay.
+  const criteria = { task_response: 6, coherence_cohesion: 6.5, lexical_resource: 6, grammar_accuracy: 5.5 };
+  const summary = "A clear position with relevant ideas; accuracy limits the band.";
+  const bad = await marker.db.rpc("examiner_return", { p_review: req.review_id, p_criteria: { ...criteria, grammar_accuracy: 5.3 }, p_comments: { summary, notes: [] } });
+  assertEquals(bad.data.error, "bad_score");
+  const quote = ESSAY.split(" ").slice(0, 4).join(" ");
+  const badNote = await marker.db.rpc("examiner_return", { p_review: req.review_id, p_criteria: criteria, p_comments: { summary, notes: [{ quote: "words that are not there", note: "x", criterion: "grammar_accuracy" }] } });
+  assertEquals(badNote.data.error, "bad_note");
+  const done = await marker.db.rpc("examiner_return", {
+    p_review: req.review_id, p_criteria: criteria,
+    p_comments: { summary, notes: [{ quote, note: "A clear opening.", criterion: "coherence_cohesion" }] },
+  });
+  assertEquals(done.data.ok, true);
+  assertEquals(Number(done.data.overall_band), 6);
+
+  // The student gets it back.
+  const { data: back } = await db.from("examiner_reviews").select("status, overall_band, criteria_json, comments_json").eq("attempt_id", attemptId).single();
+  assertEquals(back!.status, "returned");
+  assertEquals(Number(back!.overall_band), 6);
+  assertEquals(back!.comments_json.notes.length, 1);
+  // And the calibration row keeps both marks.
+  const { data: cal } = await admin.from("examiner_reviews").select("ai_band, overall_band").eq("id", req.review_id).single();
+  assert(cal!.ai_band !== null && cal!.overall_band !== null);
+});
+
+Deno.test("examiner review: markers never see or claim their own answers", opts, async () => {
+  const { db, id } = await newUser();
+  await admin.from("examiners").insert({ user_id: id, name: "Self marker" });
+  const graded = await invoke(db, "evaluate-writing", { test_id: await testId("writing-diagnostic"), essay: ESSAY, context: "practice" });
+  await admin.from("users").update({ review_credits: 1 }).eq("id", id);
+  const req = (await db.rpc("request_examiner_review", { p_attempt: graded.data.attempt_id })).data;
+  assertEquals(req.ok, true);
+  const queue = (await db.rpc("examiner_queue")).data as { id: string }[];
+  assert(!queue.some((q) => q.id === req.review_id));
+  assertEquals((await db.rpc("examiner_claim", { p_review: req.review_id })).data, false);
+});

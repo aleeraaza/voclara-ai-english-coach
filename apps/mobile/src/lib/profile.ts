@@ -18,6 +18,7 @@ export interface Profile {
   plan_status: "free" | "pro";
   speaking_credits: number;
   writing_credits: number;
+  review_credits: number;
   streak_count: number;
   longest_streak: number;
   last_streak_date: string | null;
@@ -52,7 +53,7 @@ export type ProfileUpdate = Partial<
 >;
 
 const COLUMNS =
-  "id, full_name, test_type, target_band, exam_date, daily_minutes, onboarded_at, plan_status, speaking_credits, writing_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, placement_band, placement_skills, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
+  "id, full_name, test_type, target_band, exam_date, daily_minutes, onboarded_at, plan_status, speaking_credits, writing_credits, review_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, placement_band, placement_skills, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
 
 export function useProfile() {
   const userId = useAuthStore((s) => s.session?.user.id);

@@ -1,12 +1,13 @@
 // POST /functions/v1/revenuecat-webhook
 // RevenueCat sends Google Play purchase events here (set the Authorization header value in
 // the RevenueCat dashboard to the REVENUECAT_WEBHOOK_SECRET secret). The app's RevenueCat
-// app_user_id is the Supabase user id. Store product ids must contain "month", "quarter"
-// or "speaking_pack" so they map to a product below.
+// app_user_id is the Supabase user id. Store product ids must contain "month", "quarter",
+// "speaking_pack" or "examiner_review" so they map to a product below.
 import { adminClient, HttpError, json, requireEnv, serve } from "../_shared/http.ts";
 
-export function productFor(storeProductId: string): "pro_month" | "pro_quarter" | "speaking_pack_10" | null {
+export function productFor(storeProductId: string): "pro_month" | "pro_quarter" | "speaking_pack_10" | "examiner_review" | null {
   const id = storeProductId.toLowerCase();
+  if (id.includes("examiner_review")) return "examiner_review";
   if (id.includes("speaking_pack")) return "speaking_pack_10";
   if (id.includes("quarter") || id.includes("3month") || id.includes("three_month")) return "pro_quarter";
   if (id.includes("month")) return "pro_month";
