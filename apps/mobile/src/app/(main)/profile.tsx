@@ -151,7 +151,6 @@ export default function Profile() {
                 {stepper(1)}
               </View>
             }
-            last={!remindersSupported}
           />
           {remindersSupported ? (
             <ListRow
@@ -159,9 +158,16 @@ export default function Profile() {
               title={t("profile.reminder")}
               right={<Value text={reminderLabel(reminder)} />}
               onPress={() => void cycleReminder()}
-              last
             />
           ) : null}
+          <ListRow
+            icon="id-card-outline"
+            title={t("testDay.profileRow")}
+            subtitle={t("testDay.profileRowSub")}
+            right={chevron}
+            onPress={() => router.push("/guide")}
+            last
+          />
         </ListCard>
 
         {guest ? null : (

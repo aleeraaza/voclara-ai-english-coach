@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 import { SkeletonPage } from "@/components/Skeleton";
-import { Button, Card, LinkButton, Notice, PageTitle, ProgressBar, Screen, TopBar } from "@/components/ui";
+import { Button, Card, LinkButton, ListCard, ListRow, Notice, PageTitle, ProgressBar, Screen, TopBar } from "@/components/ui";
 import { counted, formatEstimate, overallEstimate, skillBands } from "@/lib/bands";
 import { useLessons } from "@/lib/lessons";
 import { type Module, useRecentAttempts } from "@/lib/practice";
@@ -171,6 +171,20 @@ export default function StudyPlan() {
           );
         })}
       </Card>
+
+      <View className="mt-3">
+        <ListCard>
+          <ListRow
+            icon="id-card-outline"
+            tone="brand"
+            title={t("testDay.profileRow")}
+            subtitle={t("testDay.profileRowSub")}
+            right={<Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+            onPress={() => router.push("/guide")}
+            last
+          />
+        </ListCard>
+      </View>
 
       {!pro && plan.weeks.some((w) => w.state === "next") ? (
         <View className="mt-3 gap-1 rounded-card bg-brand-soft p-4">

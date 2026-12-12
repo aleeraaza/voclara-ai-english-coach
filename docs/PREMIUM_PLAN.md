@@ -398,7 +398,9 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    - The marked samples feed grader calibration (Phase 2.4).
 9. **Offline:** lessons, listening audio and reading sets cached for offline practice.
 10. **Test-day guide:** booking, what to bring, timing, computer-delivered vs paper, and the
-    rules for the day.
+    rules for the day. *(built 2026-12-12: `(app)/guide.tsx`, opened from Profile and the
+    study plan; a Computer/Paper switch, a countdown to the exam date, general advice with
+    "usually" where centres differ, and "your test centre's email always wins".)*
 
 ### Free vs Pro
 - **Free:**
