@@ -12,14 +12,15 @@
 //   add --only <slug> to limit any step to one test
 //
 // Keys come from supabase/.env (never the app): AZURE_SPEECH_KEY and AZURE_SPEECH_REGION.
-// Upload reads the stack's URL (API_URL or SUPABASE_URL) and SERVICE_ROLE_KEY from --env.
+// Upload reads the stack's URL (API_URL or SUPABASE_URL) and SERVICE_ROLE_KEY from --env:
+// a secret key (sb_secret_...) or a legacy service_role key.
 //
 // Each line's file name carries a hash of its voice, text and the audio format, so changing
 // a line re-renders only that line. Rendered files live in supabase/content/audio/
 // (git-ignored); supabase/content/audio-manifest.json (committed) records what exists.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listening, listeningDrills } from "./listening.mjs";
@@ -162,16 +163,24 @@ async function render(tests) {
     for (const line of t.lines) {
       const file = local(line.path);
       if (existsSync(file)) continue;
-      const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-        method: "POST",
-        headers: {
-          "Ocp-Apim-Subscription-Key": key,
-          "Content-Type": "application/ssml+xml",
-          "X-Microsoft-OutputFormat": FORMAT,
-          "User-Agent": "content-build",
-        },
-        body: ssml(line.voice, line.text),
-      });
+      // The free tier limits requests per minute: wait and retry on 429 (and brief 5xx).
+      let res;
+      for (let attempt = 0; ; attempt++) {
+        res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          method: "POST",
+          headers: {
+            "Ocp-Apim-Subscription-Key": key,
+            "Content-Type": "application/ssml+xml",
+            "X-Microsoft-OutputFormat": FORMAT,
+            "User-Agent": "content-build",
+          },
+          body: ssml(line.voice, line.text),
+        });
+        if (res.ok || attempt >= 6 || !(res.status === 429 || res.status >= 500)) break;
+        const wait = Number(res.headers.get("retry-after")) * 1000 || 5000 * (attempt + 1);
+        process.stdout.write(`\n  ${res.status}: waiting ${Math.round(wait / 1000)}s `);
+        await new Promise((r) => setTimeout(r, wait));
+      }
       if (!res.ok) throw new Error(`${line.path}: Azure ${res.status} ${await res.text()}`);
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
@@ -188,6 +197,8 @@ async function render(tests) {
         path: l.path,
         ms: Math.round((statSync(local(l.path)).size * 8) / KBPS),
       }));
+      // Saved after every test, so a stopped run keeps what it finished.
+      saveManifest(manifest);
     }
   }
   saveManifest(manifest);
@@ -195,7 +206,7 @@ async function render(tests) {
 }
 
 async function upload(tests) {
-  const env = readEnv(join(ROOT, value("--env") ?? "supabase/.env.test"));
+  const env = readEnv(resolve(ROOT, value("--env") ?? "supabase/.env.test"));
   const url = env.SUPABASE_URL ?? env.API_URL;
   const service = env.SERVICE_ROLE_KEY;
   if (!url || !service) {
@@ -213,7 +224,14 @@ async function upload(tests) {
     for (const l of lines) {
       const res = await fetch(`${url}/storage/v1/object/${BUCKET}/${l.path}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${service}`, apikey: service, "Content-Type": "audio/mpeg", "x-upsert": "true" },
+        // New secret keys (sb_secret_...) go only in the apikey header; legacy service_role
+        // JWTs also go in Authorization.
+        headers: {
+          apikey: service,
+          ...(service.startsWith("sb_secret_") ? {} : { Authorization: `Bearer ${service}` }),
+          "Content-Type": "audio/mpeg",
+          "x-upsert": "true",
+        },
         body: readFileSync(local(l.path)),
       });
       if (!res.ok) throw new Error(`${l.path}: upload ${res.status} ${await res.text()}`);
