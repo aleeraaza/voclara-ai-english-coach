@@ -332,7 +332,9 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
   *(built 2026-12-12 as layout groups: `groups` in content, `extra_json.groups`, drawn by
   `features/exam/QuestionList.tsx` and `components/PlanDrawing.tsx`; marking unchanged. Samples:
   reading-fog-collectors (matching, flow-chart, word box, diagram) and listening-wetland-park (map).
-  Still to add: their own weakness tags and lessons, and table completion.)*
+  2026-12-12: their own weakness tags (reading_matching_features, reading_summary_completion,
+  reading_diagram_flowchart, listening_map_plan) with a lesson each and 3 Reading drills
+  (`20261216000007`, `20261216000008`). Still to add: table completion and a map drill.)*
 - Every objective item has a proof sentence and a trap explanation.
 - Every Writing and Speaking prompt has a model answer with notes (free to read). That is
   where students learn what Band 7+ looks like.
