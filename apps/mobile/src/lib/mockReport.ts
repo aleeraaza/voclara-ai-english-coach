@@ -11,6 +11,8 @@ export interface MockAttempt {
   module: MockModule;
   created_at: string;
   criteria?: Record<string, number> | null;
+  test_id?: string;
+  band?: number | null;
 }
 
 export interface SkillResult {
@@ -67,45 +69,70 @@ export function mockReport(
 
 // ---- The steps of a mock ----
 
-export type MockStepKey = "listening" | "reading" | "writing_task1" | "writing_task2" | "speaking";
+export type MockStepKey =
+  | "listening"
+  | "reading"
+  | "reading_p1"
+  | "reading_p2"
+  | "reading_p3"
+  | "writing_task1"
+  | "writing_task2"
+  | "speaking";
 
 export interface MockStep {
   key: MockStepKey;
   module: MockModule;
   slug: string;
   minutes: number;
-  /** The key in mock_sessions.bands_json that appears once this step is done. */
-  doneKey: string;
 }
 
 /** Every slug a mock may use (for loading the tests). */
 export const MOCK_SLUGS = [
   "listening-mock-1",
   "reading-mock-1",
+  "reading-mock-1-p2",
+  "reading-mock-1-p3",
   "writing-mock-1-task1-academic",
   "writing-mock-1-task1-general",
   "writing-mock-1",
   "speaking-mock-1",
 ];
 
+/** The newest mock format (mock_sessions.format): what a new mock contains. */
+export const MOCK_FORMAT = 3;
+
 /**
- * The steps in exam order. Format 2 mocks have Writing Task 1 (a chart for Academic, a
- * letter for General Training) and Task 2; format 1 mocks (older) have Task 2 only.
+ * The steps in exam order. Format 3: Reading is three passages (marked together out of 40).
+ * Format 2 and up: Writing Task 1 (a chart for Academic, a letter for General Training) and
+ * Task 2. Format 1 (older mocks): one passage and Task 2 only.
  */
-export function mockSteps(testType: string | null | undefined, format = 2): MockStep[] {
-  const steps: MockStep[] = [
-    { key: "listening", module: "listening", slug: "listening-mock-1", minutes: 12, doneKey: "listening" },
-    { key: "reading", module: "reading", slug: "reading-mock-1", minutes: 20, doneKey: "reading" },
-  ];
+export function mockSteps(testType: string | null | undefined, format = MOCK_FORMAT): MockStep[] {
+  const steps: MockStep[] = [{ key: "listening", module: "listening", slug: "listening-mock-1", minutes: 12 }];
+  if (format >= 3) {
+    steps.push(
+      { key: "reading_p1", module: "reading", slug: "reading-mock-1", minutes: 20 },
+      { key: "reading_p2", module: "reading", slug: "reading-mock-1-p2", minutes: 20 },
+      { key: "reading_p3", module: "reading", slug: "reading-mock-1-p3", minutes: 20 },
+    );
+  } else {
+    steps.push({ key: "reading", module: "reading", slug: "reading-mock-1", minutes: 20 });
+  }
   if (format >= 2) {
     const kind = testType === "general" ? "general" : "academic";
     steps.push(
-      { key: "writing_task1", module: "writing", slug: `writing-mock-1-task1-${kind}`, minutes: 20, doneKey: "writing_task1" },
-      { key: "writing_task2", module: "writing", slug: "writing-mock-1", minutes: 40, doneKey: "writing_task2" },
+      { key: "writing_task1", module: "writing", slug: `writing-mock-1-task1-${kind}`, minutes: 20 },
+      { key: "writing_task2", module: "writing", slug: "writing-mock-1", minutes: 40 },
     );
   } else {
-    steps.push({ key: "writing_task2", module: "writing", slug: "writing-mock-1", minutes: 40, doneKey: "writing" });
+    steps.push({ key: "writing_task2", module: "writing", slug: "writing-mock-1", minutes: 40 });
   }
-  steps.push({ key: "speaking", module: "speaking", slug: "speaking-mock-1", minutes: 14, doneKey: "speaking" });
+  steps.push({ key: "speaking", module: "speaking", slug: "speaking-mock-1", minutes: 14 });
   return steps;
+}
+
+/** The latest attempt in this mock for a step (by its test id), if it has been done. */
+export function stepAttempt(step: MockStep, testIds: Record<string, string | undefined>, attempts: MockAttempt[]): MockAttempt | undefined {
+  const id = testIds[step.slug];
+  if (!id) return undefined;
+  return attempts.filter((a) => a.test_id === id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 }

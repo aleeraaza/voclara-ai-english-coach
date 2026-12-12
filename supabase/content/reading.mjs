@@ -1,6 +1,9 @@
 // Original reading passages written for this app (not taken from any IELTS paper).
 // Each question's `proof` must appear word for word in the passage: build-seed.mjs checks it.
 
+// Headings for mock Passage 2 (paragraphs A–F; two are extra).
+const MOCK_P2_HEADINGS = ["Practical problems with a simple idea", "The history of the school day", "A hidden cost to learning and health", "Different views on the way forward", "A body clock that moves", "Why teenagers prefer screens", "Evidence from a change of timetable", "Too little time in bed"];
+
 export const reading = [
   {
     slug: "reading-diagnostic",
@@ -178,7 +181,7 @@ Control methods have changed over time. Large-scale spraying of chemical pestici
   {
     slug: "reading-mock-1",
     purpose: "mock",
-    title: "Mock Reading: The Return of the Stepwell",
+    title: "Mock Reading Passage 1: The Return of the Stepwell",
     difficulty: "medium",
     time: 20 * 60,
     passage: `For centuries, communities in dry parts of western India built stepwells: deep stone structures in which long flights of steps lead down to water. Unlike an ordinary well, where water is lifted with a rope and bucket, a stepwell allowed people to walk down to the water level, which rose and fell with the seasons. Many were decorated with carved columns and served as cool meeting places during hot summers.
@@ -213,6 +216,122 @@ Critics point out that a single stepwell cannot supply a modern town. They see r
         proof: "reliable sources of water for gardens and livestock", explanation: "Gardens and livestock." },
     ],
   },
+  {
+    slug: "reading-mock-1-p2",
+    purpose: "mock",
+    title: "Mock Reading Passage 2: Why Teenagers Sleep Late",
+    difficulty: "medium",
+    time: 20 * 60,
+    tags: ["reading_matching_headings", "reading_matching_features", "reading_summary_completion"],
+    passage: `A. For generations, parents have complained that teenagers stay up late and are impossible to wake in the morning. Many have assumed this is simply a matter of habit or laziness. Research over the past three decades, however, suggests that the change has a biological basis. During adolescence, the body begins to release melatonin, the hormone that makes us feel sleepy, around two hours later in the evening than it did in childhood. As a result, a typical sixteen-year-old may not feel tired until after eleven at night.
+
+B. This shift would cause few problems if teenagers could simply sleep later. Most of them, however, need between eight and ten hours of sleep a night, and school timetables rarely allow this. In many countries, classes begin before eight o'clock, and students who travel long distances may need to leave home before seven. Surveys regularly find that a majority of secondary school students sleep less than eight hours on school nights.
+
+C. The effects of this shortfall go beyond tiredness. Sleep plays an important part in forming memories, so students who sleep too little may remember less of what they learned the day before. Lack of sleep has also been linked to low mood, weaker concentration and a higher risk of accidents among young drivers. Some researchers believe it may also contribute to weight gain, since tired people tend to choose food that is high in sugar.
+
+D. A number of school districts have experimented with later start times. One of the best-known studies followed several schools that moved the start of the school day from around 7.30 to 8.30. Over the following two years, students slept an average of 43 minutes more each night, attendance improved and the number of students falling asleep in class dropped noticeably. Test results rose slightly, though the researchers were careful to say that other factors may have played a part.
+
+E. Changing start times is not without difficulties, however. Later finishing times can clash with sports training, part-time jobs and family routines. Bus companies that serve several schools may need to change their timetables, which can raise costs. Some parents also worry that if school begins later, their children will simply go to bed later still, cancelling out the benefit.
+
+F. Experts disagree about how to respond. Dr Hannah Cole, a sleep scientist, argues that start times should be set by biology rather than tradition, and that no secondary school should begin before 8.30. The education researcher Marcus Bell is more cautious: he accepts the science but believes schools should first try cheaper changes, such as teaching students about sleep and avoiding homework deadlines late at night. Meanwhile, the doctor Leila Ahmadi points out that screens in bedrooms delay sleep further, and she believes families have as much responsibility as schools.`,
+    groups: [
+      { id: "people", layout: "matching", instructions: "Match each statement with the correct person, A, B or C. You may use any letter more than once.", title: "List of people",
+        options: ["Hannah Cole", "Marcus Bell", "Leila Ahmadi"] },
+      { id: "summary", layout: "wordbox", instructions: "Complete the summary using the list of words, A–J.", title: "Teenagers and sleep",
+        text: "During adolescence, melatonin is released about two hours ___ in the evening than in childhood. Most teenagers need at least ___ hours of sleep, but many sleep less on school nights. Too little sleep can affect how well students form ___. In one study, a later start meant students slept 43 minutes ___ each night, and ___ improved.",
+        options: ["earlier", "later", "eight", "ten", "memories", "friendships", "more", "less", "attendance", "homework"] },
+    ],
+    questions: [
+      { type: "heading", prompt: "Heading for paragraph A", options: MOCK_P2_HEADINGS, answer: ["E"], tag: "reading_matching_headings",
+        proof: "suggests that the change has a biological basis", explanation: "A explains that the body releases its sleep hormone later: a body clock that moves." },
+      { type: "heading", prompt: "Heading for paragraph B", options: MOCK_P2_HEADINGS, answer: ["H"], tag: "reading_matching_headings",
+        proof: "school timetables rarely allow this", explanation: "B is about teenagers getting fewer hours of sleep than they need." },
+      { type: "heading", prompt: "Heading for paragraph C", options: MOCK_P2_HEADINGS, answer: ["C"], tag: "reading_matching_headings",
+        proof: "The effects of this shortfall go beyond tiredness.", explanation: "C lists the effects on memory, mood and health." },
+      { type: "heading", prompt: "Heading for paragraph D", options: MOCK_P2_HEADINGS, answer: ["G"], tag: "reading_matching_headings",
+        proof: "One of the best-known studies followed several schools", explanation: "D reports what happened when schools started later." },
+      { type: "heading", prompt: "Heading for paragraph E", options: MOCK_P2_HEADINGS, answer: ["A"], tag: "reading_matching_headings",
+        proof: "Changing start times is not without difficulties", explanation: "E lists the practical problems of later start times." },
+      { type: "heading", prompt: "Heading for paragraph F", options: MOCK_P2_HEADINGS, answer: ["D"], tag: "reading_matching_headings",
+        proof: "Experts disagree about how to respond.", explanation: "F gives three experts' different views.",
+        trap: "Screens are mentioned in F, but only as one expert's point. 'Why teenagers prefer screens' is not what the paragraph is about." },
+      { group: "people", prompt: "Schools should not start before a fixed time in the morning.", answer: ["A"], tag: "reading_matching_features",
+        proof: "no secondary school should begin before 8.30", explanation: "Hannah Cole says no secondary school should begin before 8.30." },
+      { group: "people", prompt: "Less expensive measures should be tried first.", answer: ["B"], tag: "reading_matching_features",
+        proof: "schools should first try cheaper changes", explanation: "Marcus Bell wants cheaper changes first." },
+      { group: "people", prompt: "Parents are partly responsible for solving the problem.", answer: ["C"], tag: "reading_matching_features",
+        proof: "families have as much responsibility as schools", explanation: "Leila Ahmadi says families are as responsible as schools." },
+      { group: "people", prompt: "Technology at home makes the problem worse.", answer: ["C"], tag: "reading_matching_features",
+        proof: "screens in bedrooms delay sleep further", explanation: "Leila Ahmadi says screens delay sleep further.",
+        trap: "Marcus Bell mentions late-night deadlines, but not technology." },
+      { group: "summary", answer: ["B"], tag: "reading_summary_completion",
+        proof: "around two hours later in the evening than it did in childhood", explanation: "Melatonin is released about two hours later." },
+      { group: "summary", answer: ["C"], tag: "reading_summary_completion",
+        proof: "need between eight and ten hours of sleep a night", explanation: "They need between eight and ten hours, so at least eight.",
+        trap: "\"Ten\" is in the passage, but it is the top of the range, not the minimum." },
+      { group: "summary", answer: ["E"], tag: "reading_summary_completion",
+        proof: "Sleep plays an important part in forming memories", explanation: "Sleep helps form memories." },
+      { group: "summary", answer: ["G"], tag: "reading_summary_completion",
+        proof: "students slept an average of 43 minutes more each night", explanation: "They slept 43 minutes more." },
+      { group: "summary", answer: ["I"], tag: "reading_summary_completion",
+        proof: "attendance improved", explanation: "Attendance improved." },
+    ],
+},
+  {
+    slug: "reading-mock-1-p3",
+    purpose: "mock",
+    title: "Mock Reading Passage 3: Letting Nature Back In",
+    difficulty: "hard",
+    time: 20 * 60,
+    tags: ["reading_mcq", "reading_tfng", "reading_sentence_completion"],
+    passage: `Over the past twenty years, a new idea has entered debates about the environment: rewilding. In its original form, the term described large-scale projects in which land was returned to a natural state and animals that had disappeared, such as wolves or beavers, were brought back. More recently, the word has been applied to cities, where it usually means something far more modest: allowing parts of parks, verges and gardens to grow with less human control.
+
+Supporters argue that urban rewilding brings benefits for both wildlife and people. Grass that is cut only once or twice a year allows wild flowers to set seed, which in turn supports insects that pollinate crops in the surrounding countryside. Areas of dense vegetation can absorb heavy rain and so reduce the risk of flooding, while trees and shrubs lower temperatures in streets that would otherwise trap heat. Several studies have also found that people who live near greener, less managed spaces report lower levels of stress, although it is difficult to separate this effect from other differences between neighbourhoods.
+
+The approach has a financial appeal as well. Cutting grass regularly is one of the largest routine costs for many local councils, and some have found that mowing less often saves money that can be spent elsewhere. One city in northern Europe estimated that reducing mowing on roadside verges cut its maintenance costs by about a fifth within three years.
+
+Not everyone is convinced. Some residents see long grass as a sign of neglect rather than of careful planning, and complaints about untidy parks are common in the first year of a new scheme. Others worry about practical matters: tall vegetation can hide litter, make paths feel less safe after dark and attract ticks. Sports clubs and families with young children may also lose open space that they used for play.
+
+Ecologists add a more technical warning. Simply leaving land alone does not always increase the variety of species. On rich soils, a few vigorous plants such as nettles and coarse grasses can quickly take over, crowding out the wild flowers that the scheme was meant to encourage. For this reason, many projects still require careful management: the grass is cut at particular times of year, and the cuttings are removed so that the soil gradually becomes poorer and more species can survive.
+
+Experience suggests that how a scheme is presented matters almost as much as how it is managed. Councils that mow a neat strip along the edge of a wild area, put up signs explaining its purpose and involve local schools in counting butterflies tend to receive far fewer complaints. In other words, a meadow that looks intentional is more likely to be accepted than one that appears to have been forgotten.
+
+Whether urban rewilding can make a significant difference to wildlife remains an open question. Cities cover only a small share of most countries, and even large parks are surrounded by roads and buildings that many animals cannot cross. Some scientists argue that the real value of these projects is educational: by bringing nature into daily life, they may build public support for larger conservation efforts beyond the city.`,
+    questions: [
+      { type: "mcq", prompt: "In cities, the word \"rewilding\" usually refers to", options: ["bringing back large animals", "letting some areas grow with less control", "creating new national parks", "planting trees along every street"], answer: ["B"], tag: "reading_mcq",
+        proof: "allowing parts of parks, verges and gardens to grow with less human control", explanation: "In cities it means letting some areas grow with less human control.",
+        trap: "Bringing back animals was the original, large-scale meaning, not the city meaning." },
+      { type: "tfng", prompt: "Wild flowers in cities can help farming nearby.", answer: ["TRUE"], tag: "reading_tfng",
+        proof: "supports insects that pollinate crops in the surrounding countryside", explanation: "The flowers support insects that pollinate crops in the countryside." },
+      { type: "tfng", prompt: "Dense vegetation can increase the risk of flooding.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "can absorb heavy rain and so reduce the risk of flooding", explanation: "It reduces the risk, the opposite of the statement." },
+      { type: "gap", prompt: "Trees and shrubs lower ______ in streets that would otherwise trap heat.", limit: 1, answer: ["temperatures", "temperature"], tag: "reading_sentence_completion",
+        proof: "trees and shrubs lower temperatures in streets", explanation: "They lower temperatures." },
+      { type: "mcq", prompt: "What does the writer say about the link between green spaces and lower stress?", options: ["It has been fully proven.", "It is hard to measure exactly.", "It only applies to children.", "It has never been studied."], answer: ["B"], tag: "reading_mcq",
+        proof: "it is difficult to separate this effect from other differences between neighbourhoods", explanation: "Other differences between neighbourhoods make the effect hard to separate." },
+      { type: "gap", prompt: "Cutting grass is one of the largest routine ______ for many councils.", limit: 1, answer: ["costs", "cost"], tag: "reading_sentence_completion",
+        proof: "one of the largest routine costs for many local councils", explanation: "It is one of the largest routine costs." },
+      { type: "tfng", prompt: "The city in northern Europe spent the money it saved on schools.", answer: ["NOT GIVEN"], tag: "reading_tfng",
+        proof: "cut its maintenance costs by about a fifth within three years", explanation: "The saving is given, but not what the money was spent on." },
+      { type: "tfng", prompt: "Tall vegetation can make paths seem less safe at night.", answer: ["TRUE"], tag: "reading_tfng",
+        proof: "make paths feel less safe after dark", explanation: "\"After dark\" means at night." },
+      { type: "mcq", prompt: "Why do many rewilding projects still need careful management?", options: ["To keep paths clear for walkers", "To stop a few strong plants from taking over", "To keep sports clubs happy", "To save even more money"], answer: ["B"], tag: "reading_mcq",
+        proof: "a few vigorous plants such as nettles and coarse grasses can quickly take over", explanation: "Without management, a few vigorous plants take over." },
+      { type: "gap", prompt: "On rich soils, plants such as ______ can crowd out wild flowers.", limit: 1, answer: ["nettles"], tag: "reading_sentence_completion",
+        proof: "a few vigorous plants such as nettles", explanation: "Nettles (and coarse grasses) take over." },
+      { type: "tfng", prompt: "Removing grass cuttings makes the soil richer.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "the cuttings are removed so that the soil gradually becomes poorer", explanation: "Removing them makes the soil poorer." },
+      { type: "gap", prompt: "Councils may mow a neat ______ along the edge of a wild area.", limit: 1, answer: ["strip"], tag: "reading_sentence_completion",
+        proof: "mow a neat strip along the edge of a wild area", explanation: "They mow a neat strip." },
+      { type: "gap", prompt: "Local schools can be involved in counting ______.", limit: 1, answer: ["butterflies"], tag: "reading_sentence_completion",
+        proof: "involve local schools in counting butterflies", explanation: "Schools count butterflies." },
+      { type: "gap", prompt: "Many animals cannot cross the roads and ______ around parks.", limit: 1, answer: ["buildings"], tag: "reading_sentence_completion",
+        proof: "surrounded by roads and buildings that many animals cannot cross", explanation: "Roads and buildings surround even large parks." },
+      { type: "mcq", prompt: "What is the writer's main point in the last paragraph?", options: ["Rewilding in cities is a waste of money.", "Cities are the best places for wildlife.", "The main value may be in changing public attitudes.", "More parks should be built instead."], answer: ["C"], tag: "reading_mcq",
+        proof: "the real value of these projects is educational", explanation: "Its real value may be educational: building public support.",
+        trap: "The paragraph doubts the effect on wildlife, but it doesn't call rewilding a waste." },
+    ],
+},
   {
     slug: "reading-fog-collectors",
     purpose: "practice",

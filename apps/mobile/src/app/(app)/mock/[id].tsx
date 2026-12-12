@@ -9,7 +9,7 @@ import { Text, View } from "react-native";
 
 import { SkeletonPage } from "@/components/Skeleton";
 import { Button, Card, LinkButton, PageTitle, ProgressBar, Screen, SectionLabel, Tag, Tile, TopBar } from "@/components/ui";
-import { MOCK_SLUGS, type MockModule, mockReport, type MockStep, mockSteps, type SkillResult } from "@/lib/mockReport";
+import { MOCK_SLUGS, type MockModule, mockReport, type MockStep, mockSteps, type SkillResult, stepAttempt } from "@/lib/mockReport";
 import { useProfile } from "@/lib/profile";
 import { useMock, useMockAttempts, useTestsBySlug } from "@/lib/tests";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ export default function MockSessionScreen() {
   const skill = (module: string) => t(`learn.modules.${module as MockModule}`);
   const back = () => router.replace("/mock");
 
-  if (mock.isPending || tests.isPending) return <SkeletonPage />;
+  if (mock.isPending || tests.isPending || attempts.isPending) return <SkeletonPage />;
   if (!m) {
     return (
       <Screen width="form">
@@ -41,9 +41,18 @@ export default function MockSessionScreen() {
 
   const complete = !!m.completed_at;
   const steps = mockSteps(profile?.test_type, m.format);
-  const bandOf = (s: MockStep) => m.bands[s.doneKey];
-  const next = steps.find((s) => bandOf(s) === undefined);
-  const doneCount = steps.filter((s) => bandOf(s) !== undefined).length;
+  // A step is done once this mock has an attempt for its test.
+  const testIds = Object.fromEntries(Object.entries(tests.data ?? {}).map(([slug, test]) => [slug, test.id]));
+  const attemptOf = (s: MockStep) => stepAttempt(s, testIds, attempts.data ?? []);
+  const next = steps.find((s) => !attemptOf(s));
+  const doneCount = steps.filter((s) => attemptOf(s)).length;
+  // Reading passages show their score (the band comes from all three together).
+  const resultOf = (s: MockStep): string | null => {
+    const a = attemptOf(s);
+    if (!a) return null;
+    if (s.module === "reading" && s.key !== "reading") return `${a.criteria?.correct ?? 0}/${a.criteria?.total ?? 0}`;
+    return a.band == null ? null : a.band.toFixed(1);
+  };
   const detail = (s: MockStep) =>
     s.key === "writing_task1" && profile?.test_type === "general" ? t("mock.detail.writing_task1_general") : t(`mock.detail.${s.key}`);
 
@@ -69,12 +78,13 @@ export default function MockSessionScreen() {
           </Card>
           <View className="gap-3">
             {steps.map((s, i) => {
-              const band = bandOf(s);
+              const done = !!attemptOf(s);
+              const result = resultOf(s);
               const isNext = next?.key === s.key;
               return (
                 <Card key={s.key} className="flex-row items-center gap-3">
-                  <View className={cn("h-10 w-10 items-center justify-center rounded-full", band !== undefined || isNext ? "bg-brand-soft" : "bg-field")}>
-                    {band !== undefined ? (
+                  <View className={cn("h-10 w-10 items-center justify-center rounded-full", done || isNext ? "bg-brand-soft" : "bg-field")}>
+                    {done ? (
                       <Ionicons name="checkmark" size={20} color={colors.accentText} />
                     ) : (
                       <Text className="font-bold text-sm text-ink">{i + 1}</Text>
@@ -86,7 +96,7 @@ export default function MockSessionScreen() {
                       {t("mock.minutes", { count: s.minutes })} · {detail(s)}
                     </Text>
                   </View>
-                  {band !== undefined ? <Text className="font-bold text-lg text-ink">{band.toFixed(1)}</Text> : isNext ? <Tag tone="brand" label={t("mock.next")} /> : null}
+                  {result ? <Text className="font-bold text-lg text-ink">{result}</Text> : isNext ? <Tag tone="brand" label={t("mock.next")} /> : null}
                 </Card>
               );
             })}

@@ -213,7 +213,14 @@ Deno.test("access key unlocks Pro once; mock exam computes an overall band", opt
 
   const { data: mockId } = await db.rpc("start_mock");
   await db.rpc("submit_objective_attempt", { p_test: await testId("listening-mock-1"), p_answers: {}, p_context: "mock", p_mock: mockId });
+  // Reading is three passages, marked together: one passage alone gives no Reading band.
   await db.rpc("submit_objective_attempt", { p_test: await testId("reading-mock-1"), p_answers: {}, p_context: "mock", p_mock: mockId });
+  const { data: onePart } = await db.from("mock_sessions").select("format, bands_json").eq("id", mockId).single();
+  assertEquals(onePart!.format, 3);
+  assertEquals(onePart!.bands_json.reading, undefined);
+  for (const slug of ["reading-mock-1-p2", "reading-mock-1-p3"]) {
+    await db.rpc("submit_objective_attempt", { p_test: await testId(slug), p_answers: {}, p_context: "mock", p_mock: mockId });
+  }
   const essay = ESSAY;
   assertEquals((await invoke(db, "evaluate-writing", { test_id: await testId("writing-mock-1"), essay, context: "mock", mock_id: mockId })).error, null);
   const path = `${id}/mock.m4a`;
@@ -235,6 +242,8 @@ Deno.test("access key unlocks Pro once; mock exam computes an overall band", opt
   assert(mock!.completed_at, "mock should be complete");
   // Writing = official_band([task1, task2, task2]) = 6.0 with the fake grader.
   assertEquals(Number(mock!.bands_json.writing), 6);
+  // 0 of 40 across the three passages.
+  assertEquals(Number(mock!.bands_json.reading), 1);
   // listening 1.0 + reading 1.0 + writing 6.0 + speaking 6.0 = 3.5
   assertEquals(Number(mock!.overall_band), 3.5);
 
@@ -885,4 +894,24 @@ Deno.test("model answers: free to read when asked, never sent with the prompt, t
   const anon = createClient(URL, ANON, { auth: { persistSession: false } });
   const { error: anonErr } = await anon.rpc("get_model_answer", { p_test_id: mock });
   assert(anonErr, "anon can't call get_model_answer");
+});
+
+Deno.test("mock Reading: three passages marked together out of 40", opts, async () => {
+  const { db } = await newUser();
+  const { data: keys } = await admin.rpc("create_access_keys", { p_product: "pro_month", p_count: 1 });
+  await db.rpc("redeem_access_key", { p_code: (keys as string[])[0] });
+  const { data: mockId } = await db.rpc("start_mock");
+  // Answer every question of passage 1 correctly (the key is read with the service role).
+  const { data: p1 } = await admin.from("tests_bank").select("id, answers_json").eq("slug", "reading-mock-1").single();
+  const answers = Object.fromEntries((p1!.answers_json as { id: string; accepted: string[] }[]).map((a) => [a.id, a.accepted[0]]));
+  const { data: r1 } = await db.rpc("submit_objective_attempt", { p_test: p1!.id, p_answers: answers, p_context: "mock", p_mock: mockId });
+  assertEquals(r1.correct, r1.total);
+  for (const slug of ["reading-mock-1-p2", "reading-mock-1-p3"]) {
+    await db.rpc("submit_objective_attempt", { p_test: await testId(slug), p_answers: {}, p_context: "mock", p_mock: mockId });
+  }
+  const { data: mock } = await db.from("mock_sessions").select("bands_json").eq("id", mockId).single();
+  // 10 of 40 → band 4.0 (not the 9.0 that passage 1 alone would give).
+  const { data: expected } = await admin.rpc("raw_to_band", { p_correct: r1.total, p_total: 40, p_module: "reading" });
+  assertEquals(Number(mock!.bands_json.reading), Number(expected));
+  assertEquals(Number(expected), 4);
 });

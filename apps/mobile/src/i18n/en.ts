@@ -426,6 +426,9 @@ export const en = {
     step: {
       listening: "Listening",
       reading: "Reading",
+      reading_p1: "Reading Passage 1",
+      reading_p2: "Reading Passage 2",
+      reading_p3: "Reading Passage 3",
       writing_task1: "Writing Task 1",
       writing_task2: "Writing Task 2",
       speaking: "Speaking",
@@ -433,6 +436,9 @@ export const en = {
     detail: {
       listening: "10 questions, plays once",
       reading: "10 questions",
+      reading_p1: "10 questions",
+      reading_p2: "15 questions",
+      reading_p3: "15 questions, the hardest passage",
       writing_task1: "A report on a chart",
       writing_task1_general: "A letter",
       writing_task2: "An essay. Counts twice in your Writing band",
@@ -442,7 +448,7 @@ export const en = {
     ruleListening: "No pausing during Listening",
     ruleWriting: "No auto-correct or pasting in Writing",
     ruleSpeaking: "Use headphones for Speaking",
-    shorter: "This practice mock takes about {{count}} minutes, shorter than the real exam (about 2 hours 45 minutes), and uses one Speaking check.",
+    shorter: "This practice mock takes about {{count}} minutes (the real exam is about 2 hours 45 minutes) and uses one Speaking check. The three Reading passages are marked together out of 40.",
     past: "Past mocks",
     pastItem: "Mock {{n}}",
     unlock: "Unlock with Pro",

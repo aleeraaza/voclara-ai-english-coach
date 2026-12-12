@@ -1,4 +1,4 @@
-import { type MockAttempt, mockReport, mockSteps } from "./mockReport";
+import { type MockAttempt, mockReport, mockSteps, stepAttempt } from "./mockReport";
 
 const attempts: MockAttempt[] = [
   { id: "l1", module: "listening" as const, created_at: "2026-12-12T10:00:00Z" },
@@ -32,15 +32,25 @@ describe("mockReport", () => {
 });
 
 describe("mockSteps", () => {
-  it("has both Writing tasks, with Task 1 by test type", () => {
-    expect(mockSteps("academic").map((s) => s.key)).toEqual(["listening", "reading", "writing_task1", "writing_task2", "speaking"]);
-    expect(mockSteps("academic")[2].slug).toBe("writing-mock-1-task1-academic");
-    expect(mockSteps("general")[2].slug).toBe("writing-mock-1-task1-general");
-    expect(mockSteps(null)[2].slug).toBe("writing-mock-1-task1-academic");
+  it("new mocks: three passages and both Writing tasks, Task 1 by test type", () => {
+    const keys = mockSteps("academic").map((s) => s.key);
+    expect(keys).toEqual(["listening", "reading_p1", "reading_p2", "reading_p3", "writing_task1", "writing_task2", "speaking"]);
+    expect(mockSteps("academic")[4].slug).toBe("writing-mock-1-task1-academic");
+    expect(mockSteps("general")[4].slug).toBe("writing-mock-1-task1-general");
+    expect(mockSteps(null)[4].slug).toBe("writing-mock-1-task1-academic");
   });
-  it("older mocks have Task 2 only, done when Writing has a band", () => {
-    const steps = mockSteps("academic", 1);
-    expect(steps.map((s) => s.key)).toEqual(["listening", "reading", "writing_task2", "speaking"]);
-    expect(steps[2].doneKey).toBe("writing");
+  it("older formats keep their parts", () => {
+    expect(mockSteps("academic", 2).map((s) => s.key)).toEqual(["listening", "reading", "writing_task1", "writing_task2", "speaking"]);
+    expect(mockSteps("academic", 1).map((s) => s.key)).toEqual(["listening", "reading", "writing_task2", "speaking"]);
+  });
+  it("finds a step's latest attempt by its test id", () => {
+    const step = mockSteps("academic")[2];
+    const list: MockAttempt[] = [
+      { id: "a", module: "reading", created_at: "2026-12-12T10:00:00Z", test_id: "t-p2" },
+      { id: "b", module: "reading", created_at: "2026-12-12T11:00:00Z", test_id: "t-p2" },
+      { id: "c", module: "reading", created_at: "2026-12-12T12:00:00Z", test_id: "t-p1" },
+    ];
+    expect(stepAttempt(step, { "reading-mock-1-p2": "t-p2" }, list)?.id).toBe("b");
+    expect(stepAttempt(step, {}, list)).toBeUndefined();
   });
 });

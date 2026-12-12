@@ -400,8 +400,10 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    gap is the next focus, with the weakest Writing/Speaking criterion; the overall band with
    no Pip beside it. The lobby and session are on i18n. Writing in a mock is now Task 1 (a
    chart for Academic, a letter for General Training) and Task 2, with Task 2 counting twice
-   (`20261216000012`: update_mock(); older mocks keep Task 2 alone). Still to do: the
-   full-length timing (4 Listening parts, 3 Reading passages).)*
+   (`20261216000012`: update_mock(); older mocks keep Task 2 alone). Reading is three
+   passages (10 + 15 + 15 questions, 20 min each) marked together out of 40 with raw_to_band
+   (`20261216000015` content, `…16` format 3). Still to do: Listening as 4 parts (new
+   scripts need rendering with build-audio).)*
    - Real timing (about 2h45), with the computer-delivered IELTS-style layout (split
      passage and questions, highlighter, notes, word count, timer).
    - Ends with a full report across all 4 skills.

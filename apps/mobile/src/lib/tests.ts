@@ -577,7 +577,7 @@ export function useMockAttempts(mockId: string | undefined) {
     queryFn: async (): Promise<MockAttempt[]> => {
       const { data, error } = await supabase
         .from("user_attempts")
-        .select("id, module, created_at, criteria_scores_json")
+        .select("id, module, created_at, criteria_scores_json, test_id, overall_band")
         .eq("mock_id", mockId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -586,6 +586,8 @@ export function useMockAttempts(mockId: string | undefined) {
         module: a.module as MockAttempt["module"],
         created_at: a.created_at,
         criteria: (a.criteria_scores_json ?? null) as Record<string, number> | null,
+        test_id: a.test_id,
+        band: a.overall_band === null ? null : Number(a.overall_band),
       }));
     },
   });
