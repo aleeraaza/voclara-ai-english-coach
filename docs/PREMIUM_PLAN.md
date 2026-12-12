@@ -466,6 +466,9 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
 - Production EAS build (`app-bundle`), and add the Play App Signing SHA-1 to the Google
   OAuth client.
 - Publish the OAuth consent screen.
+- *(2026-12-12: Privacy Policy brought up to date in `lib/legal.ts` (OpenAI, Examiner Review
+  markers, paywall-view records, offline copies); draft Data safety answers in
+  `docs/PLAY_DATA_SAFETY.md`.)*
 - Play listing: screenshots of the new design, a privacy policy URL, the data safety form,
   the calibration claim, and "IELTS-style practice, not affiliated with IELTS, the British
   Council or IDP".

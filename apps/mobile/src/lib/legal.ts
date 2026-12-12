@@ -8,7 +8,7 @@ import { APP_NAME, TAGLINE } from "./brand";
 
 /** Where students send privacy questions and deletion requests. Must be an inbox you read. */
 export const SUPPORT_EMAIL = "support@ninebands.app";
-export const LEGAL_UPDATED = "6 December 2026";
+export const LEGAL_UPDATED = "12 December 2026";
 /** Days before speaking recordings and unsaved guest accounts are deleted automatically. */
 export const RETENTION_DAYS = 30;
 
@@ -32,7 +32,9 @@ export const PRIVACY: LegalDoc = {
             "Practice data: your answers, scores, band estimates, weak areas, streak and daily plan.",
             "Writing: the essays you submit for feedback.",
             "Speaking: the voice recordings you make in Speaking practice, and the transcript and feedback made from them. We only use the microphone while you are recording an answer.",
-            "Plan details: your free or Pro plan, credits and, if you buy Pro, a purchase reference from Google Play. We never see your card or wallet details.",
+            "Plan details: your free or Pro plan, credits and reviews and, if you pay, a purchase reference from Google Play or the access key you redeemed. We never see your card or wallet details.",
+            "Examiner Reviews you ask for: the bands, summary and notes a human marker writes about your answer.",
+            "A simple record of when you open the upgrade page and why (for example, from a Writing report), so we can see which parts of the app people find worth paying for. It contains no text you wrote.",
           ],
         },
         "We don't collect your location, contacts or advertising ID, and we don't track you across other apps.",
@@ -48,6 +50,8 @@ export const PRIVACY: LegalDoc = {
             "To send sign-in and verification codes by email.",
             "To show daily study reminders, if you turn them on. These are scheduled on your phone.",
             "To prevent abuse, such as the misuse of free credits.",
+            "To check that our AI marking is accurate: when you ask for an Examiner Review, we compare the AI's marks with the human marker's marks.",
+            "To understand, in total numbers, how many people reach each step of the app (for example, finishing the band check), so we can improve it.",
           ],
         },
         "We don't use your essays or recordings for marketing, and we don't sell or rent any personal data.",
@@ -60,7 +64,8 @@ export const PRIVACY: LegalDoc = {
         {
           bullets: [
             "Supabase: our database, sign-in and file storage. All of your data is stored here.",
-            "Google (Gemini API): reads your essays and listens to your speaking recordings to produce scores and feedback.",
+            "Google (Gemini API) and OpenAI (API): read your essays, and turn your speaking recordings into text and mark them, to produce scores and feedback. We use their paid API services, which don't use this data to train their models.",
+            "Human markers: if you ask for an Examiner Review, a marker we work with reads that essay or listens to those recordings and their transcript. Markers don't see your name or email.",
             "Google (Sign-In and Play): if you sign in with Google or buy Pro through Google Play.",
             "RevenueCat: confirms Google Play purchases so your Pro plan works.",
             "Our email provider: delivers sign-in codes to your inbox.",
@@ -77,6 +82,8 @@ export const PRIVACY: LegalDoc = {
             `Speaking recordings are deleted automatically ${RETENTION_DAYS} days after you make them. Your scores and written feedback stay.`,
             `Guest accounts that never save their progress are deleted automatically after ${RETENTION_DAYS} days.`,
             "Everything else is kept until you delete your account.",
+            "Examiner Reviews, and the AI marks saved beside them, are kept until you delete your account.",
+            "If you save tests or lessons for offline use, the copies stay on your phone until you remove them in the app or uninstall it.",
             "Google Play keeps its own purchase records under Google's policies.",
           ],
         },
@@ -157,7 +164,7 @@ export const TERMS: LegalDoc = {
     {
       heading: "Pro plans and payments",
       body: [
-        "Pro bought through Google Play is billed by Google and renews until you cancel it in the Play Store. Deleting your account doesn't cancel a Play subscription. Refunds follow Google Play's refund policy. Access keys are valid for the period shown when you buy them. Unused credits and Pro time have no cash value.",
+        "Pro bought through Google Play is billed by Google and renews until you cancel it in the Play Store. Deleting your account doesn't cancel a Play subscription. Refunds follow Google Play's refund policy. Access keys are valid for the period shown when you buy them. An Examiner Review is a one-off purchase: a human marker returns your marks within 48 hours, and until a marker starts on it you can cancel and keep the review for another answer. Unused credits, reviews and Pro time have no cash value.",
       ],
     },
     {
