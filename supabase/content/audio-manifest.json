@@ -510,6 +510,236 @@
       "ms": 7824
     }
   ],
+  "listening-mock-1-p2": [
+    {
+      "id": "s1",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s1-64f9cf2ede.mp3",
+      "ms": 10776
+    },
+    {
+      "id": "s2",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s2-090b5f3324.mp3",
+      "ms": 12360
+    },
+    {
+      "id": "s3",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s3-c1f147c029.mp3",
+      "ms": 10224
+    },
+    {
+      "id": "s4",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s4-c9e5236d21.mp3",
+      "ms": 9768
+    },
+    {
+      "id": "s5",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s5-499119bda8.mp3",
+      "ms": 11616
+    },
+    {
+      "id": "s6",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s6-acf17c6810.mp3",
+      "ms": 11232
+    },
+    {
+      "id": "s7",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s7-deebbe0b75.mp3",
+      "ms": 9648
+    },
+    {
+      "id": "s8",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s8-df0ab5b2fe.mp3",
+      "ms": 11016
+    },
+    {
+      "id": "s9",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s9-bd2b2c3e05.mp3",
+      "ms": 11016
+    },
+    {
+      "id": "s10",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-mock-1-p2/s10-a34f6d68ab.mp3",
+      "ms": 10152
+    }
+  ],
+  "listening-mock-1-p3": [
+    {
+      "id": "s1",
+      "speaker": "Tutor",
+      "voice": "en-GB-RyanNeural",
+      "path": "listening-mock-1-p3/s1-dd3162ef75.mp3",
+      "ms": 7512
+    },
+    {
+      "id": "s2",
+      "speaker": "Lucy",
+      "voice": "en-GB-SoniaNeural",
+      "path": "listening-mock-1-p3/s2-f3037d12db.mp3",
+      "ms": 7056
+    },
+    {
+      "id": "s3",
+      "speaker": "Omar",
+      "voice": "en-CA-LiamNeural",
+      "path": "listening-mock-1-p3/s3-406fa9411a.mp3",
+      "ms": 5904
+    },
+    {
+      "id": "s4",
+      "speaker": "Tutor",
+      "voice": "en-GB-RyanNeural",
+      "path": "listening-mock-1-p3/s4-56170c06a8.mp3",
+      "ms": 2184
+    },
+    {
+      "id": "s5",
+      "speaker": "Lucy",
+      "voice": "en-GB-SoniaNeural",
+      "path": "listening-mock-1-p3/s5-45bdde353e.mp3",
+      "ms": 8448
+    },
+    {
+      "id": "s6",
+      "speaker": "Omar",
+      "voice": "en-CA-LiamNeural",
+      "path": "listening-mock-1-p3/s6-3c266cfb5d.mp3",
+      "ms": 6456
+    },
+    {
+      "id": "s7",
+      "speaker": "Tutor",
+      "voice": "en-GB-RyanNeural",
+      "path": "listening-mock-1-p3/s7-c82f3281ae.mp3",
+      "ms": 4872
+    },
+    {
+      "id": "s8",
+      "speaker": "Lucy",
+      "voice": "en-GB-SoniaNeural",
+      "path": "listening-mock-1-p3/s8-b19103050e.mp3",
+      "ms": 6888
+    },
+    {
+      "id": "s9",
+      "speaker": "Omar",
+      "voice": "en-CA-LiamNeural",
+      "path": "listening-mock-1-p3/s9-61d8c98512.mp3",
+      "ms": 7728
+    },
+    {
+      "id": "s10",
+      "speaker": "Tutor",
+      "voice": "en-GB-RyanNeural",
+      "path": "listening-mock-1-p3/s10-f0fd21e85d.mp3",
+      "ms": 8544
+    },
+    {
+      "id": "s11",
+      "speaker": "Lucy",
+      "voice": "en-GB-SoniaNeural",
+      "path": "listening-mock-1-p3/s11-3d847556e7.mp3",
+      "ms": 4728
+    },
+    {
+      "id": "s12",
+      "speaker": "Tutor",
+      "voice": "en-GB-RyanNeural",
+      "path": "listening-mock-1-p3/s12-c0fdc8d1bb.mp3",
+      "ms": 11904
+    },
+    {
+      "id": "s13",
+      "speaker": "Omar",
+      "voice": "en-CA-LiamNeural",
+      "path": "listening-mock-1-p3/s13-42bce3e3c0.mp3",
+      "ms": 5544
+    }
+  ],
+  "listening-mock-1-p4": [
+    {
+      "id": "s1",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s1-042fe2de30.mp3",
+      "ms": 9120
+    },
+    {
+      "id": "s2",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s2-53670e7e15.mp3",
+      "ms": 17064
+    },
+    {
+      "id": "s3",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s3-c702a7b953.mp3",
+      "ms": 11736
+    },
+    {
+      "id": "s4",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s4-639dfc1578.mp3",
+      "ms": 18480
+    },
+    {
+      "id": "s5",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s5-d5bd710492.mp3",
+      "ms": 13008
+    },
+    {
+      "id": "s6",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s6-b16ec59522.mp3",
+      "ms": 13008
+    },
+    {
+      "id": "s7",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s7-1c80b9a16c.mp3",
+      "ms": 12384
+    },
+    {
+      "id": "s8",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s8-416f61ab3b.mp3",
+      "ms": 9168
+    },
+    {
+      "id": "s9",
+      "speaker": "Lecturer",
+      "voice": "en-NZ-MollyNeural",
+      "path": "listening-mock-1-p4/s9-e924fda49a.mp3",
+      "ms": 15408
+    }
+  ],
   "listening-museum-tour": [
     {
       "id": "s1",
@@ -566,6 +796,78 @@
       "voice": "en-GB-SoniaNeural",
       "path": "listening-museum-tour/s8-a0492dc603.mp3",
       "ms": 6144
+    }
+  ],
+  "listening-wetland-park": [
+    {
+      "id": "s1",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s1-a04f3d3e3d.mp3",
+      "ms": 11064
+    },
+    {
+      "id": "s2",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s2-62a1abd497.mp3",
+      "ms": 4536
+    },
+    {
+      "id": "s3",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s3-5729b481e1.mp3",
+      "ms": 7392
+    },
+    {
+      "id": "s4",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s4-6f331cde33.mp3",
+      "ms": 7488
+    },
+    {
+      "id": "s5",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s5-940c63f0fd.mp3",
+      "ms": 12384
+    },
+    {
+      "id": "s6",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s6-8c285d2050.mp3",
+      "ms": 8040
+    },
+    {
+      "id": "s7",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s7-3e3003fa89.mp3",
+      "ms": 8112
+    },
+    {
+      "id": "s8",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s8-c32e8d6277.mp3",
+      "ms": 8328
+    },
+    {
+      "id": "s9",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s9-4effa583d3.mp3",
+      "ms": 8232
+    },
+    {
+      "id": "s10",
+      "speaker": "Guide",
+      "voice": "en-AU-NatashaNeural",
+      "path": "listening-wetland-park/s10-0686bb4f5d.mp3",
+      "ms": 9768
     }
   ],
   "speaking-book": [

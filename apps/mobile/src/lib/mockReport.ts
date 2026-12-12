@@ -71,6 +71,10 @@ export function mockReport(
 
 export type MockStepKey =
   | "listening"
+  | "listening_p1"
+  | "listening_p2"
+  | "listening_p3"
+  | "listening_p4"
   | "reading"
   | "reading_p1"
   | "reading_p2"
@@ -89,6 +93,9 @@ export interface MockStep {
 /** Every slug a mock may use (for loading the tests). */
 export const MOCK_SLUGS = [
   "listening-mock-1",
+  "listening-mock-1-p2",
+  "listening-mock-1-p3",
+  "listening-mock-1-p4",
   "reading-mock-1",
   "reading-mock-1-p2",
   "reading-mock-1-p3",
@@ -99,15 +106,24 @@ export const MOCK_SLUGS = [
 ];
 
 /** The newest mock format (mock_sessions.format): what a new mock contains. */
-export const MOCK_FORMAT = 3;
+export const MOCK_FORMAT = 4;
 
 /**
- * The steps in exam order. Format 3: Reading is three passages (marked together out of 40).
+ * The steps in exam order. Format 4: Listening is four parts (marked together out of 40).
+ * Format 3: Reading is three passages (marked together out of 40).
  * Format 2 and up: Writing Task 1 (a chart for Academic, a letter for General Training) and
  * Task 2. Format 1 (older mocks): one passage and Task 2 only.
  */
 export function mockSteps(testType: string | null | undefined, format = MOCK_FORMAT): MockStep[] {
-  const steps: MockStep[] = [{ key: "listening", module: "listening", slug: "listening-mock-1", minutes: 12 }];
+  const steps: MockStep[] =
+    format >= 4
+      ? [
+          { key: "listening_p1", module: "listening", slug: "listening-mock-1", minutes: 12 },
+          { key: "listening_p2", module: "listening", slug: "listening-mock-1-p2", minutes: 8 },
+          { key: "listening_p3", module: "listening", slug: "listening-mock-1-p3", minutes: 8 },
+          { key: "listening_p4", module: "listening", slug: "listening-mock-1-p4", minutes: 8 },
+        ]
+      : [{ key: "listening", module: "listening", slug: "listening-mock-1", minutes: 12 }];
   if (format >= 3) {
     steps.push(
       { key: "reading_p1", module: "reading", slug: "reading-mock-1", minutes: 20 },

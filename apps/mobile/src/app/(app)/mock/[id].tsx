@@ -46,11 +46,11 @@ export default function MockSessionScreen() {
   const attemptOf = (s: MockStep) => stepAttempt(s, testIds, attempts.data ?? []);
   const next = steps.find((s) => !attemptOf(s));
   const doneCount = steps.filter((s) => attemptOf(s)).length;
-  // Reading passages show their score (the band comes from all three together).
+  // Listening parts and Reading passages show their score (the band comes from all of them together).
   const resultOf = (s: MockStep): string | null => {
     const a = attemptOf(s);
     if (!a) return null;
-    if (s.module === "reading" && s.key !== "reading") return `${a.criteria?.correct ?? 0}/${a.criteria?.total ?? 0}`;
+    if (s.key !== s.module && (s.module === "reading" || s.module === "listening")) return `${a.criteria?.correct ?? 0}/${a.criteria?.total ?? 0}`;
     return a.band == null ? null : a.band.toFixed(1);
   };
   const detail = (s: MockStep) =>

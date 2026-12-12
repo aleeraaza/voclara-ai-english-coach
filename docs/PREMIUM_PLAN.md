@@ -402,8 +402,10 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    chart for Academic, a letter for General Training) and Task 2, with Task 2 counting twice
    (`20261216000012`: update_mock(); older mocks keep Task 2 alone). Reading is three
    passages (10 + 15 + 15 questions, 20 min each) marked together out of 40 with raw_to_band
-   (`20261216000015` content, `…16` format 3). Still to do: Listening as 4 parts (new
-   scripts need rendering with build-audio).)*
+   (`20261216000015` content, `…16` format 3). Listening is four parts (a
+   conversation, a talk, a discussion and a lecture; 40 questions) marked together the same
+   way (`20261216000017` content, `…18` format 4). The full mock is now the real test's shape:
+   about 2 hours 30 minutes. Parts 2–4 use the device voice until rendered with build-audio.)*
    - Real timing (about 2h45), with the computer-delivered IELTS-style layout (split
      passage and questions, highlighter, notes, word count, timer).
    - Ends with a full report across all 4 skills.
