@@ -137,6 +137,45 @@ Daniel Brooks`,
     ],
   },
   {
+    slug: "writing-mock-1-task1-academic",
+    answer: `The bar chart compares how often people in one city visited public libraries in 2005 and 2020, broken down into four reasons for visiting.
+
+Overall, the way people used libraries changed considerably. Borrowing books and using computers became much less common, while studying and attending events became more popular. As a result, borrowing was no longer the main reason for visiting by 2020.
+
+In 2005, borrowing books was by far the most common type of visit, at nine visits per person a year. By 2020, this figure had fallen by more than half, to four. Computer use followed a similar pattern, halving from four visits to two, probably because more people had computers and internet access at home.
+
+In contrast, the number of visits for study space doubled, from three to six, making it the most frequent reason for going to a library in 2020. Visits for events and classes also grew, from just one per person to three, although this remained a relatively small category.`,
+    notes: [
+      { quote: "Overall, the way people used libraries changed considerably.", note: "The overview gives the main change before any numbers, so the reader knows the story first.", criterion: "task" },
+      { quote: "As a result, borrowing was no longer the main reason for visiting by 2020.", note: "A key feature comes from comparing the categories, not just describing each one.", criterion: "task" },
+      { quote: "had fallen by more than half, to four", note: "Describing the size of the change ('more than half') is more useful than giving two numbers alone.", criterion: "vocabulary" },
+      { quote: "In contrast, the number of visits for study space doubled", note: "The two body paragraphs group the falls and the rises, with a clear link between them.", criterion: "coherence" },
+      { quote: "making it the most frequent reason for going to a library in 2020", note: "An -ing clause adds a result to the sentence without starting a new one.", criterion: "grammar" },
+    ],
+  },
+  {
+    slug: "writing-mock-1-task1-general",
+    answer: `Dear Sir or Madam,
+
+I am writing about my membership at your gym on Station Road, which I started on 1 October. I chose your gym because the sales assistant told me it was open from 6 am to 11 pm every day and that the monthly fee included unlimited group classes.
+
+Unfortunately, several things have turned out to be different. The gym now opens at 8 am at weekends, which means I can no longer exercise before work on Saturdays. More importantly, I was charged an extra £5 for each yoga class last month, even though I was told that all classes were included. In addition, two of the five rowing machines have been out of order for over three weeks.
+
+I would be grateful if you could refund the £20 I paid for classes and confirm in writing whether group classes are included in my membership. I would also like to know when the broken machines will be repaired. If the opening hours cannot return to what I was promised, I would like to cancel my contract without paying a fee.
+
+I look forward to your reply.
+
+Yours faithfully,
+Priya Sharma`,
+    notes: [
+      { quote: "which I started on 1 October", note: "The first bullet ('when and why you joined') is answered with a real date and a real reason.", criterion: "task" },
+      { quote: "More importantly, I was charged an extra £5 for each yoga class last month", note: "'More importantly' ranks the problems, which makes the letter feel organised, not like a list.", criterion: "coherence" },
+      { quote: "have been out of order for over three weeks", note: "The present perfect with 'for' shows the problem started in the past and is still going on.", criterion: "grammar" },
+      { quote: "If the opening hours cannot return to what I was promised, I would like to cancel my contract without paying a fee.", note: "A clear, polite next step shows exactly what the writer will do. The tone stays formal.", criterion: "vocabulary" },
+      { quote: "Yours faithfully,", note: "A letter that starts 'Dear Sir or Madam' ends with 'Yours faithfully'.", criterion: "coherence" },
+    ],
+  },
+  {
     slug: "writing-mock-1",
     answer: `Since the pandemic, working from home has become normal for millions of office workers. Although it brings some problems, I believe it is a largely positive development for both employees and society.
 

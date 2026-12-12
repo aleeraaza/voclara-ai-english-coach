@@ -8,8 +8,8 @@ import { Text, View } from "react-native";
 import { Mascot } from "@/components/Mascot";
 import { Button, Card, IconButton, ListCard, ListRow, Notice, Pill, Screen, SectionLabel, Tag } from "@/components/ui";
 import { useProfile } from "@/lib/profile";
-import type { MockModule } from "@/lib/mockReport";
-import { apiErrorMessage, MOCK_ORDER, useMocks, useStartMock } from "@/lib/tests";
+import { mockSteps } from "@/lib/mockReport";
+import { apiErrorMessage, useMocks, useStartMock } from "@/lib/tests";
 
 export default function MockLobby() {
   const { t } = useTranslation();
@@ -20,7 +20,8 @@ export default function MockLobby() {
   const [error, setError] = useState<string | null>(null);
   const pro = profile?.plan_status === "pro";
   const open = mocks.data?.find((m) => !m.completed_at);
-  const total = MOCK_ORDER.reduce((s, m) => s + m.minutes, 0);
+  const steps = mockSteps(profile?.test_type);
+  const total = steps.reduce((s, m) => s + m.minutes, 0);
   const past = (mocks.data ?? []).filter((m) => m.completed_at);
 
   async function begin() {
@@ -66,15 +67,15 @@ export default function MockLobby() {
         </View>
         <Card className="gap-3">
           <SectionLabel label={t("mock.order")} />
-          {MOCK_ORDER.map((m, i) => (
-            <View key={m.module} className="flex-row items-center gap-3">
+          {steps.map((m, i) => (
+            <View key={m.key} className="flex-row items-center gap-3">
               <View className="h-8 w-8 items-center justify-center rounded-full bg-brand-soft">
                 <Text className="font-bold text-sm text-charcoal">{i + 1}</Text>
               </View>
               <View className="flex-1">
-                <Text className="font-bold text-base text-ink">{t(`learn.modules.${m.module as MockModule}`)}</Text>
+                <Text className="font-bold text-base text-ink">{t(`mock.step.${m.key}`)}</Text>
                 <Text className="font-regular text-sm text-muted">
-                  {t("mock.minutes", { count: m.minutes })} · {t(`mock.detail.${m.module as MockModule}`)}
+                  {t("mock.minutes", { count: m.minutes })} · {m.key === "writing_task1" && profile?.test_type === "general" ? t("mock.detail.writing_task1_general") : t(`mock.detail.${m.key}`)}
                 </Text>
               </View>
             </View>

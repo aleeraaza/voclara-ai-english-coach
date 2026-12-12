@@ -222,10 +222,34 @@ Deno.test("access key unlocks Pro once; mock exam computes an overall band", opt
     (await invoke(db, "evaluate-speaking", { test_id: await testId("speaking-mock-1"), recordings: [{ part: 2, path, duration_seconds: 60 }], context: "mock", mock_id: mockId })).error,
     null,
   );
+  // Writing in a mock is Task 1 and Task 2: with Task 2 alone it isn't finished.
+  const { data: half } = await db.from("mock_sessions").select("completed_at, bands_json").eq("id", mockId).single();
+  assertEquals(half!.completed_at, null);
+  assertEquals(half!.bands_json.writing, undefined);
+  assertEquals(Number(half!.bands_json.writing_task2), 6);
+  assertEquals(
+    (await invoke(db, "evaluate-writing", { test_id: await testId("writing-mock-1-task1-academic"), essay, context: "mock", mock_id: mockId })).error,
+    null,
+  );
   const { data: mock } = await db.from("mock_sessions").select("completed_at, overall_band, bands_json").eq("id", mockId).single();
   assert(mock!.completed_at, "mock should be complete");
+  // Writing = official_band([task1, task2, task2]) = 6.0 with the fake grader.
+  assertEquals(Number(mock!.bands_json.writing), 6);
   // listening 1.0 + reading 1.0 + writing 6.0 + speaking 6.0 = 3.5
   assertEquals(Number(mock!.overall_band), 3.5);
+
+  // A mock started before Task 1 was added (format 1) still finishes with Task 2 alone.
+  const { data: oldMock } = await db.rpc("start_mock");
+  await admin.from("mock_sessions").update({ format: 1 }).eq("id", oldMock);
+  for (const slug of ["listening-mock-1", "reading-mock-1"]) {
+    await db.rpc("submit_objective_attempt", { p_test: await testId(slug), p_answers: {}, p_context: "mock", p_mock: oldMock });
+  }
+  await invoke(db, "evaluate-writing", { test_id: await testId("writing-mock-1"), essay, context: "mock", mock_id: oldMock });
+  const path2 = `${id}/mock2.m4a`;
+  await db.storage.from("speaking-audio").upload(path2, new Uint8Array(1024), { contentType: "audio/mp4" });
+  await invoke(db, "evaluate-speaking", { test_id: await testId("speaking-mock-1"), recordings: [{ part: 2, path: path2, duration_seconds: 60 }], context: "mock", mock_id: oldMock });
+  const { data: old } = await db.from("mock_sessions").select("completed_at").eq("id", oldMock).single();
+  assert(old!.completed_at, "a format 1 mock completes with Task 2 alone");
 });
 
 Deno.test("RevenueCat webhook grants once per transaction", opts, async () => {

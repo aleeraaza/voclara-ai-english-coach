@@ -8,20 +8,44 @@ import { chartSeries } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const SERIES = chartSeries;
+const STEPS = [1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 100, 250, 500, 1000];
+
+/** A label that is too wide for its column, split into two lines at a space. */
+export function labelLines(label: string, maxChars: number): string[] {
+  if (label.length <= maxChars || !label.includes(" ")) return [label];
+  const words = label.split(" ");
+  let best = [label];
+  let bestWidth = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const w = Math.max(a.length, b.length);
+    if (w < bestWidth) [best, bestWidth] = [[a, b], w];
+  }
+  return best;
+}
+
+/** The top of the axis: 4 equal whole-number steps just above the largest value. */
+export function axisMax(max: number): number {
+  const step = STEPS.find((s) => s * 4 >= max) ?? Math.ceil(max / 4);
+  return step * 4;
+}
 
 export function BarChart({ data, width = 320 }: { data: ChartData; width?: number }) {
   const { colors } = useAppTheme();
   const height = 200;
   const left = 32;
-  const bottom = 28;
+  const bottom = 40;
   const top = 8;
   const max = Math.max(...data.series.flatMap((s) => s.values), 1);
-  const niceMax = Math.ceil(max / 20) * 20;
+  const niceMax = axisMax(max);
   const plotW = width - left - 8;
   const plotH = height - top - bottom;
   const groupW = plotW / data.categories.length;
   const barW = Math.min(22, (groupW - 12) / data.series.length);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(niceMax * f));
+  // About 6.5 px per character at 11 px.
+  const maxChars = Math.max(4, Math.floor(groupW / 6.5));
 
   return (
     <View className="gap-2" accessibilityLabel={`${data.title}. ${data.series.map((s) => `${s.name}: ${s.values.join(", ")}`).join("; ")}`}>
@@ -49,9 +73,18 @@ export function BarChart({ data, width = 320 }: { data: ChartData; width?: numbe
                   <Rect key={`${c}-${s.name}`} x={gx + si * barW} y={top + plotH - h} width={barW - 2} height={h} rx={3} fill={SERIES[si % SERIES.length]} />
                 );
               })}
-              <SvgText x={left + ci * groupW + groupW / 2} y={height - 10} fontSize={11} fill={colors.ink} textAnchor="middle">
-                {c}
-              </SvgText>
+              {labelLines(c, maxChars).map((line, li, all) => (
+                <SvgText
+                  key={`l${li}`}
+                  x={left + ci * groupW + groupW / 2}
+                  y={height - (all.length === 2 ? 24 : 18) + li * 13}
+                  fontSize={11}
+                  fill={colors.ink}
+                  textAnchor="middle"
+                >
+                  {line}
+                </SvgText>
+              ))}
             </G>
           );
         })}
@@ -63,7 +96,7 @@ export function BarChart({ data, width = 320 }: { data: ChartData; width?: numbe
             <Text className="font-medium text-xs text-ink">{s.name}</Text>
           </View>
         ))}
-        <Text className="font-regular text-xs text-muted">Values in {data.unit}</Text>
+        {data.unit ? <Text className="font-regular text-xs text-muted">Values in {data.unit}</Text> : null}
       </View>
     </View>
   );

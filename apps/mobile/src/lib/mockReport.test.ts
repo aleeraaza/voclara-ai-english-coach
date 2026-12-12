@@ -1,4 +1,4 @@
-import { type MockAttempt, mockReport } from "./mockReport";
+import { type MockAttempt, mockReport, mockSteps } from "./mockReport";
 
 const attempts: MockAttempt[] = [
   { id: "l1", module: "listening" as const, created_at: "2026-12-12T10:00:00Z" },
@@ -28,5 +28,19 @@ describe("mockReport", () => {
     expect(r.focus?.module).toBe("reading");
     expect(r.skills[0].gap).toBeNull();
     expect(r.onTarget).toBe(false);
+  });
+});
+
+describe("mockSteps", () => {
+  it("has both Writing tasks, with Task 1 by test type", () => {
+    expect(mockSteps("academic").map((s) => s.key)).toEqual(["listening", "reading", "writing_task1", "writing_task2", "speaking"]);
+    expect(mockSteps("academic")[2].slug).toBe("writing-mock-1-task1-academic");
+    expect(mockSteps("general")[2].slug).toBe("writing-mock-1-task1-general");
+    expect(mockSteps(null)[2].slug).toBe("writing-mock-1-task1-academic");
+  });
+  it("older mocks have Task 2 only, done when Writing has a band", () => {
+    const steps = mockSteps("academic", 1);
+    expect(steps.map((s) => s.key)).toEqual(["listening", "reading", "writing_task2", "speaking"]);
+    expect(steps[2].doneKey).toBe("writing");
   });
 });

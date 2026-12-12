@@ -535,19 +535,17 @@ export function useBandCheck() {
 // ---------------------------------------------------------------------------------------
 // Mock exam (PRD Flow 5)
 
-export const MOCK_ORDER: { module: Module; slug: string; minutes: number; detail: string }[] = [
-  { module: "listening", slug: "listening-mock-1", minutes: 12, detail: "10 questions, plays once" },
-  { module: "reading", slug: "reading-mock-1", minutes: 20, detail: "10 questions" },
-  { module: "writing", slug: "writing-mock-1", minutes: 40, detail: "Task 2 essay" },
-  { module: "speaking", slug: "speaking-mock-1", minutes: 14, detail: "Parts 1-3 with the AI examiner" },
-];
+// The steps of a mock (Listening, Reading, Writing Task 1 and 2, Speaking): lib/mockReport.ts.
 
 export interface MockSession {
   id: string;
   started_at: string;
   completed_at: string | null;
   overall_band: number | null;
-  bands: Partial<Record<Module, number>>;
+  /** Skill bands, plus writing_task1 / writing_task2 while Writing is in progress. */
+  bands: Partial<Record<string, number>>;
+  /** 1: Writing is Task 2 only (older mocks). 2: Task 1 and Task 2. */
+  format: number;
 }
 
 export function useMock(id: string | undefined) {
@@ -565,6 +563,7 @@ export function useMock(id: string | undefined) {
         completed_at: data.completed_at,
         overall_band: data.overall_band === null ? null : Number(data.overall_band),
         bands,
+        format: Number(data.format ?? 1),
       };
     },
   });

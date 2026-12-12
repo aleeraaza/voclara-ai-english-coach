@@ -9,9 +9,9 @@ import { Text, View } from "react-native";
 
 import { SkeletonPage } from "@/components/Skeleton";
 import { Button, Card, LinkButton, PageTitle, ProgressBar, Screen, SectionLabel, Tag, Tile, TopBar } from "@/components/ui";
-import { type MockModule, mockReport, type SkillResult } from "@/lib/mockReport";
+import { MOCK_SLUGS, type MockModule, mockReport, type MockStep, mockSteps, type SkillResult } from "@/lib/mockReport";
 import { useProfile } from "@/lib/profile";
-import { MOCK_ORDER, useMock, useMockAttempts, useTestsBySlug } from "@/lib/tests";
+import { useMock, useMockAttempts, useTestsBySlug } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
 
@@ -23,7 +23,7 @@ export default function MockSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const mock = useMock(id);
   const attempts = useMockAttempts(id);
-  const tests = useTestsBySlug(MOCK_ORDER.map((m) => m.slug));
+  const tests = useTestsBySlug(MOCK_SLUGS);
   const { data: profile } = useProfile();
   const m = mock.data;
   const skill = (module: string) => t(`learn.modules.${module as MockModule}`);
@@ -40,8 +40,12 @@ export default function MockSessionScreen() {
   }
 
   const complete = !!m.completed_at;
-  const next = MOCK_ORDER.find((s) => m.bands[s.module] === undefined);
-  const doneCount = MOCK_ORDER.filter((s) => m.bands[s.module] !== undefined).length;
+  const steps = mockSteps(profile?.test_type, m.format);
+  const bandOf = (s: MockStep) => m.bands[s.doneKey];
+  const next = steps.find((s) => bandOf(s) === undefined);
+  const doneCount = steps.filter((s) => bandOf(s) !== undefined).length;
+  const detail = (s: MockStep) =>
+    s.key === "writing_task1" && profile?.test_type === "general" ? t("mock.detail.writing_task1_general") : t(`mock.detail.${s.key}`);
 
   function open(slug: string) {
     const test = tests.data?.[slug];
@@ -54,21 +58,21 @@ export default function MockSessionScreen() {
     return (
       <Screen
         width="form"
-        footer={next ? <Button label={t("mock.start", { skill: skill(next.module) })} onPress={() => open(next.slug)} /> : undefined}
+        footer={next ? <Button label={t("mock.start", { skill: t(`mock.step.${next.key}`) })} onPress={() => open(next.slug)} /> : undefined}
       >
         <TopBar onBack={back} />
         <View className="gap-5 pt-2">
           <PageTitle title={t("mock.title")} />
           <Card className="gap-2.5">
-            <ProgressBar value={doneCount / 4} />
-            <Text className="font-regular text-sm text-muted">{t("mock.progress", { done: doneCount })}</Text>
+            <ProgressBar value={doneCount / steps.length} />
+            <Text className="font-regular text-sm text-muted">{t("mock.progress", { done: doneCount, total: steps.length })}</Text>
           </Card>
           <View className="gap-3">
-            {MOCK_ORDER.map((s, i) => {
-              const band = m.bands[s.module];
-              const isNext = next?.module === s.module;
+            {steps.map((s, i) => {
+              const band = bandOf(s);
+              const isNext = next?.key === s.key;
               return (
-                <Card key={s.module} className="flex-row items-center gap-3">
+                <Card key={s.key} className="flex-row items-center gap-3">
                   <View className={cn("h-10 w-10 items-center justify-center rounded-full", band !== undefined || isNext ? "bg-brand-soft" : "bg-field")}>
                     {band !== undefined ? (
                       <Ionicons name="checkmark" size={20} color={colors.accentText} />
@@ -77,9 +81,9 @@ export default function MockSessionScreen() {
                     )}
                   </View>
                   <View className="flex-1">
-                    <Text className="font-semibold text-base text-ink">{skill(s.module)}</Text>
+                    <Text className="font-semibold text-base text-ink">{t(`mock.step.${s.key}`)}</Text>
                     <Text className="font-regular text-sm text-muted">
-                      {t("mock.minutes", { count: s.minutes })} · {t(`mock.detail.${s.module as MockModule}`)}
+                      {t("mock.minutes", { count: s.minutes })} · {detail(s)}
                     </Text>
                   </View>
                   {band !== undefined ? <Text className="font-bold text-lg text-ink">{band.toFixed(1)}</Text> : isNext ? <Tag tone="brand" label={t("mock.next")} /> : null}
