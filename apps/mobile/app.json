@@ -13,7 +13,7 @@
     "android": {
       "package": "com.voclara.ieltsprep",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#EEF0FF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -39,8 +39,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/splash-wordmark.png",
-          "imageWidth": 300
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
         }
       ],
       "expo-web-browser",

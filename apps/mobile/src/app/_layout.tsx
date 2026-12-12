@@ -27,6 +27,8 @@ import { themeVars } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 void SplashScreen.preventAutoHideAsync();
+// One splash: the native one stays until the app is ready, then fades out.
+SplashScreen.setOptions({ duration: 250, fade: true });
 
 // The app is light-only, so the theme variables never change.
 const themeStyle = vars(themeVars());
@@ -104,12 +106,18 @@ function AppNavigator() {
     if (!sameGuards(guards, next)) setGuards(next);
   }
 
+  // The native splash stays up until the guards have settled, so the first screen the
+  // student sees is the right one (no flash of the wrong page).
+  const settled = !!guards;
+  useEffect(() => {
+    if (settled) void SplashScreen.hideAsync();
+  }, [settled]);
+
   if (!supabaseConfigured) return <MissingConfig />;
 
-  // The animated splash takes over from the native one as soon as it mounts (same
-  // charcoal background, so the hand-over is invisible) and fades out once the guards
-  // have settled. It stays the second child in both returns so it never remounts.
-  const splash = <AnimatedSplash ready={!!guards} onShown={() => void SplashScreen.hideAsync()} />;
+  // The web's stand-in for the native splash (null on phones). It stays the second child
+  // in both returns so it never remounts.
+  const splash = <AnimatedSplash ready={!!guards} />;
   if (!guards) return <>{null}{splash}</>;
 
   const navTheme = {

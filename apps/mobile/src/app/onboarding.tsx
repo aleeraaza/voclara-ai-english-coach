@@ -1,22 +1,15 @@
-// Flow 1: Smart Onboarding, in three steps. 1: the goal on one screen (test, date, target
-// band, what worries you). 2: the quick check of all four skills and its result (the first
-// real value, before any more forms). 3: the daily plan (time, reminder).
-// Explanations are simple English for everyone. Goals are saved to the users table at the end.
+// Flow 1: Onboarding, in two steps. 1: the goal on one screen (test, date, target band, what
+// worries you). 2: the daily plan (time, reminder). The level is measured once, by the free
+// band check that Home offers first (band-check.tsx), not here as well.
+// Goals are saved to the users table at the end.
 import DateTimePicker from "@react-native-community/datetimepicker";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 
 import { Grid } from "@/components/layout";
-import { Mascot } from "@/components/Mascot";
-import { Button, IconButton, type IconName, LinkButton, ListCard, ListRow, Notice, Screen, SelectCard } from "@/components/ui";
-import { Analysing } from "@/features/placement/Analysing";
-import { MiniSpeaking, type MiniRecording } from "@/features/placement/MiniSpeaking";
-import { MiniWriting } from "@/features/placement/MiniWriting";
-import { QuickCheck } from "@/features/placement/QuickCheck";
-import { ResultReveal } from "@/features/placement/ResultReveal";
-import type { PlacementResult } from "@/lib/placement";
-import { useRefreshAfterPlacement } from "@/lib/placement";
+import { Button, IconButton, Notice, Screen, SelectCard } from "@/components/ui";
 import {
   type DailyMinutes,
   daysUntil,
@@ -32,44 +25,34 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-/** Screens in order. "check" to "result" are the quick level check (all four skills). */
-type Step = "goal" | "intro" | "check" | "write" | "speak" | "analysing" | "result" | "plan";
-/** Steps inside the quick check: Android back does nothing there (it would restart the check). */
-const IN_CHECK: Step[] = ["check", "write", "speak", "analysing", "result"];
+/** Screens in order. */
+type Step = "goal" | "plan";
+const STEPS = 2;
 
 const BANDS = [6.0, 6.5, 7.0, 7.5, 8.0];
 /** Quick picks for students who haven't booked yet. */
 const EXAM_MONTHS = [1, 2, 3, 4];
-const SKILLS: { value: FocusSkill; label: string }[] = [
-  { value: "speaking", label: "Speaking" },
-  { value: "writing", label: "Writing" },
-  { value: "reading", label: "Reading" },
-  { value: "listening", label: "Listening" },
-];
-
-const CHECK_PARTS: { icon: IconName; label: string; sub: string }[] = [
-  { icon: "headset-outline", label: "Listening", sub: "5 questions, each clip plays once" },
-  { icon: "book-outline", label: "Reading", sub: "5 short passages and sentences" },
-  { icon: "create-outline", label: "Writing", sub: "One short paragraph" },
-  { icon: "mic-outline", label: "Speaking", sub: "3 short questions, answer out loud" },
-];
+const SKILLS: FocusSkill[] = ["speaking", "writing", "reading", "listening"];
 
 function formatDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-/** Back arrow, a 3-part progress bar and "1/3": the header of every onboarding step. */
-function StepHeader({ step, onBack }: { step: 1 | 2 | 3; onBack?: () => void }) {
+/** Back arrow, a 2-part progress bar and "1/2": the header of every onboarding step. */
+function StepHeader({ step, onBack }: { step: number; onBack?: () => void }) {
+  const { t } = useTranslation();
   return (
     <View className="h-14 flex-row items-center gap-3">
-      {onBack ? <IconButton icon="arrow-back" label="Back" onPress={onBack} /> : <View className="w-2" />}
-      <View className="flex-1 flex-row gap-1.5" accessibilityLabel={`Step ${step} of 3`}>
-        {[1, 2, 3].map((n) => (
+      {onBack ? <IconButton icon="arrow-back" label={t("onboarding.back")} onPress={onBack} /> : <View className="w-2" />}
+      <View className="flex-1 flex-row gap-1.5" accessibilityLabel={t("onboarding.stepOf", { step, total: STEPS })}>
+        {Array.from({ length: STEPS }, (_, i) => i + 1).map((n) => (
           <View key={n} className={cn("h-1.5 flex-1 rounded-full", n <= step ? "bg-brand" : "bg-field")} />
         ))}
       </View>
-      <Text className="font-medium text-sm text-muted">{step}/3</Text>
+      <Text className="font-medium text-sm text-muted">
+        {step}/{STEPS}
+      </Text>
     </View>
   );
 }
@@ -109,7 +92,7 @@ function Choice({
       ) : (
         <View className={cn("h-5 w-5 rounded-full", selected ? "border-[6px] border-brand" : "border-2 border-muted")} />
       )}
-      <Text className={cn("text-[15px] text-ink", selected ? "font-semibold" : "font-medium")} numberOfLines={1}>
+      <Text className={cn("shrink text-[15px] leading-tight text-ink", selected ? "font-semibold" : "font-medium")} numberOfLines={2}>
         {label}
       </Text>
     </Pressable>
@@ -126,17 +109,12 @@ function Question({ label, children }: { label: string; children: React.ReactNod
 }
 
 export default function Onboarding() {
+  const { t } = useTranslation();
   const userId = useAuthStore((s) => s.session?.user.id);
   const profile = useProfile();
   const update = useUpdateProfile();
-  const refreshAfterPlacement = useRefreshAfterPlacement();
   const { colors } = useAppTheme();
   const [step, setStep] = useState<Step>("goal");
-  const [placement, setPlacement] = useState<PlacementResult | null>(null);
-  const [essay, setEssay] = useState<string | null>(null);
-  const [recording, setRecording] = useState<MiniRecording[] | null>(null);
-  const [aiWeak, setAiWeak] = useState<string[]>([]);
-  const [aiNote, setAiNote] = useState<string | null>(null);
   const [testType, setTestType] = useState<TestType>("academic");
   const [band, setBand] = useState(7.0);
   // PRD: defaults to +60 days if the exam isn't booked.
@@ -148,21 +126,17 @@ export default function Onboarding() {
   // appears when they tap "Start my plan".
   const [remind, setRemind] = useState(remindersSupported);
 
-  function onBack() {
-    if (step === "plan") setStep(placement ? "result" : "intro");
-    else if (step === "intro") setStep("goal");
-  }
+  const onBack = () => setStep("goal");
 
-  // Android's back button steps back through the steps instead of closing the app.
-  // Inside the quick check it does nothing: going back would restart it.
+  // Android's back button goes back a step instead of closing the app.
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (step === "goal") return false;
-      if (!IN_CHECK.includes(step)) onBack();
+      setStep("goal");
       return true;
     });
     return () => sub.remove();
-  });
+  }, [step]);
 
   function finish() {
     // Fire and forget: a refused permission just leaves reminders off (Profile can retry).
@@ -178,135 +152,34 @@ export default function Onboarding() {
     // The root layout opens Home once the profile shows onboarded_at.
   }
 
-  if (step === "check") {
-    return (
-      <QuickCheck
-        onSkip={() => setStep("plan")}
-        onDone={(r) => {
-          setPlacement(r);
-          refreshAfterPlacement();
-          setStep("write");
-        }}
-      />
-    );
-  }
-  if (step === "write") {
-    return (
-      <MiniWriting
-        onDone={(text) => {
-          setEssay(text);
-          setStep("speak");
-        }}
-        onSkip={() => setStep("speak")}
-      />
-    );
-  }
-  if (step === "speak") {
-    return (
-      <MiniSpeaking
-        onDone={(r) => {
-          setRecording(r);
-          setStep("analysing");
-        }}
-        onSkip={() => setStep("analysing")}
-      />
-    );
-  }
-  if (step === "analysing") {
-    return (
-      <Analysing
-        essay={essay}
-        recordings={recording}
-        onDone={(ai, note) => {
-          if (ai && placement) {
-            setPlacement({ ...placement, skills: { ...placement.skills, ...ai.skills } });
-            setAiWeak(ai.weak_tags);
-          }
-          setAiNote(note);
-          refreshAfterPlacement();
-          setStep("result");
-        }}
-      />
-    );
-  }
-  if (step === "result" && placement) {
-    return (
-      <ResultReveal
-        result={placement}
-        target={band}
-        examDate={examDate}
-        weakTags={[...aiWeak, ...placement.weak_tags]}
-        note={aiNote}
-        referralCode={profile.data?.referral_code}
-        onContinue={() => setStep("plan")}
-      />
-    );
-  }
-
-  if (step === "intro" || step === "result") {
-    return (
-      <Screen tone="paper"
-        width="form"
-        footer={
-          <View className="gap-1">
-            <Button label="Let's go" onPress={() => setStep("check")} />
-            <View className="items-center">
-              <LinkButton label="Skip for now" tone="muted" onPress={() => setStep("plan")} />
-            </View>
-          </View>
-        }
-      >
-        <StepHeader step={2} onBack={onBack} />
-        <View className="mt-4 gap-6">
-          <View className="flex-row items-center gap-4">
-            <Mascot mood="listen" size={56} />
-            <View className="flex-1">
-              <Text className="font-bold text-title text-ink">Find your starting band</Text>
-              <Text className="font-regular text-sm text-muted">About 10 minutes · all 4 skills</Text>
-            </View>
-          </View>
-          <ListCard>
-            {CHECK_PARTS.map((p) => (
-              <ListRow key={p.label} icon={p.icon} title={p.label} subtitle={p.sub} />
-            ))}
-          </ListCard>
-          <Text className="font-regular text-sm text-muted">
-            You get a band for each skill and your 2 weakest spots. Turn your sound on and find a quiet spot. Skip any part and
-            we will measure it later.
-          </Text>
-        </View>
-      </Screen>
-    );
-  }
-
   if (step === "plan") {
     return (
       <Screen tone="paper"
         width="form"
         footer={
           <View className="gap-3">
-            {update.isError ? <Notice text="Couldn't save your goals. Check your connection and try again." /> : null}
-            <Button label="Start my plan" onPress={finish} loading={update.isPending} />
+            {update.isError ? <Notice text={t("onboarding.saveError")} /> : null}
+            <Button label={t("onboarding.start")} onPress={finish} loading={update.isPending} />
           </View>
         }
       >
-        <StepHeader step={3} onBack={onBack} />
+        <StepHeader step={2} onBack={onBack} />
         <View className="mt-4 gap-6">
           <View className="gap-1">
-            <Text className="font-bold text-title text-ink">Your daily plan</Text>
-            <Text className="font-regular text-sm text-muted">Home gives you 3 tasks a day from your weak spots.</Text>
+            <Text className="font-bold text-title text-ink">{t("onboarding.planTitle")}</Text>
+            <Text className="font-regular text-sm text-muted">{t("onboarding.planSub")}</Text>
           </View>
-          <Question label="Time each day">
-            <SelectCard icon="cafe-outline" label="20 minutes" sublabel="A drill and one practice task" selected={minutes === 20} onPress={() => setMinutes(20)} />
-            <SelectCard icon="book-outline" label="45 minutes" sublabel="The full daily plan" selected={minutes === 45} onPress={() => setMinutes(45)} />
-            <SelectCard icon="rocket-outline" label="60+ minutes" sublabel="Daily plan plus extra practice" selected={minutes === 60} onPress={() => setMinutes(60)} />
+          <Question label={t("onboarding.timeEachDay")}>
+            <SelectCard icon="cafe-outline" label={t("onboarding.min20")} sublabel={t("onboarding.min20Sub")} selected={minutes === 20} onPress={() => setMinutes(20)} />
+            <SelectCard icon="book-outline" label={t("onboarding.min45")} sublabel={t("onboarding.min45Sub")} selected={minutes === 45} onPress={() => setMinutes(45)} />
+            <SelectCard icon="rocket-outline" label={t("onboarding.min60")} sublabel={t("onboarding.min60Sub")} selected={minutes === 60} onPress={() => setMinutes(60)} />
           </Question>
           {remindersSupported ? (
             <SelectCard
               role="checkbox"
               icon="notifications-outline"
-              label="Remind me daily at 8 PM"
-              sublabel="Change the time in Profile"
+              label={t("onboarding.remind")}
+              sublabel={t("onboarding.remindSub")}
               selected={remind}
               onPress={() => setRemind((r) => !r)}
             />
@@ -320,39 +193,39 @@ export default function Onboarding() {
   const pickedMonth = EXAM_MONTHS.find((m) => isoDateFromToday(m * 30) === examDate);
   const firstName = profile.data?.full_name?.split(" ")[0];
   return (
-    <Screen tone="paper" width="form" footer={<Button label="Next" onPress={() => setStep("intro")} />}>
+    <Screen tone="paper" width="form" footer={<Button label={t("onboarding.next")} onPress={() => setStep("plan")} />}>
       <StepHeader step={1} />
       <View className="mt-4 gap-6">
         <View className="gap-1">
-          <Text className="font-bold text-title text-ink">{firstName ? `Hi ${firstName}, what's your goal?` : "Your IELTS goal"}</Text>
-          <Text className="font-regular text-sm text-muted">We build your practice around it. Change it any time.</Text>
+          <Text className="font-bold text-title text-ink">{firstName ? t("onboarding.hiGoal", { name: firstName }) : t("onboarding.goalTitle")}</Text>
+          <Text className="font-regular text-sm text-muted">{t("onboarding.goalSub")}</Text>
         </View>
 
-        <Question label="Which test?">
+        <Question label={t("onboarding.whichTest")}>
           <Grid columns={2}>
-            <Choice label="Academic" selected={testType === "academic"} onPress={() => setTestType("academic")} />
-            <Choice label="General Training" selected={testType === "general"} onPress={() => setTestType("general")} />
+            <Choice label={t("onboarding.academic")} selected={testType === "academic"} onPress={() => setTestType("academic")} />
+            <Choice label={t("onboarding.general")} selected={testType === "general"} onPress={() => setTestType("general")} />
           </Grid>
         </Question>
 
-        <Question label="When is your test?">
+        <Question label={t("onboarding.whenTest")}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Exam date ${formatDate(examDate)}. Change`}
+            accessibilityLabel={t("onboarding.examDateA11y", { date: formatDate(examDate) })}
             disabled={Platform.OS === "web"}
             onPress={() => setShowPicker(true)}
             className="h-[52px] flex-row items-center gap-3 rounded-field bg-field px-4 active:opacity-80"
           >
             <Ionicons name="calendar-outline" size={18} color={colors.muted} />
             <Text className="flex-1 font-medium text-[15px] text-ink">{formatDate(examDate)}</Text>
-            <Text className="font-regular text-sm text-muted">in {daysUntil(examDate) ?? 0} days</Text>
+            <Text className="font-regular text-sm text-muted">{t("onboarding.inDays", { count: daysUntil(examDate) ?? 0 })}</Text>
           </Pressable>
           <View className="flex-row gap-2">
             {EXAM_MONTHS.map((m) => (
-              <Choice key={m} center label={`${m} mo`} selected={pickedMonth === m} onPress={() => setExamDate(isoDateFromToday(m * 30))} />
+              <Choice key={m} center label={t("onboarding.months", { count: m })} selected={pickedMonth === m} onPress={() => setExamDate(isoDateFromToday(m * 30))} />
             ))}
           </View>
-          <Text className="font-regular text-xs text-muted">Not booked? Pick roughly when you are aiming for.</Text>
+          <Text className="font-regular text-xs text-muted">{t("onboarding.notBooked")}</Text>
           {showPicker ? (
             <DateTimePicker
               value={new Date(`${examDate}T00:00:00`)}
@@ -369,7 +242,7 @@ export default function Onboarding() {
           ) : null}
         </Question>
 
-        <Question label="Target band">
+        <Question label={t("onboarding.target")}>
           <View className="flex-row gap-2">
             {BANDS.map((b) => (
               <Choice key={b} center label={b === 8 ? "8.0+" : b.toFixed(1)} selected={band === b} onPress={() => setBand(b)} />
@@ -377,15 +250,15 @@ export default function Onboarding() {
           </View>
         </Question>
 
-        <Question label="What worries you most?">
+        <Question label={t("onboarding.worries")}>
           <Grid columns={2}>
-            {SKILLS.map((s) => (
+            {SKILLS.map((skill) => (
               <Choice
-                key={s.value}
+                key={skill}
                 role="checkbox"
-                label={s.label}
-                selected={worries.includes(s.value)}
-                onPress={() => setWorries((w) => (w.includes(s.value) ? w.filter((x) => x !== s.value) : [...w, s.value]))}
+                label={t(`skills.${skill}`)}
+                selected={worries.includes(skill)}
+                onPress={() => setWorries((w) => (w.includes(skill) ? w.filter((x) => x !== skill) : [...w, skill]))}
               />
             ))}
           </Grid>
