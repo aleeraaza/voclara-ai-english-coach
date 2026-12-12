@@ -343,7 +343,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
 
 ## Phase 5: Premium features
 
-1. **Writing rewrite loop:**
+1. **Writing rewrite loop:** *(built 2026-12-12: Pro only, so no credit is spent (Pro writing
+   is unlimited; "half a credit" never applied). `20261216000002_writing_rewrite.sql` adds the
+   'rewrite' context and `rewrite_of`; rewrites never count towards bands, the plan or the
+   weakness tracker; up to 5 per essay; the report shows each criterion's change and a
+   word diff.)*
    - Edit the graded essay and resubmit at half a credit.
    - Show a diff with the band change per criterion ("Grammar 5.5 → 6.5").
 2. **Speaking replay:**

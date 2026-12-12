@@ -127,6 +127,12 @@ export interface AttemptReview {
   user_input_text: string | null;
   created_at: string;
   extra: TestDetail["extra"];
+  /** How the attempt was taken; "rewrite" is an edited version of a marked essay. */
+  context?: AttemptContext | "rewrite";
+  /** Writing: every version of this essay, oldest first (one entry when never rewritten). */
+  chain?: { id: string; band: number; created_at: string }[];
+  /** A rewrite: the version just before it. */
+  previous?: { id: string; band: number; criteria: Record<string, number>; essay: string | null; created_at: string } | null;
 }
 
 const SUMMARY = "id, slug, module, purpose, title, difficulty, test_type, is_free, skill_tags, time_limit_seconds";
@@ -260,7 +266,8 @@ export function useSubmitObjective() {
 export function useEvaluateWriting() {
   const done = useInvalidateAfterAttempt();
   return useMutation({
-    mutationFn: async (args: SubmitArgs & { essay: string }) => {
+    // rewriteOf: send an edited version of a marked essay (Pro; never counted towards bands).
+    mutationFn: async (args: SubmitArgs & { essay: string; rewriteOf?: string | null }) => {
       const { data, error } = await supabase.functions.invoke("evaluate-writing", {
         body: {
           test_id: args.testId,
@@ -268,6 +275,7 @@ export function useEvaluateWriting() {
           time_spent_seconds: args.timeSpent,
           context: args.context,
           mock_id: args.mockId ?? null,
+          ...(args.rewriteOf ? { rewrite_of: args.rewriteOf } : {}),
         },
       });
       if (error) throw error;

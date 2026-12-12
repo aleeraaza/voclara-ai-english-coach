@@ -22,7 +22,7 @@ export interface BandAttempt {
   module: Module;
   overall_band: number;
   created_at: string;
-  context?: "practice" | "diagnostic" | "mock" | "drill";
+  context?: "practice" | "diagnostic" | "mock" | "drill" | "rewrite";
 }
 
 /** How many counted attempts a skill needs before its band is shown as one number. */
@@ -42,9 +42,12 @@ export interface Estimate {
   sure: boolean;
 }
 
-/** Drills are left out of every band, trend and estimate. */
+/**
+ * Drills and essay rewrites are left out of every band, trend and estimate (a rewrite is
+ * written with the feedback open, so it isn't a fair measure).
+ */
 export function counted<T extends BandAttempt>(attempts: T[]): T[] {
-  return attempts.filter((a) => a.context !== "drill");
+  return attempts.filter((a) => a.context !== "drill" && a.context !== "rewrite");
 }
 
 /** Band per skill from the last 3 counted attempts (attempts newest first). */

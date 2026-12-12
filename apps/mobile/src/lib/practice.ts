@@ -31,7 +31,7 @@ export interface AttemptSummary {
   overall_band: number;
   created_at: string;
   /** drill attempts never count towards bands (lib/bands.ts). */
-  context: "practice" | "diagnostic" | "mock" | "drill";
+  context: "practice" | "diagnostic" | "mock" | "drill" | "rewrite";
   time_spent_seconds?: number;
 }
 

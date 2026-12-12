@@ -1,5 +1,6 @@
 // Opens any test by id and hands it to the right exam screen.
 //   /test/<id>?context=practice|diagnostic|mock|drill&mock=<mock id>&parts=2
+//   /test/<id>?rewrite=<attempt id>   (Writing: edit a marked essay and send it again, Pro)
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
@@ -19,7 +20,7 @@ import { useAppTheme } from "@/theme/useAppTheme";
 const CONTEXTS: AttemptContext[] = ["practice", "diagnostic", "mock", "drill"];
 
 export default function TestScreen() {
-  const params = useLocalSearchParams<{ id: string; context?: string; mock?: string; parts?: string }>();
+  const params = useLocalSearchParams<{ id: string; context?: string; mock?: string; parts?: string; rewrite?: string }>();
   const { colors } = useAppTheme();
   const test = useTest(params.id);
   const guest = useIsGuest();
@@ -114,7 +115,7 @@ export default function TestScreen() {
         // Grammar drills are multiple choice: same screen as Reading questions (Speaking too).
         <ReadingTest test={data} context="drill" />
       ) : (
-        <WritingTest test={data} context={effective} mockId={mockId} />
+        <WritingTest test={data} context={effective} mockId={mockId} rewriteOf={params.rewrite || null} />
       );
     case "speaking":
       // Speaking drills are multiple choice too.

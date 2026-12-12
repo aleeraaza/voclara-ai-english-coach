@@ -1,6 +1,8 @@
 // POST /functions/v1/evaluate-writing
-//   { test_id, essay, time_spent_seconds, context?, mock_id? }
+//   { test_id, essay, time_spent_seconds, context?, mock_id?, rewrite_of? }
 // Grades a Writing task (PRD 5.1, 10.1), stores the attempt and updates the weakness tracker.
+// With rewrite_of (a Pro student's edited version of a marked essay, PREMIUM_PLAN.md 5.1) the
+// attempt is stored as context 'rewrite': no credit, no weakness update, no band.
 import { checkMock, parseContext, refundCredit, takeCredit } from "../_shared/attempts.ts";
 import { calculateOfficialBand, countWords, snapToHalfBand } from "../_shared/band.ts";
 import { getGrader } from "../_shared/grader.ts";
@@ -13,6 +15,7 @@ import {
   writingUserMessage,
 } from "../_shared/prompts/writing.ts";
 import { answerIssue, ISSUE_MESSAGES } from "../_shared/quality.ts";
+import { checkRewrite, rewriteRoot } from "../_shared/rewrite.ts";
 
 const CRITERIA = ["task_response", "coherence_cohesion", "lexical_resource", "grammar_accuracy"] as const;
 const MAX_ESSAY_CHARS = 8000;
@@ -27,13 +30,14 @@ serve(async (req) => {
   const testId = asString(body?.test_id);
   const essay = asString(body?.essay);
   const timeSpent = Number.isInteger(body?.time_spent_seconds) ? Math.max(0, body.time_spent_seconds) : 0;
+  const rewriteOf = asString(body?.rewrite_of);
   const context = parseContext(body?.context);
   if (!testId) throw new HttpError(400, "bad_request", "test_id is required.");
   if (countWords(essay) < 20) throw new HttpError(400, "essay_too_short", "Write at least 20 words before submitting.");
   if (essay.length > MAX_ESSAY_CHARS) throw new HttpError(400, "essay_too_long", "This essay is too long to grade.");
 
   const db = adminClient();
-  const mockId = await checkMock(db, user.id, body?.mock_id);
+  const mockId = rewriteOf ? null : await checkMock(db, user.id, body?.mock_id);
   const { data: test, error: testErr } = await db
     .from("tests_bank")
     .select("id, module, purpose, test_type, passage_or_prompt, skill_tags")
@@ -49,7 +53,26 @@ serve(async (req) => {
   if (issue) throw new HttpError(422, issue, ISSUE_MESSAGES[issue].writing);
 
 
-  const charged = await takeCredit(db, user.id, "writing", context, test.purpose);
+  // A rewrite: check the chain and Pro instead of taking a credit.
+  let root: string | null = null;
+  if (rewriteOf) {
+    const { data: source, error: srcErr } = await db
+      .from("user_attempts")
+      .select("id, user_id, test_id, module, rewrite_of, user_input_text")
+      .eq("id", rewriteOf)
+      .maybeSingle();
+    if (srcErr) throw srcErr;
+    root = rewriteRoot(source, user.id, test.id);
+    const [{ data: profile, error: proErr }, { count, error: countErr }] = await Promise.all([
+      db.from("users").select("plan_status").eq("id", user.id).single(),
+      db.from("user_attempts").select("id", { count: "exact", head: true }).eq("rewrite_of", root),
+    ]);
+    if (proErr) throw proErr;
+    if (countErr) throw countErr;
+    checkRewrite({ isPro: profile.plan_status === "pro", rewritesSoFar: count ?? 0, essay, previous: source?.user_input_text ?? "" });
+  }
+
+  const charged = rewriteOf ? false : await takeCredit(db, user.id, "writing", context, test.purpose);
 
   try {
     const tags: string[] = test.skill_tags ?? [];
@@ -113,21 +136,25 @@ serve(async (req) => {
         ai_feedback_json: feedback,
         prompt_version: WRITING_PROMPT_VERSION,
         time_spent_seconds: timeSpent,
-        context,
+        context: rewriteOf ? "rewrite" : context,
         mock_id: mockId,
+        rewrite_of: root,
       })
       .select("id, overall_band, criteria_scores_json, ai_feedback_json, created_at")
       .single();
     if (insertErr) throw insertErr;
 
-    const { error: weakErr } = await db.rpc("record_weakness", {
-      p_user: user.id,
-      p_module: "writing",
-      p_tag: top_weakness_tag,
-      p_attempts: 1,
-      p_mistakes: 1,
-    });
-    if (weakErr) throw weakErr;
+    // A rewrite was written with the feedback open, so it says nothing new about weak spots.
+    if (!rewriteOf) {
+      const { error: weakErr } = await db.rpc("record_weakness", {
+        p_user: user.id,
+        p_module: "writing",
+        p_tag: top_weakness_tag,
+        p_attempts: 1,
+        p_mistakes: 1,
+      });
+      if (weakErr) throw weakErr;
+    }
 
     return json({ ...attempt, attempt_id: attempt.id });
   } catch (err) {

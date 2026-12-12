@@ -14,6 +14,12 @@ it("leaves drills out", () => {
   expect(skillTrend([at("reading", 7), at("reading", 4, "drill"), at("reading", 6)], "reading")).toEqual([6, 7]);
 });
 
+it("leaves essay rewrites out", () => {
+  const list = [at("writing", 7.5, "rewrite"), at("writing", 6)];
+  expect(counted(list)).toHaveLength(1);
+  expect(skillBands(list).writing).toEqual({ band: 6, samples: 1 });
+});
+
 it("averages the last 3 attempts of a skill, IELTS rounding", () => {
   const list = [at("writing", 6.5), at("writing", 6), at("writing", 6), at("writing", 3)];
   expect(skillBands(list).writing).toEqual({ band: 6, samples: 4 }); // (6.5+6+6)/3 = 6.17 -> 6.0

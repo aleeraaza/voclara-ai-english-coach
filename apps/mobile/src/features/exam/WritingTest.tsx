@@ -1,9 +1,12 @@
 // Stitch B4: Active Writing Editor (Exam Mode). Auto-correct and paste are off, the word
 // count turns green at the target, and the draft is kept on the device until submitted.
+// With rewriteOf (Pro, PREMIUM_PLAN.md 5.1) it opens the marked essay for editing, untimed,
+// and sends it as a rewrite.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,7 +17,7 @@ import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
 import { Button, LinkButton, Notice } from "@/components/ui";
 import { countWords, useCountdown, useElapsed } from "@/lib/exam";
-import { apiErrorMessage, type AttemptContext, type TestDetail, useEvaluateWriting } from "@/lib/tests";
+import { apiErrorMessage, type AttemptContext, type TestDetail, useAttemptReview, useEvaluateWriting } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
 
@@ -23,11 +26,25 @@ import { confirmExit, ExamTopBar, goAfterAttempt } from "./common";
 /** A jump of more than this many characters in one change is treated as a paste. */
 const PASTE_JUMP = 25;
 
-export function WritingTest({ test, context, mockId }: { test: TestDetail; context: AttemptContext; mockId?: string | null }) {
+export function WritingTest({
+  test,
+  context,
+  mockId,
+  rewriteOf,
+}: {
+  test: TestDetail;
+  context: AttemptContext;
+  mockId?: string | null;
+  /** The marked attempt to edit and send again. */
+  rewriteOf?: string | null;
+}) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { isTablet } = useBreakpoint();
   const { colors } = useAppTheme();
-  const draftKey = `draft:${test.id}`;
+  const source = useAttemptReview(rewriteOf ?? undefined);
+  const sourceText = rewriteOf ? (source.data?.user_input_text ?? null) : "";
+  const draftKey = rewriteOf ? `draft:rewrite:${rewriteOf}` : `draft:${test.id}`;
   const [essay, setEssay] = useState("");
   const [open, setOpen] = useState(true);
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
@@ -41,13 +58,16 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
   const required = context === "diagnostic" ? target : 20;
   const words = countWords(essay);
 
+  // The saved draft, else (for a rewrite) the marked essay to start from.
   useEffect(() => {
+    if (sourceText === null) return;
     void AsyncStorage.getItem(draftKey).then((d) => {
-      if (!d) return;
-      essayRef.current = d;
-      setEssay(d);
+      const start = d || sourceText;
+      if (!start) return;
+      essayRef.current = start;
+      setEssay(start);
     });
-  }, [draftKey]);
+  }, [draftKey, sourceText]);
   useEffect(() => {
     const t = setTimeout(() => void AsyncStorage.setItem(draftKey, essay), 600);
     return () => clearTimeout(t);
@@ -57,24 +77,25 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
     if (evaluate.isPending) return;
     const text = essayRef.current;
     if (!auto && countWords(text) < required) {
-      setError({ code: "short", message: `Write at least ${required} words before submitting.` });
+      setError({ code: "short", message: t("writing.tooShort", { count: required }) });
       return;
     }
     if (countWords(text) < 20) {
-      setError({ code: "short", message: "Time is up, but there is not enough writing to grade." });
+      setError({ code: "short", message: t("writing.timeUpShort") });
       return;
     }
     setError(null);
     try {
-      const res = await evaluate.mutateAsync({ testId: test.id, essay: text, context, mockId, timeSpent: elapsed() });
+      const res = await evaluate.mutateAsync({ testId: test.id, essay: text, context, mockId, timeSpent: elapsed(), rewriteOf });
       await AsyncStorage.removeItem(draftKey);
-      goAfterAttempt(res.attempt_id, context, mockId);
+      goAfterAttempt(res.attempt_id, rewriteOf ? "practice" : context, mockId);
     } catch (e) {
       setError(await apiErrorMessage(e));
     }
   }
 
-  const timer = useCountdown(test.time_limit_seconds ?? 2400, !evaluate.isPending, () => void send(true));
+  // A rewrite is untimed: the point is to use the feedback carefully.
+  const timer = useCountdown(test.time_limit_seconds ?? 2400, !evaluate.isPending && !rewriteOf, () => void send(true));
 
   function onChange(next: string) {
     if (next.length - essayRef.current.length > PASTE_JUMP) {
@@ -90,8 +111,8 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
     return (
       <View className="flex-1 items-center justify-center gap-4 bg-paper px-8">
         <Mascot mood="think" size={96} />
-        <Text className="text-center font-bold text-xl text-ink">The examiner is reading your essay</Text>
-        <Text className="text-center font-regular text-base text-muted">This usually takes 10 to 30 seconds.</Text>
+        <Text className="text-center font-bold text-xl text-ink">{t("writing.grading")}</Text>
+        <Text className="text-center font-regular text-base text-muted">{t("writing.gradingSub")}</Text>
         <ActivityIndicator color={colors.ink} />
       </View>
     );
@@ -103,14 +124,21 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
       <View className={pad}>
         <Container width="form">
           <ExamTopBar
-            title={test.title}
-            secondsLeft={timer.left}
-            onExit={() => void confirmExit(words > 0)}
+            title={rewriteOf ? t("writing.rewriteTitle", { title: test.title }) : test.title}
+            secondsLeft={rewriteOf ? null : timer.left}
+            onExit={() => void confirmExit(words > 0 && essay !== sourceText)}
           />
         </Container>
       </View>
       <KeyboardScroll className="flex-1" contentContainerClassName={pad} contentContainerStyle={{ paddingBottom: 24 }}>
         <Container width="form" className="gap-4">
+          {rewriteOf ? (
+            <View className="rounded-field bg-brand-soft px-4 py-3">
+              <Text className="font-medium text-sm text-brand-text">
+                {sourceText === null ? t("writing.rewriteLoading") : t("writing.rewriteHint")}
+              </Text>
+            </View>
+          ) : null}
           <View className="gap-2 rounded-card bg-field px-4 py-3.5">
             <Pressable
               onPress={() => setOpen((o) => !o)}
@@ -118,9 +146,9 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
               accessibilityState={{ expanded: open }}
               className="flex-row items-center justify-between"
             >
-              <Text className="font-semibold text-[13px] text-ink">Task</Text>
+              <Text className="font-semibold text-[13px] text-ink">{t("writing.task")}</Text>
               <View className="flex-row items-center gap-1">
-                <Text className="font-regular text-xs text-muted">{open ? "Hide" : "Show"}</Text>
+                <Text className="font-regular text-xs text-muted">{open ? t("writing.hide") : t("writing.show")}</Text>
                 <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={colors.muted} />
               </View>
             </Pressable>
@@ -141,31 +169,38 @@ export function WritingTest({ test, context, mockId }: { test: TestDetail; conte
             <ExamTextInput
               value={essay}
               onChangeText={onChange}
-              placeholder="Start writing your answer here..."
-              accessibilityLabel="Essay"
+              placeholder={t("writing.placeholder")}
+              accessibilityLabel={t("writing.essayLabel")}
               className="min-h-[320px]"
             />
           </View>
-          {pasteBlocked ? <Notice text="Pasting is turned off in exam mode. Type your answer." /> : null}
+          {pasteBlocked ? <Notice text={t("writing.pasteOff")} /> : null}
         </Container>
       </KeyboardScroll>
       <View className="border-t border-line bg-paper px-4 pt-2.5" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
         <Container width="form" className="gap-2.5">
           <View className="flex-row items-center">
             <Text className="flex-1 font-regular text-sm text-muted" accessibilityLiveRegion="polite">
-              <Text className={cn("font-bold", words >= target ? "text-success" : "text-ink")}>{words}</Text> / {target} words
+              <Text className={cn("font-bold", words >= target ? "text-success" : "text-ink")}>{words}</Text> {t("writing.wordsOf", { target })}
             </Text>
-            <Text className="font-regular text-xs text-muted">Autocorrect off, like the real test</Text>
+            <Text className="font-regular text-xs text-muted">{t("writing.autocorrectOff")}</Text>
           </View>
           {error ? (
             <View className="gap-2">
               <Notice text={error.message} />
               {error.code === "no_credits" || error.code === "pro_required" ? (
-                <LinkButton label="See Pro plans" onPress={() => router.push({ pathname: "/paywall", params: { from: "writing" } })} />
+                <LinkButton
+                  label={t("writing.seePro")}
+                  onPress={() => router.push({ pathname: "/paywall", params: { from: rewriteOf ? "rewrite" : "writing" } })}
+                />
               ) : null}
             </View>
           ) : null}
-          <Button label="Submit for AI marking" onPress={() => void send()} />
+          <Button
+            label={rewriteOf ? t("writing.rewriteSubmit") : t("writing.submit")}
+            onPress={() => void send()}
+            disabled={sourceText === null}
+          />
         </Container>
       </View>
     </View>

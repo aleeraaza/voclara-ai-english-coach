@@ -117,7 +117,9 @@ Deno.test("listening review includes the transcript segment", opts, async () => 
   const { db } = await newUser();
   const tid = await testId("listening-evening-course");
   const { data: t } = await db.rpc("get_test", { p_test: tid });
-  assert(t.transcript.length > 5, "TTS script is sent while there's no audio file");
+  // Recorded since 20261215000001: the student hears it, so the script stays on the server.
+  assertEquals(t.transcript.length, 0);
+  assert(t.audio.length > 5, "the recorded lines are sent instead");
   const { data } = await db.rpc("submit_objective_attempt", { p_test: tid, p_answers: { q2: "Monday", q5: "80" } });
   const q2 = data.results.find((r: { id: string }) => r.id === "q2");
   assertEquals(q2.correct, false);
@@ -709,4 +711,49 @@ Deno.test("listening audio: transcript withheld, files only for tests you can op
     await admin.from("tests_bank").update({ audio_json: null }).in("slug", [free, pro]);
     await admin.storage.from("listening-audio").remove([line(free).path, line(pro).path]);
   }
+});
+
+Deno.test("writing rewrite: Pro only, no credit, chained, never counted, changed text only", opts, async () => {
+  const { db, id } = await newUser();
+  const t = await testId("writing-t2-online-learning");
+  const first = await invoke(db, "evaluate-writing", { test_id: t, essay: ESSAY });
+  assertEquals(first.error, null);
+  const edited = ESSAY.replace("I largely agree", "I mostly agree with this view");
+
+  // Free plan: refused, and nothing is spent.
+  const free = await invoke(db, "evaluate-writing", { test_id: t, essay: edited, rewrite_of: first.data.attempt_id });
+  assertEquals(free.error?.error, "pro_required");
+  assertEquals((await db.from("users").select("writing_credits").eq("id", id).single()).data!.writing_credits, 1);
+
+  await admin.from("users").update({ plan_status: "pro" }).eq("id", id);
+  const same = await invoke(db, "evaluate-writing", { test_id: t, essay: ESSAY, rewrite_of: first.data.attempt_id });
+  assertEquals(same.error?.error, "no_changes");
+  const other = await invoke(db, "evaluate-writing", { test_id: await testId("writing-t2-city-traffic"), essay: edited, rewrite_of: first.data.attempt_id });
+  assertEquals(other.error?.error, "bad_request");
+
+  const r1 = await invoke(db, "evaluate-writing", { test_id: t, essay: edited, rewrite_of: first.data.attempt_id });
+  assertEquals(r1.error, null);
+  // A rewrite of the rewrite still points at the first essay.
+  const r2 = await invoke(db, "evaluate-writing", { test_id: t, essay: `${edited} Finally, this matters.`, rewrite_of: r1.data.attempt_id });
+  assertEquals(r2.error, null);
+  const { data: rows } = await db.from("user_attempts").select("id, context, rewrite_of").eq("module", "writing").order("created_at");
+  assertEquals(rows!.map((r) => [r.context, r.rewrite_of]), [
+    ["practice", null],
+    ["rewrite", first.data.attempt_id],
+    ["rewrite", first.data.attempt_id],
+  ]);
+
+  // The review carries the chain and the version just before.
+  const { data: review } = await db.rpc("get_attempt_review", { p_attempt: r2.data.attempt_id });
+  assertEquals(review.context, "rewrite");
+  assertEquals(review.chain.map((c: { id: string }) => c.id), [first.data.attempt_id, r1.data.attempt_id, r2.data.attempt_id]);
+  assertEquals(review.previous.id, r1.data.attempt_id);
+  assertEquals(review.previous.essay, edited);
+  const { data: firstReview } = await db.rpc("get_attempt_review", { p_attempt: first.data.attempt_id });
+  assertEquals(firstReview.previous, null);
+  assertEquals(firstReview.chain.length, 3);
+
+  // Only the first essay touched the weakness tracker.
+  const { data: weak } = await db.from("weakness_tracker").select("total_attempts").eq("module", "writing");
+  assertEquals(weak!.reduce((n, w) => n + w.total_attempts, 0), 1);
 });

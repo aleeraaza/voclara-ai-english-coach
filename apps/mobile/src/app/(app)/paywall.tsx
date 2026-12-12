@@ -26,9 +26,10 @@ import { useAppTheme } from "@/theme/useAppTheme";
 // Only what Pro really does (checked against the grading and grant_product code):
 // Pro writing never uses a check; speaking checks are topped up to 20 when Pro starts or
 // renews; every set unlocks; mock tests need Pro.
-type Benefit = "writing" | "speaking" | "sets" | "learn" | "mock" | "plan";
+type Benefit = "writing" | "rewrite" | "speaking" | "sets" | "learn" | "mock" | "plan";
 const BENEFITS: Record<Benefit, string> = {
   writing: "Unlimited AI essay marking",
+  rewrite: "Rewrite a marked essay and see each criterion change",
   speaking: "Speaking checks topped up to 20 when Pro starts or renews",
   sets: "Every Listening and Reading set",
   learn: "Every lesson in full: worked examples, traps and Try 3",
@@ -38,6 +39,7 @@ const BENEFITS: Record<Benefit, string> = {
 /** The first line of the blue tile and the benefit listed first, by where they came from. */
 const FROM: Record<Benefit, string> = {
   writing: "Get every essay marked, as often as you like",
+  rewrite: "Rewrite your essay and see what improved",
   speaking: "Keep practising Speaking with the AI examiner",
   sets: "Unlock every Listening and Reading set",
   learn: "Open every lesson, step by step",
