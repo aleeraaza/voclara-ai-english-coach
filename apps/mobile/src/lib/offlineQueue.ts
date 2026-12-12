@@ -67,3 +67,44 @@ export function isNetworkError(err: unknown): boolean {
 export function canQueue(context: string, mockId: string | null | undefined): context is "practice" | "drill" {
   return !mockId && (context === "practice" || context === "drill");
 }
+
+// ---- Lessons ----
+// A saved lesson can be read with no connection. Try answers made offline wait here; when the
+// app is online they go to check_lesson_item (the server keeps the first answer to each item,
+// so sending again is safe), then complete_lesson if the student finished the lesson.
+
+export interface SavedLessonInfo {
+  slug: string;
+  title: string;
+  savedAt: string;
+}
+
+export interface QueuedLesson {
+  slug: string;
+  title: string;
+  /** Try item id → the option chosen. */
+  answers: Record<string, string>;
+  /** The student reached the end, so the lesson is completed after the answers are marked. */
+  finished: boolean;
+  at: string;
+}
+
+/** Records one offline Try answer (the first answer to an item is the one that counts). */
+export function withLessonAnswer(list: QueuedLesson[], slug: string, title: string, itemId: string, answer: string, at: string): QueuedLesson[] {
+  const found = list.find((q) => q.slug === slug);
+  if (!found) return [...list, { slug, title, answers: { [itemId]: answer }, finished: false, at }];
+  return list.map((q) => (q.slug === slug ? { ...q, answers: { [itemId]: answer, ...q.answers }, at } : q));
+}
+
+/** Marks a queued lesson as finished (or queues the finish alone when its answers were marked online). */
+export function withLessonFinished(list: QueuedLesson[], slug: string, title: string, at: string): QueuedLesson[] {
+  const found = list.find((q) => q.slug === slug);
+  if (!found) return [...list, { slug, title, answers: {}, finished: true, at }];
+  return list.map((q) => (q.slug === slug ? { ...q, finished: true, at } : q));
+}
+
+/** Drops lessons that have waited too long. */
+export function freshLessons(list: QueuedLesson[], now: Date): QueuedLesson[] {
+  const cutoff = now.getTime() - OUTBOX_MAX_DAYS * 86_400_000;
+  return list.filter((q) => new Date(q.at).getTime() >= cutoff);
+}

@@ -1,4 +1,4 @@
-import { canQueue, canSave, freshQueue, isNetworkError, MAX_SAVED, type QueuedSubmit, type SavedTest, withQueued, withSaved } from "./offlineQueue";
+import { canQueue, canSave, freshLessons, freshQueue, isNetworkError, MAX_SAVED, type QueuedSubmit, type SavedTest, withLessonAnswer, withLessonFinished, withQueued, withSaved } from "./offlineQueue";
 
 const saved = (id: string): SavedTest => ({ id, title: id, module: "reading", savedAt: "2026-12-12T10:00:00Z", audioFiles: 0 });
 const queued = (key: string, finishedAt = "2026-12-12T10:00:00Z"): QueuedSubmit => ({
@@ -38,4 +38,25 @@ it("tells a lost connection from a server refusal", () => {
   expect(isNetworkError({ message: "TypeError: Network request failed" })).toBe(true);
   expect(isNetworkError({ message: "pro_required" })).toBe(false);
   expect(isNetworkError(new Error("duplicate key"))).toBe(false);
+});
+
+describe("queued lessons", () => {
+  const at = "2026-12-12T10:00:00Z";
+  it("keeps the first answer to an item and adds new ones", () => {
+    let q = withLessonAnswer([], "tfng", "TFNG", "i1", "True", at);
+    q = withLessonAnswer(q, "tfng", "TFNG", "i1", "False", at);
+    q = withLessonAnswer(q, "tfng", "TFNG", "i2", "Not Given", at);
+    expect(q).toHaveLength(1);
+    expect(q[0].answers).toEqual({ i1: "True", i2: "Not Given" });
+    expect(q[0].finished).toBe(false);
+  });
+  it("finishing marks the lesson, or queues the finish alone", () => {
+    const q = withLessonFinished(withLessonAnswer([], "a", "A", "i1", "x", at), "a", "A", at);
+    expect(q[0]).toMatchObject({ finished: true, answers: { i1: "x" } });
+    expect(withLessonFinished([], "b", "B", at)[0]).toMatchObject({ slug: "b", finished: true, answers: {} });
+  });
+  it("drops lessons older than 30 days", () => {
+    const q = [...withLessonAnswer([], "old", "Old", "i", "x", "2026-10-01T00:00:00Z"), ...withLessonAnswer([], "new", "New", "i", "x", at)];
+    expect(freshLessons(q, new Date("2026-12-12T12:00:00Z")).map((l) => l.slug)).toEqual(["new"]);
+  });
 });

@@ -4,6 +4,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
+import { refreshSavedLesson, savedLesson } from "./offline";
+import { isNetworkError } from "./offlineQueue";
 import { fixTarget, type LessonModule, lessonAreas, type LessonSummary } from "./lessonPlan";
 import { supabase } from "./supabase";
 
@@ -63,9 +65,16 @@ export function useLesson(slug: string | undefined) {
   return useQuery({
     queryKey: ["lesson", slug],
     enabled: !!slug,
+    // Runs with no connection too, so a saved lesson can open (lib/offline.ts).
+    networkMode: "offlineFirst",
     queryFn: async (): Promise<Lesson> => {
       const { data, error } = await supabase.rpc("get_lesson", { p_slug: slug });
-      if (error) throw error;
+      if (error) {
+        const saved = isNetworkError(error) ? await savedLesson(slug!) : null;
+        if (saved) return saved;
+        throw error;
+      }
+      void refreshSavedLesson(data as Lesson);
       return data as Lesson;
     },
   });

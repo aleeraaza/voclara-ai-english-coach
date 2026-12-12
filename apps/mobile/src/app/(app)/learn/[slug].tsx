@@ -1,6 +1,8 @@
 // One lesson (Bento design, screens 11 and 12). Six steps, one per page: what it is, the
 // method, a worked example, the trap, Try 3 (marked on the server, with proof) and done.
-// Locked lessons (free plan) stop after the method with a way to Pro.
+// Locked lessons (free plan) stop after the method with a way to Pro. A lesson saved for
+// offline (lib/offline.ts) opens with no connection; Try answers then wait on the device and
+// are marked by the server when the app is back online.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,7 +15,10 @@ import { SkeletonPage } from "@/components/Skeleton";
 import { Button, Card, Notice, ProgressBar, Screen, TopBar } from "@/components/ui";
 import { checkLessonItem, type Lesson, type TryResult, useCompleteLesson, useLesson } from "@/lib/lessons";
 import { haptic } from "@/lib/motion";
+import { queueLessonAnswer, queueLessonFinish } from "@/lib/offline";
+import { isNetworkError } from "@/lib/offlineQueue";
 import { cn } from "@/lib/utils";
+import { useAppTheme } from "@/theme/useAppTheme";
 
 type Step = "what" | "method" | "example" | "trap" | "try" | "done";
 const FULL: Step[] = ["what", "method", "example", "trap", "try", "done"];
@@ -50,13 +55,17 @@ function Marked({ passage, proof }: { passage: string; proof: string | null }) {
   );
 }
 
-function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: () => void }) {
+function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: (offlineAnswers: number) => void }) {
   const { t } = useTranslation();
+  const { colors } = useAppTheme();
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<string | null>(null);
   const [result, setResult] = useState<TryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Answers saved on the device because there was no connection.
+  const [pending, setPending] = useState(false);
+  const [offlineCount, setOfflineCount] = useState(0);
   const item = lesson.items[index];
   const last = index === lesson.items.length - 1;
 
@@ -68,18 +77,23 @@ function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: () => voi
       const r = await checkLessonItem(item.id, choice);
       setResult(r);
       haptic.result(r.correct);
-    } catch {
-      setError(t("learn.tryError"));
+    } catch (e) {
+      if (isNetworkError(e)) {
+        await queueLessonAnswer(lesson.slug, lesson.title, item.id, choice);
+        setPending(true);
+        setOfflineCount((n) => n + 1);
+      } else setError(t("learn.tryError"));
     } finally {
       setBusy(false);
     }
   }
 
   function next() {
-    if (last) return onFinished();
+    if (last) return onFinished(offlineCount);
     setIndex(index + 1);
     setChoice(null);
     setResult(null);
+    setPending(false);
   }
 
   return (
@@ -100,7 +114,7 @@ function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: () => voi
           return (
             <Pressable
               key={o}
-              disabled={!!result}
+              disabled={!!result || pending}
               onPress={() => setChoice(o)}
               accessibilityRole="radio"
               accessibilityState={{ selected: picked }}
@@ -129,8 +143,14 @@ function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: () => voi
           ) : null}
         </Card>
       ) : null}
+      {pending ? (
+        <View className="flex-row items-start gap-3 rounded-card bg-brand-soft p-4">
+          <Ionicons name="cloud-upload-outline" size={20} color={colors.accentText} />
+          <Text className="flex-1 font-regular text-body text-ink">{t("learn.savedOffline")}</Text>
+        </View>
+      ) : null}
       {error ? <Notice text={error} /> : null}
-      {result ? (
+      {result || pending ? (
         <Button label={last ? t("learn.finish") : t("learn.nextQuestion")} onPress={next} />
       ) : (
         <Button label={t("learn.check")} onPress={() => void check()} disabled={!choice} loading={busy} />
@@ -149,6 +169,7 @@ export default function LessonScreen() {
   const [stepIndex, setStepIndex] = useState(0);
   const [score, setScore] = useState<{ correct: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offlineDone, setOfflineDone] = useState(false);
   const close = () => (router.canGoBack() ? router.back() : router.replace("/learn"));
 
   if (!lesson.data) {
@@ -166,16 +187,25 @@ export default function LessonScreen() {
   const total = FULL.length;
   const nextName = steps[stepIndex + 1] ? t(`learn.steps.${steps[stepIndex + 1]}`) : null;
 
-  async function finish() {
+  async function finishOffline() {
+    await queueLessonFinish(l.slug, l.title);
+    setOfflineDone(true);
+    setStepIndex(steps.indexOf("done"));
+  }
+
+  async function finish(offlineAnswers: number) {
     setError(null);
+    // Some answers aren't marked yet, so the server can't finish the lesson now.
+    if (offlineAnswers > 0) return finishOffline();
     try {
       const r = await complete.mutateAsync(l.slug);
       setScore({ correct: r.correct, total: r.total });
       void qc.invalidateQueries({ queryKey: ["lesson", l.slug] });
       haptic.result(r.correct * 2 >= r.total);
       setStepIndex(steps.indexOf("done"));
-    } catch {
-      setError(t("learn.tryError"));
+    } catch (e) {
+      if (isNetworkError(e)) await finishOffline();
+      else setError(t("learn.tryError"));
     }
   }
 
@@ -227,14 +257,14 @@ export default function LessonScreen() {
       </View>
     );
   } else if (step === "try") {
-    content = <TryStep lesson={l} onFinished={() => void finish()} />;
+    content = <TryStep lesson={l} onFinished={(n) => void finish(n)} />;
   } else {
     content = (
       <View className="items-center gap-4 pt-4">
         <Mascot mood="graduate" size={120} />
         <Text className="font-bold text-title text-ink">{t("learn.resultTitle")}</Text>
         {score ? <Text className="font-semibold text-heading text-ink">{t("learn.resultScore", score)}</Text> : null}
-        <Text className="text-center font-regular text-body text-muted">{t("learn.resultFirst")}</Text>
+        <Text className="text-center font-regular text-body text-muted">{offlineDone ? t("learn.offlineDone") : t("learn.resultFirst")}</Text>
       </View>
     );
   }
