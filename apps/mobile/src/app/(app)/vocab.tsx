@@ -115,8 +115,14 @@ export default function VocabReview() {
       <View className="gap-4 rounded-card bg-field p-5">
         <View className="flex-row">
           <Tag
-            label={card.source === "writing" ? t("vocab.fromWriting") : t("vocab.fromBank", { pos: card.part_of_speech ?? "" })}
-            tone={card.source === "writing" ? "brand" : "neutral"}
+            label={
+              card.source === "writing"
+                ? t("vocab.fromWriting")
+                : card.source === "speaking"
+                  ? t("vocab.fromSpeaking")
+                  : t("vocab.fromBank", { pos: card.part_of_speech ?? "" })
+            }
+            tone={card.source === "bank" ? "neutral" : "brand"}
           />
         </View>
         <Text className="font-bold text-display text-ink" accessibilityRole="header">

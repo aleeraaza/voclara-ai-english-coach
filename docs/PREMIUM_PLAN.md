@@ -372,8 +372,9 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    - Replaces the LLM's "Clarity %".
 5. **Vocabulary SRS:** *(first release built 2026-12-12: `20261212000001_vocab_srs.sql`, 60
    topic words in `supabase/content/vocab.mjs`, cards from Writing fixes, 20-card free cap,
-   the guided session screens S06–S08 and "swap a step". Still to add: the other 10 topic
-   banks and Speaking fixes.)*
+   the guided session screens S06–S08 and "swap a step". 2026-12-12: all 20 topic banks
+   (120 words, `20261216000005_vocab_topic_banks.sql`) and short Speaking upgrades as cards
+   (`20261216000006_vocab_speaking_fixes.sql`).)*
    - Cards from the topic banks, plus every word and phrase fixed in the student's own
      Writing and Speaking reports.
    - Daily review with SM-2-style spacing, as one of the daily tasks.

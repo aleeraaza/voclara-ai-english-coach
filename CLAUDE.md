@@ -116,7 +116,8 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   them (every weakness tag in src/lib/tags.ts needs a lesson) and regenerates
   20261211000002_seed_lessons.sql. Lessons are read only through RPCs, never the tables.
 - Vocabulary words live in supabase/content/vocab.mjs; `node supabase/content/build-vocab.mjs`
-  validates them and regenerates 20261212000002_seed_vocab.sql. Cards, spacing, the free
+  validates them; it regenerated 20261212000002_seed_vocab.sql, which is now applied, so
+  write changes with `--out <new file>.sql`. Cards, spacing, the free
   20-card cap and the session's vocabulary tick are server-side (vocab_srs migration).
 - tests_bank.purpose: practice | diagnostic | drill | mock. Free plan: is_free practice sets,
   the band check and drills; writing/speaking are metered by credits; mock sets need Pro.

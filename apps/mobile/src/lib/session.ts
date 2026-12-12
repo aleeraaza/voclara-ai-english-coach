@@ -16,7 +16,7 @@ export interface VocabCard {
   meaning: string;
   example: string | null;
   note: string | null;
-  source: "bank" | "writing";
+  source: "bank" | "writing" | "speaking";
   created_at: string;
   reps: number;
 }

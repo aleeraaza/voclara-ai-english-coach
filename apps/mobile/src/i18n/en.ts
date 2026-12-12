@@ -117,6 +117,7 @@ export const en = {
     title: "Vocabulary",
     progress: "{{n}}/{{total}}",
     fromWriting: "From your Writing report",
+    fromSpeaking: "From your Speaking report",
     fromBank: "Topic word · {{pos}}",
     show: "Show the meaning",
     question: "Did you remember it?",

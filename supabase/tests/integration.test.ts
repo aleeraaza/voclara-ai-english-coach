@@ -808,3 +808,27 @@ Deno.test("dynamic Part 3: questions from Part 2, saved on the server, graded as
   await admin.from("users").update({ speaking_credits: 0 }).eq("id", id);
   assertEquals((await invoke(db, "speaking-followups", { test_id: tid, recording: { path } })).error?.error, "no_credits");
 });
+
+Deno.test("vocabulary: short Speaking upgrades become cards, long ones and grammar sentences don't", opts, async () => {
+  const { db, id } = await newUser();
+  await admin.from("user_attempts").insert({
+    user_id: id, module: "speaking", overall_band: 6, context: "practice",
+    ai_feedback_json: { grammar_and_vocab_fixes: [
+      { spoken_phrase: "very very big", natural_upgrade: "enormous", reason: "One strong adjective." },
+      { spoken_phrase: "it help them relax", natural_upgrade: "it helps them unwind after a long day at work", reason: "Too long for a card." },
+      { spoken_phrase: "same", natural_upgrade: "Same", reason: "No change." },
+    ] },
+  });
+  const { data: review, error } = await db.rpc("get_vocab_review");
+  assertEquals(error, null);
+  const first = review.cards[0];
+  assertEquals(first.front, "enormous");
+  assertEquals(first.source, "speaking");
+  assertEquals(first.note, 'You said "very very big"');
+  const fronts = review.cards.map((c: { front: string }) => c.front.toLowerCase());
+  assert(!fronts.some((f: string) => f.startsWith("it helps") || f === "same"));
+  // The rest of today's 5 come from the 20 topic banks.
+  assertEquals(review.cards.filter((c: { source: string }) => c.source === "bank").length, 4);
+  const words = (await admin.from("vocab_words").select("topic")).data!;
+  assertEquals(new Set(words.map((w) => w.topic)).size, 20);
+});

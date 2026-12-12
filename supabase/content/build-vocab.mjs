@@ -2,6 +2,8 @@
 // no duplicate words, every field filled, and every example uses its word (or a form of it).
 //   node supabase/content/build-vocab.mjs          -> writes the migration
 //   node supabase/content/build-vocab.mjs --check  -> only validates
+//   node supabase/content/build-vocab.mjs --out <file>.sql -> writes a NEW migration in
+//   supabase/migrations (the seed is applied on the hosted project; never edit it).
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +11,8 @@ import { fileURLToPath } from "node:url";
 import { topics } from "./vocab.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, "..", "migrations", "20261212000002_seed_vocab.sql");
+const outArg = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null;
+const OUT = join(here, "..", "migrations", outArg ?? "20261212000002_seed_vocab.sql");
 
 export function validate(bank) {
   const errors = [];
