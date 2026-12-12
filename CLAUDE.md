@@ -104,7 +104,7 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   passage or transcript line) and regenerates the seed migration. After content is applied
   to the hosted project, put new content in a NEW migration: `--out <new file>.sql` (the
   seed upserts by slug; build-lessons.mjs takes --out too).
-- Listening audio: `node supabase/content/build-audio.mjs` (dry run: voices and character
+- Listening and Speaking-examiner audio: `node supabase/content/build-audio.mjs` (dry run: voices and character
   counts), then `--voices`, `--render` (Azure key in supabase/.env), `--upload --env <file>`
   and `--sql <new migration>`. Files go to the private listening-audio bucket; once a test
   has audio_json the app plays it and get_test stops sending the transcript. Rendered MP3s

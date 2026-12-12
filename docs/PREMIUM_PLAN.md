@@ -299,7 +299,9 @@ that exist today.
 *(pipeline built 2026-12-11: `supabase/content/build-audio.mjs`, Azure neural voices in 8
 accents, per-line MP3s in the private `listening-audio` bucket readable only when you can
 open the test, `20261214000001_listening_audio.sql`, recorded playback and replay in the app.
-Waiting on an Azure Speech key to render. Room tone and the Speaking examiner voice are next.
+Rendered and live (2026-12-12): all 8 Listening tests. Speaking examiner voice added: one
+examiner per set reads Parts 1 and 3 and the Part 2 lines, device voice as fallback
+(guest Quick Check stays on the device voice). Room tone still to do (needs ffmpeg).
 Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.)*
 - Pipeline: a script in `supabase/content/` renders each transcript line with neural TTS in
   several voices and accents (British, Australian, North American, New Zealand, Irish,

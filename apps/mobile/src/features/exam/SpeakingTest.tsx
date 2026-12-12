@@ -28,7 +28,8 @@ import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 import { confirmExit, ExamTopBar, goAfterAttempt } from "./common";
-import { speakText, stopSpeaking } from "./speech";
+import { signLines } from "./recording";
+import { speakRecorded, speakText, stopSpeaking } from "./speech";
 
 type Part = 1 | 2 | 3;
 type Stage =
@@ -108,6 +109,15 @@ export function SpeakingTest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
+  // Recorded examiner lines by id (p1-0, p2-intro, p2-start, p3-0 ...), signed when the test
+  // starts. Without them (or if signing fails) the device voice reads the same text.
+  const examinerUrls = useRef<Record<string, string> | null>(null);
+  function say(id: string, text: string) {
+    const line = test.audio.find((l) => l.id === id);
+    const url = examinerUrls.current?.[id];
+    return line && url ? speakRecorded(text, line, url) : speakText(text);
+  }
+
   async function begin() {
     setError(null);
     const perm = await requestRecordingPermissionsAsync();
@@ -116,13 +126,14 @@ export function SpeakingTest({
       return;
     }
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    if (test.audio.length) examinerUrls.current = await signLines(test.audio).catch(() => null);
     await startPart(parts[0]);
   }
 
   async function startPart(part: Part) {
     if (part === 2) {
       setStage({ kind: "prep", left: PREP_SECONDS });
-      await speakText("Now, I'm going to give you a topic. You have one minute to prepare.");
+      await say("p2-intro", "Now, I'm going to give you a topic. You have one minute to prepare.");
       return;
     }
     const questions = (part === 1 ? extra.part1 : extra.part3) ?? [];
@@ -134,7 +145,7 @@ export function SpeakingTest({
   async function ask(part: 1 | 3, index: number, questions: string[]) {
     setStage({ kind: "questions", part, index, asking: true });
     if (recorder.isRecording) recorder.pause();
-    await speakText(questions[index]);
+    await say(`p${part}-${index}`, questions[index]);
     if (unmounted.current) return;
     answerStart.current = recorder.getStatus().durationMillis ?? 0;
     recorder.record();
@@ -143,7 +154,7 @@ export function SpeakingTest({
   }
 
   async function startCue() {
-    await speakText("Please start speaking now.");
+    await say("p2-start", "Please start speaking now.");
     await recorder.prepareToRecordAsync();
     recorder.record();
     haptic.tap();

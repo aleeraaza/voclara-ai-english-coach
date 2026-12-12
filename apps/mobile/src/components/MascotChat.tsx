@@ -36,7 +36,7 @@ export function useWordReveal(text: string, msPerWord = MS_PER_WORD): number {
   else if (voice.text === text) {
     if (voice.done) n = total;
     else if (voice.tracked) n = voice.words;
-    else if (voice.startedAt) n = Math.floor((now - voice.startedAt) / msPerWord) + 1;
+    else if (voice.startedAt) n = Math.floor((now - voice.startedAt) / (voice.msPerWord ?? msPerWord)) + 1;
     else n = 0;
   } else {
     const start = mountedAt.text === text ? mountedAt.at : now;

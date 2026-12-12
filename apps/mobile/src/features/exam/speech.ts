@@ -1,7 +1,10 @@
-// Reads listening scripts aloud with the device voice until recorded audio exists.
+// Reads listening scripts and examiner questions aloud with the device voice until recorded
+// audio exists; speakRecorded plays a recorded examiner line through the same bubble state.
 import * as Speech from "expo-speech";
 
-import type { TranscriptLine } from "@/lib/tests";
+import type { AudioLine, TranscriptLine } from "@/lib/tests";
+
+import { playLine } from "./recording";
 
 /** Each speaker gets a slightly different pitch so conversations are easy to follow. */
 export function pitchFor(speaker: string, speakers: string[]): number {
@@ -27,8 +30,11 @@ export function speakLine(line: TranscriptLine, speakers: string[], rate = 0.95)
   });
 }
 
+/** Stops the device voice and any recorded line that is playing. */
 export function stopSpeaking() {
   void Speech.stop();
+  stopRecorded?.();
+  stopRecorded = null;
 }
 
 /**
@@ -45,6 +51,8 @@ export type Spoken = {
   /** When the voice started (ms), or null while it is still getting ready. */
   startedAt: number | null;
   done: boolean;
+  /** For a recorded line: its length spread over its words, so the bubble keeps pace. */
+  msPerWord?: number;
 };
 
 let spoken: Spoken = { text: "", words: 0, tracked: false, startedAt: null, done: true };
@@ -63,6 +71,21 @@ export function subscribeSpoken(listener: () => void) {
 export const getSpoken = () => spoken;
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+let stopRecorded: (() => void) | null = null;
+
+/** Plays a recorded examiner line (signed link) and shows its words as it plays. */
+export function speakRecorded(text: string, line: AudioLine, url: string): Promise<void> {
+  stopSpeaking();
+  const words = wordCount(text);
+  setSpoken({ text, words: 0, tracked: false, startedAt: Date.now(), done: false, msPerWord: line.ms / Math.max(1, words) });
+  const play = playLine(line, url);
+  stopRecorded = play.stop;
+  return play.done.then(() => {
+    if (stopRecorded === play.stop) stopRecorded = null;
+    if (spoken.text === text) setSpoken({ ...spoken, done: true, words });
+  });
+}
 
 /** Reads a short prompt aloud (examiner questions in Speaking). */
 export function speakText(text: string): Promise<void> {

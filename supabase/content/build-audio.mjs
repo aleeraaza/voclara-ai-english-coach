@@ -1,7 +1,7 @@
-// Recorded Listening audio (PREMIUM_PLAN.md 4.1). Renders every line of every Listening
-// script once with Azure neural voices, keeps the MP3s, uploads them to the private
-// "listening-audio" bucket and writes the migration that tells the app they exist.
-// Nothing is synthesised at runtime.
+// Recorded audio (PREMIUM_PLAN.md 4.1). Renders every line of every Listening script, and
+// every examiner line of every Speaking set, once with Azure neural voices, keeps the MP3s,
+// uploads them to the private "listening-audio" bucket (it holds both) and writes the
+// migration that tells the app they exist. Nothing is synthesised at runtime.
 //
 //   node supabase/content/build-audio.mjs                 dry run: casting and character counts (free)
 //   node supabase/content/build-audio.mjs --voices        check every voice name with Azure (free)
@@ -24,6 +24,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listening, listeningDrills } from "./listening.mjs";
+import { speaking } from "./writing-speaking.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
@@ -96,24 +97,65 @@ export function ssml(voice, text) {
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${voice}">${escapeXml(text)}</voice></speak>`;
 }
 
+// Speaking examiners, one per set in turn (content can set `examiner: "voice"`). Calm,
+// clear voices, mostly British and Australian as in the real test.
+const EXAMINERS = ["en-GB-RyanNeural", "en-GB-SoniaNeural", "en-AU-NatashaNeural", "en-GB-ThomasNeural", "en-AU-WilliamNeural", "en-GB-LibbyNeural"];
+// The examiner's fixed Part 2 lines. SpeakingTest.tsx shows the same text in its bubble:
+// the build checks they still match.
+export const EXAMINER_LINES = {
+  "p2-intro": "Now, I'm going to give you a topic. You have one minute to prepare.",
+  "p2-start": "Please start speaking now.",
+};
+const SPEAKING_SCREEN = join(ROOT, "apps", "mobile", "src", "features", "exam", "SpeakingTest.tsx");
+
+/** The examiner's lines for one Speaking set, in the order the test asks them. */
+export function examinerScript(set) {
+  return [
+    ...(set.part1 ?? []).map((q, i) => [`p1-${i}`, q]),
+    ...(set.cue ? Object.entries(EXAMINER_LINES) : []),
+    ...(set.part3 ?? []).map((q, i) => [`p3-${i}`, q]),
+  ];
+}
+
 const hashOf = (voice, text) => createHash("sha256").update(`${FORMAT}|${voice}|${text}`).digest("hex").slice(0, 10);
 
-/** Every line of every Listening test, with its voice and file path. */
+const line = (slug, id, speaker, text, voice) => {
+  const hash = hashOf(voice, text);
+  return { id, speaker, text, voice, hash, path: `${slug}/${id}-${hash}.mp3` };
+};
+
+/** Every line of every Listening test and Speaking set, with its voice and file path. */
 export function plan(only) {
-  const tests = [...listening, ...listeningDrills];
-  return tests
-    .map((test, index) => ({ test, cast: castTest(test, index) }))
-    .filter(({ test }) => !only || test.slug === only)
-    .map(({ test, cast }) => ({
+  const heard = [...listening, ...listeningDrills].map((test, index) => {
+    const cast = castTest(test, index);
+    return {
       slug: test.slug,
       title: test.title,
       cast,
-      lines: test.script.map(([id, speaker, text]) => {
-        const voice = cast[speaker];
-        const hash = hashOf(voice, text);
-        return { id, speaker, text, voice, hash, path: `${test.slug}/${id}-${hash}.mp3` };
-      }),
-    }));
+      lines: test.script.map(([id, speaker, text]) => line(test.slug, id, speaker, text, cast[speaker])),
+    };
+  });
+  const asked = speaking.map((set, index) => {
+    const voice = set.examiner ?? EXAMINERS[index % EXAMINERS.length];
+    return {
+      slug: set.slug,
+      title: set.title,
+      cast: { Examiner: voice },
+      lines: examinerScript(set).map(([id, text]) => line(set.slug, id, "Examiner", text, voice)),
+    };
+  });
+  return [...heard, ...asked].filter((t) => !only || t.slug === only);
+}
+
+/** The Speaking screen must show the same fixed lines the examiner says. */
+function checkExaminerLines() {
+  if (!existsSync(SPEAKING_SCREEN)) return;
+  const screen = readFileSync(SPEAKING_SCREEN, "utf8");
+  const missing = Object.entries(EXAMINER_LINES).filter(([, text]) => !screen.includes(JSON.stringify(text)));
+  if (missing.length) {
+    console.error(`SpeakingTest.tsx no longer says: ${missing.map(([id]) => id).join(", ")}. Update EXAMINER_LINES or the screen.`);
+    process.exit(1);
+  }
 }
 
 const local = (path) => join(AUDIO_DIR, path);
@@ -268,6 +310,7 @@ function dryRun(tests) {
   console.log("Nothing was sent. Compare the characters to Azure's neural TTS free tier and price, then run --render.");
 }
 
+checkExaminerLines();
 const tests = plan(value("--only"));
 if (flag("--voices")) await checkVoices(tests);
 else if (flag("--render")) await render(tests);

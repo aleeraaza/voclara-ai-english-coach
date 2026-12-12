@@ -567,5 +567,311 @@
       "path": "listening-museum-tour/s8-a0492dc603.mp3",
       "ms": 6144
     }
+  ],
+  "speaking-book": [
+    {
+      "id": "p1-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p1-0-12ff9ea7ee.mp3",
+      "ms": 2544
+    },
+    {
+      "id": "p1-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p1-1-e05bff1829.mp3",
+      "ms": 2736
+    },
+    {
+      "id": "p1-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p1-2-685fed9ea7.mp3",
+      "ms": 4200
+    },
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p2-intro-071a39c33e.mp3",
+      "ms": 4824
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p2-start-e81a99be3a.mp3",
+      "ms": 2016
+    },
+    {
+      "id": "p3-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p3-0-b67b7d118d.mp3",
+      "ms": 3408
+    },
+    {
+      "id": "p3-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p3-1-6ed5a54b83.mp3",
+      "ms": 3528
+    },
+    {
+      "id": "p3-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-SoniaNeural",
+      "path": "speaking-book/p3-2-67d384e04a.mp3",
+      "ms": 3048
+    }
+  ],
+  "speaking-diagnostic": [
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-GB-RyanNeural",
+      "path": "speaking-diagnostic/p2-intro-3ca9ec70ba.mp3",
+      "ms": 5352
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-GB-RyanNeural",
+      "path": "speaking-diagnostic/p2-start-8e1ed30080.mp3",
+      "ms": 2424
+    }
+  ],
+  "speaking-helpful-person": [
+    {
+      "id": "p1-0",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p1-0-4c77092905.mp3",
+      "ms": 2280
+    },
+    {
+      "id": "p1-1",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p1-1-9dc1fb1690.mp3",
+      "ms": 3144
+    },
+    {
+      "id": "p1-2",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p1-2-74df91e631.mp3",
+      "ms": 2640
+    },
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p2-intro-db6ac0036c.mp3",
+      "ms": 5664
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p2-start-53de1ed0f3.mp3",
+      "ms": 2568
+    },
+    {
+      "id": "p3-0",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p3-0-74a2f74acf.mp3",
+      "ms": 4008
+    },
+    {
+      "id": "p3-1",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p3-1-288cc37bce.mp3",
+      "ms": 3408
+    },
+    {
+      "id": "p3-2",
+      "speaker": "Examiner",
+      "voice": "en-AU-NatashaNeural",
+      "path": "speaking-helpful-person/p3-2-c5dabbc789.mp3",
+      "ms": 3408
+    }
+  ],
+  "speaking-journey": [
+    {
+      "id": "p1-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p1-0-7cc442973f.mp3",
+      "ms": 3480
+    },
+    {
+      "id": "p1-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p1-1-5fcc381f2e.mp3",
+      "ms": 2448
+    },
+    {
+      "id": "p1-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p1-2-6e373d61e6.mp3",
+      "ms": 3768
+    },
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p2-intro-cda9a6c603.mp3",
+      "ms": 5304
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p2-start-4db4a8e66d.mp3",
+      "ms": 2472
+    },
+    {
+      "id": "p3-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p3-0-a4e6c5ea1a.mp3",
+      "ms": 3696
+    },
+    {
+      "id": "p3-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p3-1-e7c61cbf10.mp3",
+      "ms": 3072
+    },
+    {
+      "id": "p3-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-ThomasNeural",
+      "path": "speaking-journey/p3-2-323fb76ab8.mp3",
+      "ms": 4248
+    }
+  ],
+  "speaking-mock-1": [
+    {
+      "id": "p1-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p1-0-51da37af4b.mp3",
+      "ms": 2208
+    },
+    {
+      "id": "p1-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p1-1-030aba50c9.mp3",
+      "ms": 3216
+    },
+    {
+      "id": "p1-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p1-2-aa9d30fe97.mp3",
+      "ms": 3504
+    },
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p2-intro-801b79bed7.mp3",
+      "ms": 5712
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p2-start-8f4208d85a.mp3",
+      "ms": 2616
+    },
+    {
+      "id": "p3-0",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p3-0-d3c44b4fae.mp3",
+      "ms": 3576
+    },
+    {
+      "id": "p3-1",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p3-1-c11bbb89fd.mp3",
+      "ms": 3264
+    },
+    {
+      "id": "p3-2",
+      "speaker": "Examiner",
+      "voice": "en-GB-LibbyNeural",
+      "path": "speaking-mock-1/p3-2-da6c4f38d6.mp3",
+      "ms": 4080
+    }
+  ],
+  "speaking-skill": [
+    {
+      "id": "p1-0",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p1-0-a9571b6a1f.mp3",
+      "ms": 1872
+    },
+    {
+      "id": "p1-1",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p1-1-ad50d5d28d.mp3",
+      "ms": 2640
+    },
+    {
+      "id": "p1-2",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p1-2-bcf58bd8a2.mp3",
+      "ms": 2688
+    },
+    {
+      "id": "p2-intro",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p2-intro-1230138c61.mp3",
+      "ms": 4704
+    },
+    {
+      "id": "p2-start",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p2-start-2e86a42262.mp3",
+      "ms": 1920
+    },
+    {
+      "id": "p3-0",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p3-0-c9b30356a0.mp3",
+      "ms": 3336
+    },
+    {
+      "id": "p3-1",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p3-1-77e7fba641.mp3",
+      "ms": 3048
+    },
+    {
+      "id": "p3-2",
+      "speaker": "Examiner",
+      "voice": "en-AU-WilliamNeural",
+      "path": "speaking-skill/p3-2-154d64efa1.mp3",
+      "ms": 3288
+    }
   ]
 }
