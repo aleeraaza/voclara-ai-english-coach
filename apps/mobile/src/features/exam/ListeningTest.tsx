@@ -4,6 +4,7 @@
 // MP3 lines (recording.ts; the transcript stays on the server until the review); the others
 // are read by the device voice.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,12 +13,13 @@ import { KeyboardScroll, type KeyboardScrollRef } from "@/components/KeyboardScr
 import { Container, useBreakpoint } from "@/components/layout";
 import { Button, Notice, ProgressBar } from "@/components/ui";
 import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
+import { audioUrls } from "@/lib/offline";
 import { apiErrorMessage, type AttemptContext, type TestDetail, useSubmitObjective } from "@/lib/tests";
 import { brand } from "@/theme/tokens";
 
 import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt, QuestionJumper } from "./common";
 import { QuestionList } from "./QuestionList";
-import { playRecording, signLines } from "./recording";
+import { playRecording } from "./recording";
 import { speakersOf, speakLine, stopSpeaking } from "./speech";
 
 type Phase = "ready" | "loading" | "playing" | "answering";
@@ -52,8 +54,9 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
     cancelled.current = true;
     setError(null);
     try {
-      const res = await submit.mutateAsync({ testId: test.id, answers, context, mockId, timeSpent: elapsed() });
-      goAfterAttempt(res.attempt_id, context, mockId);
+      const res = await submit.mutateAsync({ testId: test.id, title: test.title, answers, context, mockId, timeSpent: elapsed() });
+      if (res.queued) router.replace({ pathname: "/offline", params: { queued: "1" } });
+      else goAfterAttempt(res.attempt_id, context, mockId);
     } catch (e) {
       setError((await apiErrorMessage(e)).message);
     }
@@ -73,7 +76,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
       setError(null);
       let urls: Record<string, string>;
       try {
-        urls = await signLines(test.audio);
+        urls = await audioUrls(test.id, test.audio);
       } catch {
         setPhase("ready");
         setError("Couldn't load the recording. Check your connection and try again.");

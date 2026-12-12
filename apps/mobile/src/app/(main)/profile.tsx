@@ -11,6 +11,7 @@ import { Pressable, Text, View } from "react-native";
 import { SkeletonPage } from "@/components/Skeleton";
 import { ListCard, ListRow, Screen, SectionLabel, Tile, TopBar } from "@/components/ui";
 import { confirmAsync, notify } from "@/lib/confirm";
+import { useOffline } from "@/lib/offline";
 import { useProfile, useUpdateProfile } from "@/lib/profile";
 import { getReminder, REMINDER_TIMES, type ReminderTime, reminderLabel, remindersSupported, setReminder } from "@/lib/reminders";
 import { supabase } from "@/lib/supabase";
@@ -48,6 +49,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export default function Profile() {
   const { t } = useTranslation();
   const { data: profile } = useProfile();
+  const offline = useOffline();
   const update = useUpdateProfile();
   const guest = useIsGuest();
   const { colors } = useAppTheme();
@@ -160,6 +162,13 @@ export default function Profile() {
               onPress={() => void cycleReminder()}
             />
           ) : null}
+          <ListRow
+            icon="cloud-download-outline"
+            title={t("offline.profileRow")}
+            subtitle={t("offline.profileRowSub", { count: offline.data?.saved.length ?? 0 })}
+            right={chevron}
+            onPress={() => router.push("/offline")}
+          />
           <ListRow
             icon="id-card-outline"
             title={t("testDay.profileRow")}

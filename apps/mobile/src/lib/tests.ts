@@ -8,6 +8,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 import type { Module } from "./practice";
 import type { QuestionGroup } from "./questionGroups";
+import { queueSubmit, refreshSaved, savedTest } from "./offline";
+import { canQueue, isNetworkError } from "./offlineQueue";
 import { recordingPaths } from "./speakingReplay";
 import { audioMime, recordingBytes } from "./recordingBytes";
 import { supabase } from "./supabase";
@@ -174,11 +176,22 @@ export function useTest(id: string | undefined) {
     queryKey: ["test", id],
     enabled: !!id,
     staleTime: Infinity,
+    // Runs even with no connection, so a saved copy can open (lib/offline.ts).
+    networkMode: "offlineFirst",
     queryFn: async (): Promise<TestResponse | null> => {
       const { data, error } = await supabase.rpc("get_test", { p_test: id });
-      if (error) throw error;
+      if (error) {
+        const saved = isNetworkError(error) ? await savedTest(id!) : null;
+        if (saved) return saved;
+        throw error;
+      }
       const t = data as TestResponse | null;
-      return t && !t.locked ? { ...t, audio: t.audio ?? [] } : t;
+      if (t && !t.locked) {
+        const full = { ...t, audio: t.audio ?? [] };
+        void refreshSaved(full);
+        return full;
+      }
+      return t;
     },
   });
 }
@@ -246,10 +259,18 @@ export interface SubmitArgs {
   timeSpent: number;
 }
 
+export type ObjectiveResult = { queued: false; attempt_id: string; band: number } | { queued: true };
+
+/**
+ * Marks Reading and Listening answers on the server. With no connection, everyday practice
+ * waits in the offline outbox and is marked when the app is back online ({ queued: true }).
+ */
 export function useSubmitObjective() {
   const done = useInvalidateAfterAttempt();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (args: SubmitArgs & { answers: Record<string, string> }) => {
+    networkMode: "offlineFirst",
+    mutationFn: async (args: SubmitArgs & { answers: Record<string, string>; title?: string }): Promise<ObjectiveResult> => {
       const { data, error } = await supabase.rpc("submit_objective_attempt", {
         p_test: args.testId,
         p_answers: args.answers,
@@ -257,10 +278,28 @@ export function useSubmitObjective() {
         p_context: args.context,
         p_mock: args.mockId ?? null,
       });
-      if (error) throw error;
-      return data as { attempt_id: string; band: number };
+      if (error) {
+        if (isNetworkError(error) && canQueue(args.context, args.mockId)) {
+          await queueSubmit({
+            key: `${args.testId}-${Date.now()}`,
+            testId: args.testId,
+            title: args.title ?? "",
+            answers: args.answers,
+            timeSpent: args.timeSpent,
+            context: args.context,
+            finishedAt: new Date().toISOString(),
+          });
+          void qc.invalidateQueries({ queryKey: ["offline"] });
+          return { queued: true };
+        }
+        throw error;
+      }
+      const r = data as { attempt_id: string; band: number };
+      return { queued: false, ...r };
     },
-    onSuccess: done,
+    onSuccess: (r) => {
+      if (!r.queued) done();
+    },
   });
 }
 

@@ -3,6 +3,7 @@
 // Submit show what's answered and jump to a question. The highlighter marks sentences the
 // student taps, like a pen on paper.
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -76,8 +77,9 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
     if (submit.isPending) return;
     setError(null);
     try {
-      const res = await submit.mutateAsync({ testId: test.id, answers, context, mockId, timeSpent: elapsed() });
-      goAfterAttempt(res.attempt_id, context, mockId);
+      const res = await submit.mutateAsync({ testId: test.id, title: test.title, answers, context, mockId, timeSpent: elapsed() });
+      if (res.queued) router.replace({ pathname: "/offline", params: { queued: "1" } });
+      else goAfterAttempt(res.attempt_id, context, mockId);
     } catch (e) {
       setError((await apiErrorMessage(e)).message);
     }

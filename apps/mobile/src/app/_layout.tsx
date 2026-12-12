@@ -19,6 +19,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { useOutboxSync } from "@/lib/offline";
 import { useProfile } from "@/lib/profile";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
@@ -85,6 +86,8 @@ function AppNavigator() {
   const recovering = useAuthStore((s) => s.recovering);
   const guest = useIsGuest();
   const profile = useProfile();
+  // Answers saved offline are sent for marking when the app is online again.
+  useOutboxSync(!!session);
 
   const signedIn = !!session;
   const profileReady = !signedIn || profile.isSuccess || profile.isError;

@@ -397,6 +397,12 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
      separately.
    - The marked samples feed grader calibration (Phase 2.4).
 9. **Offline:** lessons, listening audio and reading sets cached for offline practice.
+   *(Reading and Listening built 2026-12-12: `lib/offline.ts` + `(app)/offline.tsx`. A save
+   button on each set keeps the test (never the answers) and, on phones, its Listening
+   MP3s; with no connection the test opens from the saved copy, and practice answers wait
+   in an outbox that is marked on the server when the app is back online. Up to 12 sets;
+   mocks and band checks are never queued. Still to do: lessons (their Try items are marked
+   on the server).)*
 10. **Test-day guide:** booking, what to bring, timing, computer-delivered vs paper, and the
     rules for the day. *(built 2026-12-12: `(app)/guide.tsx`, opened from Profile and the
     study plan; a Computer/Paper switch, a countdown to the exam date, general advice with
