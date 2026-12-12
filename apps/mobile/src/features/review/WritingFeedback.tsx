@@ -169,6 +169,20 @@ export function WritingFeedback({ review }: { review: AttemptReview }) {
         </ListCard>
       ) : null}
 
+      {review.test_id ? (
+        <ListCard>
+          <ListRow
+            icon="document-text-outline"
+            tone="brand"
+            title={t("modelAnswer.open")}
+            subtitle={t("modelAnswer.openSub")}
+            right={<Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+            onPress={() => router.push({ pathname: "/model/[id]", params: { id: review.test_id! } })}
+            last
+          />
+        </ListCard>
+      ) : null}
+
       {errors.length ? (
         <View className="gap-2.5">
           <Text className="font-semibold text-[17px] text-ink">{t("writingReport.topFixes")}</Text>

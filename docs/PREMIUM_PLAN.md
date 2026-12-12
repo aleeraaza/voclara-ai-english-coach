@@ -338,6 +338,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
 - Every objective item has a proof sentence and a trap explanation.
 - Every Writing and Speaking prompt has a model answer with notes (free to read). That is
   where students learn what Band 7+ looks like.
+  *(built 2026-12-12: `supabase/content/models.mjs` (8 Writing, 6 Speaking, 72 notes that
+  quote the answer), checked by `build-models.mjs` (word minimum, Part 2 fits its time, one
+  answer per question). Stored in `model_answers` (`20261216000010`, service role only) and
+  read through `get_model_answer`, so it never travels with the prompt. `(app)/model/[id].tsx`,
+  opened from the reports and a button on every Writing/Speaking set, locked ones too.)*
 
 **Done when:** the targets are met and the validator passes.
 

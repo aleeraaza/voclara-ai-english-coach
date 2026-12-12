@@ -115,6 +115,9 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   server, one free lesson per area). `node supabase/content/build-lessons.mjs` validates
   them (every weakness tag in src/lib/tags.ts needs a lesson) and regenerates
   20261211000002_seed_lessons.sql. Lessons are read only through RPCs, never the tables.
+- Model answers live in supabase/content/models.mjs (one per Writing prompt and Speaking set;
+  notes must quote the answer). `node supabase/content/build-models.mjs --out <new>.sql`
+  validates them and writes a migration; the app reads them only through get_model_answer.
 - Vocabulary words live in supabase/content/vocab.mjs; `node supabase/content/build-vocab.mjs`
   validates them; it regenerated 20261212000002_seed_vocab.sql, which is now applied, so
   write changes with `--out <new file>.sql`. Cards, spacing, the free

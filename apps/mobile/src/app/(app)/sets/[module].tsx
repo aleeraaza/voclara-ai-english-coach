@@ -13,6 +13,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SkeletonTile } from "@/components/Skeleton";
 import { Chip, PageTitle, Screen, Tag, Tile, TopBar } from "@/components/ui";
 import { formatSkill, skillBands } from "@/lib/bands";
+import { useModelAnswerIds } from "@/lib/modelAnswer";
 import { canSaveModule, SaveError, saveTest, useOffline } from "@/lib/offline";
 import { MAX_SAVED } from "@/lib/offlineQueue";
 import { type Module, useRecentAttempts } from "@/lib/practice";
@@ -98,6 +99,23 @@ function SaveButton({
   );
 }
 
+/** Opens the model answer (free to read, even for a locked set). */
+function ModelButton({ id, title }: { id: string; title: string }) {
+  const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: "/model/[id]", params: { id } })}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("modelAnswer.open")}: ${title}`}
+      className="h-9 w-9 items-center justify-center rounded-full bg-field active:opacity-70"
+    >
+      <Ionicons name="document-text-outline" size={18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View className="flex-1 gap-0.5">
@@ -121,6 +139,7 @@ export default function SetList() {
   const { colors } = useAppTheme();
   const { data: profile } = useProfile();
   const offline = useOffline();
+  const modelIds = useModelAnswerIds();
   const [saveError, setSaveError] = useState<string | null>(null);
   const savable = canSaveModule(module);
   const savedIds = new Set((offline.data?.saved ?? []).map((x) => x.id));
@@ -237,8 +256,9 @@ export default function SetList() {
           const level =
             item.difficulty.charAt(0).toUpperCase() + item.difficulty.slice(1);
           const canSaveThis = savable && !locked;
+          const hasModel = !!modelIds.data?.has(item.id);
           return (
-            // The save button sits over the tile, not inside it (a button can't hold a button).
+            // The save (or model answer) button sits over the tile, not inside it (a button can't hold a button).
             <View key={item.id} className="relative">
               <Tile
                 onPress={() =>
@@ -256,7 +276,7 @@ export default function SetList() {
                 className={cn(
                   "gap-1.5",
                   locked && "opacity-70",
-                  canSaveThis && "pr-16",
+                  (canSaveThis || hasModel) && "pr-16",
                 )}
               >
                 <View className="flex-row items-center gap-3">
@@ -298,6 +318,10 @@ export default function SetList() {
                     saved={savedIds.has(item.id)}
                     onError={setSaveError}
                   />
+                </View>
+              ) : hasModel ? (
+                <View className="absolute right-4 top-3.5">
+                  <ModelButton id={item.id} title={item.title} />
                 </View>
               ) : null}
             </View>

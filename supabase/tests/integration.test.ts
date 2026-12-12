@@ -832,3 +832,33 @@ Deno.test("vocabulary: short Speaking upgrades become cards, long ones and gramm
   const words = (await admin.from("vocab_words").select("topic")).data!;
   assertEquals(new Set(words.map((w) => w.topic)).size, 20);
 });
+
+Deno.test("model answers: free to read when asked, never sent with the prompt, table closed", opts, async () => {
+  const { db } = await newUser();
+  // A free student can read the model for a Pro mock prompt.
+  const mock = await testId("writing-mock-1");
+  const { data, error } = await db.rpc("get_model_answer", { p_test_id: mock });
+  assertEquals(error, null);
+  assertEquals(data.module, "writing");
+  assert(data.body.answer.length > 1000, "the essay comes back");
+  assert(data.body.notes.every((n: { quote: string }) => data.body.answer.includes(n.quote)), "every note quotes the essay");
+  // Speaking: one answer per question.
+  const { data: sp } = await db.rpc("get_model_answer", { p_test_id: await testId("speaking-book") });
+  assertEquals(sp.body.part1.length, sp.extra.part1.length);
+  assertEquals(sp.body.part3.length, sp.extra.part3.length);
+  // Not a Writing or Speaking test: nothing.
+  const { data: none } = await db.rpc("get_model_answer", { p_test_id: await testId("reading-rooftop-farms") });
+  assertEquals(none, null);
+  // The list has every model.
+  const { data: ids } = await db.rpc("list_model_answers");
+  assert((ids as string[]).includes(mock));
+  // The prompt itself never carries the model.
+  const { data: test } = await db.rpc("get_test", { p_test: await testId("writing-t2-online-learning") });
+  assertEquals(JSON.stringify(test).includes("as long as universities keep some face-to-face contact"), false);
+  // No direct reads, and no anonymous calls.
+  const { error: direct } = await db.from("model_answers").select("body_json").limit(1);
+  assert(direct, "model_answers must not be readable directly");
+  const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { error: anonErr } = await anon.rpc("get_model_answer", { p_test_id: mock });
+  assert(anonErr, "anon can't call get_model_answer");
+});

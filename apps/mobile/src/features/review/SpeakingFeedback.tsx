@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
-import { Button, Card, SectionLabel, StatTile } from "@/components/ui";
+import { Button, Card, ListCard, ListRow, SectionLabel, StatTile } from "@/components/ui";
 import { speakText, stopSpeaking } from "@/features/exam/speech";
 import { audioDeletedOn } from "@/lib/speakingReplay";
 import { type AttemptReview, useSpeakingRecordings } from "@/lib/tests";
@@ -72,6 +72,20 @@ export function SpeakingFeedback({ review }: { review: AttemptReview }) {
             ) : null,
           )}
         </View>
+      ) : null}
+
+      {review.test_id ? (
+        <ListCard>
+          <ListRow
+            icon="document-text-outline"
+            tone="brand"
+            title={t("modelAnswer.open")}
+            subtitle={t("modelAnswer.openSub")}
+            right={<Ionicons name="chevron-forward" size={18} color={colors.muted} />}
+            onPress={() => router.push({ pathname: "/model/[id]", params: { id: review.test_id! } })}
+            last
+          />
+        </ListCard>
       ) : null}
 
       {m ? (
