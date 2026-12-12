@@ -208,3 +208,73 @@ export const writingDrills = [
     ],
   },
 ];
+
+// Speaking drills: 5-minute multiple-choice fixes for the Speaking weak spots, so a Speaking
+// week in the study plan has drills too. Marked on the server like every drill.
+export const speakingDrills = [
+  {
+    slug: "drill-speaking-extend",
+    title: "Drill: Developing your answers",
+    tags: ["speaking_answer_development"],
+    passage: "Choose the answer an examiner would rate higher.",
+    questions: [
+      { type: "mcq", prompt: "Part 1: \"Do you enjoy cooking?\"", options: ["Yes.", "Yes, I do. I cook.", "Yes, especially at weekends. I find it relaxing after a busy week, and I like trying recipes from other countries.", "Cooking is an activity people do in the kitchen."], answer: ["C"], tag: "speaking_answer_development", proof: null, explanation: "Answer, then add a reason and a detail: two or three sentences is right for Part 1.", trap: "Option D sounds formal but doesn't answer the question about you." },
+      { type: "mcq", prompt: "Which pattern helps you develop a Part 1 answer?", options: ["Answer + reason + example", "Answer + the same answer again", "Question + question", "Yes or no only"], answer: ["A"], tag: "speaking_answer_development", proof: null, explanation: "Give your answer, say why, then add an example or detail." },
+      { type: "mcq", prompt: "Part 3: \"Why do some people prefer living in cities?\" Which is the best start?", options: ["I don't know.", "Cities.", "I think the main reason is work. Cities have more jobs, especially in technology and finance, so young people often move there.", "Because."], answer: ["C"], tag: "speaking_answer_development", proof: null, explanation: "Part 3 wants an opinion with reasons and an example." },
+      { type: "mcq", prompt: "In Part 2 you run out of ideas after one minute. What should you do?", options: ["Stop and wait", "Say \"that's all\"", "Add a feeling or a result: how it affected you, or what happened afterwards", "Repeat your first sentence"], answer: ["C"], tag: "speaking_answer_development", proof: null, explanation: "Feelings, results and comparisons are easy ways to keep talking for the full two minutes." },
+      { type: "mcq", prompt: "Which sentence adds a useful example?", options: ["For instance, my cousin learned to code online and now works for a software company.", "Example is example.", "There are many examples.", "I will give an example later."], answer: ["A"], tag: "speaking_answer_development", proof: null, explanation: "A short, specific example from your own life makes an answer stronger.", trap: "\"There are many examples\" promises an example but gives none." },
+    ],
+  },
+  {
+    slug: "drill-speaking-fluency",
+    title: "Drill: Thinking time without fillers",
+    tags: ["speaking_fluency_hesitation", "speaking_filler_words"],
+    passage: "Choose the most natural way to keep talking.",
+    questions: [
+      { type: "mcq", prompt: "You need a moment to think. What do you say?", options: ["Umm... umm... umm...", "That's an interesting question. Let me think for a second.", "(silence for ten seconds)", "Can you ask another question?"], answer: ["B"], tag: "speaking_fluency_hesitation", proof: null, explanation: "A short phrase buys you time and still sounds fluent." },
+      { type: "mcq", prompt: "Which phrase is a natural way to start an opinion?", options: ["Like, you know, like...", "Well, from my point of view...", "Basically basically...", "Er, er, so, er..."], answer: ["B"], tag: "speaking_filler_words", proof: null, explanation: "\"Well, from my point of view\" starts an opinion; repeated fillers lower your fluency score." },
+      { type: "mcq", prompt: "You forget a word (\"commute\"). What is the best move?", options: ["Stop and apologise", "Explain it: \"the journey to work every day\"", "Switch to your first language", "Say \"I forget\" and change the topic"], answer: ["B"], tag: "speaking_fluency_hesitation", proof: null, explanation: "Describing the word keeps you talking. Examiners reward this." },
+      { type: "mcq", prompt: "Which answer sounds most fluent?", options: ["I like, um, music, like, pop, you know.", "I like pop music, mainly because it's upbeat and easy to sing along to.", "Music. Pop. Yes.", "I... I... I like... music."], answer: ["B"], tag: "speaking_filler_words", proof: null, explanation: "One smooth sentence with a reason, without filler words." },
+      { type: "mcq", prompt: "Which linking phrase helps you move to a new point?", options: ["Another thing is that...", "Umm, so, yeah...", "Finish.", "And and and..."], answer: ["A"], tag: "speaking_fluency_hesitation", proof: null, explanation: "\"Another thing is that\" signals a new point and keeps you speaking." },
+    ],
+  },
+  {
+    slug: "drill-speaking-paraphrase",
+    title: "Drill: Saying it another way",
+    tags: ["speaking_vocabulary_repetition"],
+    passage: "Choose the best word or phrase to avoid repeating yourself.",
+    questions: [
+      { type: "mcq", prompt: "\"The food was good, the service was good and the view was ______.\"", options: ["good", "breathtaking", "goodly", "more good"], answer: ["B"], tag: "speaking_vocabulary_repetition", proof: null, explanation: "\"Breathtaking\" is precise and avoids a third \"good\"." },
+      { type: "mcq", prompt: "The examiner asks about \"hobbies\". How can you refer to them without repeating the word?", options: ["hobbies hobbies", "things I do in my free time", "hobby things", "hobbyings"], answer: ["B"], tag: "speaking_vocabulary_repetition", proof: null, explanation: "Paraphrasing the examiner's word shows a wider vocabulary." },
+      { type: "mcq", prompt: "\"It was very, very big.\" Which is better?", options: ["It was huge.", "It was very big big.", "It was bigger.", "It was much very big."], answer: ["A"], tag: "speaking_vocabulary_repetition", proof: null, explanation: "One strong word (huge) beats \"very, very big\"." },
+      { type: "mcq", prompt: "\"I think... I think... I think...\" Which opener avoids repeating it?", options: ["I think think", "In my view", "Think I", "I am thinking that I think"], answer: ["B"], tag: "speaking_vocabulary_repetition", proof: null, explanation: "Mix \"I think\" with \"In my view\", \"I'd say\" or \"Personally\"." },
+      { type: "mcq", prompt: "\"Many people use phones. Phones are useful because phones...\" Which word replaces the third \"phones\"?", options: ["they", "phone", "phoning", "the phone phones"], answer: ["A"], tag: "speaking_vocabulary_repetition", proof: null, explanation: "A pronoun (\"they\") avoids repeating the noun." },
+    ],
+  },
+  {
+    slug: "drill-speaking-tenses",
+    title: "Drill: Tenses in Part 2 stories",
+    tags: ["speaking_grammar_tenses"],
+    passage: "Choose the correct tense for the story.",
+    questions: [
+      { type: "mcq", prompt: "\"Describe a trip you remember.\" \"Two years ago I ______ to the mountains with my brother.\"", options: ["go", "went", "have gone", "am going"], answer: ["B"], tag: "speaking_grammar_tenses", proof: null, explanation: "A finished time (two years ago) takes the past simple." },
+      { type: "mcq", prompt: "\"While we ______ up the hill, it started to rain.\"", options: ["walked", "were walking", "walk", "have walked"], answer: ["B"], tag: "speaking_grammar_tenses", proof: null, explanation: "An action in progress when something else happened: past continuous." },
+      { type: "mcq", prompt: "\"I ______ there three times since then.\"", options: ["went", "have been", "go", "was"], answer: ["B"], tag: "speaking_grammar_tenses", proof: null, explanation: "\"Since then\" connects the past to now: present perfect." },
+      { type: "mcq", prompt: "\"Before that trip, I ______ never seen snow.\"", options: ["have", "had", "was", "did"], answer: ["B"], tag: "speaking_grammar_tenses", proof: null, explanation: "Past perfect for something before another past moment." },
+      { type: "mcq", prompt: "\"Next year I ______ to go back with my friends.\"", options: ["planned", "am planning", "have planned", "plan to planning"], answer: ["B"], tag: "speaking_grammar_tenses", proof: null, explanation: "A future plan: present continuous (\"I'm planning\") works well." },
+    ],
+  },
+  {
+    slug: "drill-speaking-stress",
+    title: "Drill: Word stress",
+    tags: ["speaking_pronunciation"],
+    passage: "Choose where the stress falls. The stressed syllable is in capitals.",
+    questions: [
+      { type: "mcq", prompt: "photographer", options: ["PHO-tog-ra-pher", "pho-TOG-ra-pher", "pho-tog-RA-pher", "pho-tog-ra-PHER"], answer: ["B"], tag: "speaking_pronunciation", proof: null, explanation: "pho-TOG-ra-pher: the stress moves from PHO-to-graph.", trap: "\"Photograph\" is stressed on the first syllable, but \"photographer\" is not." },
+      { type: "mcq", prompt: "environment", options: ["EN-vi-ron-ment", "en-VI-ron-ment", "en-vi-RON-ment", "en-vi-ron-MENT"], answer: ["B"], tag: "speaking_pronunciation", proof: null, explanation: "en-VI-ron-ment." },
+      { type: "mcq", prompt: "comfortable", options: ["COM-fort-a-ble", "com-FORT-a-ble", "com-fort-A-ble", "com-fort-a-BLE"], answer: ["A"], tag: "speaking_pronunciation", proof: null, explanation: "COMF-ta-ble: stress on the first syllable, and the middle is often shortened." },
+      { type: "mcq", prompt: "economic", options: ["E-co-nom-ic", "e-CO-nom-ic", "e-co-NOM-ic", "e-co-nom-IC"], answer: ["C"], tag: "speaking_pronunciation", proof: null, explanation: "Words ending in -ic are stressed just before the ending: e-co-NOM-ic." },
+      { type: "mcq", prompt: "advertisement (British English)", options: ["AD-ver-tise-ment", "ad-VER-tise-ment", "ad-ver-TISE-ment", "ad-ver-tise-MENT"], answer: ["B"], tag: "speaking_pronunciation", proof: null, explanation: "In British English: ad-VER-tise-ment." },
+    ],
+  },
+];

@@ -11,10 +11,12 @@ import { fileURLToPath } from "node:url";
 import { lessons } from "./lessons.mjs";
 import { listeningDrills } from "./listening.mjs";
 import { readingDrills, vocabDrills } from "./reading.mjs";
-import { writingDrills } from "./writing-speaking.mjs";
+import { speakingDrills, writingDrills } from "./writing-speaking.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, "..", "migrations", "20261211000002_seed_lessons.sql");
+// --out <file> writes a NEW migration (never change one already applied to the hosted project).
+const outArg = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null;
+const OUT = join(here, "..", "migrations", outArg ?? "20261211000002_seed_lessons.sql");
 const TAGS_FILE = join(here, "..", "..", "apps", "mobile", "src", "lib", "tags.ts");
 const MODULES = ["listening", "reading", "writing", "speaking", "vocab"];
 
@@ -89,7 +91,7 @@ on conflict (id) do update set prompt = excluded.prompt, passage = excluded.pass
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const labels = readFileSync(TAGS_FILE, "utf8").split("const LABELS")[1].split("};")[0];
   const tags = [...labels.matchAll(/^\s{2}(\w+): "/gm)].map((m) => m[1]);
-  const drills = [...listeningDrills, ...readingDrills, ...vocabDrills, ...writingDrills].map((d) => d.slug);
+  const drills = [...listeningDrills, ...readingDrills, ...vocabDrills, ...writingDrills, ...speakingDrills].map((d) => d.slug);
   const errors = validate(lessons, { tags, drills });
   if (errors.length) {
     console.error(errors.join("\n"));

@@ -15,6 +15,7 @@ import { minutesLeft, openStep, type SessionStep, sessionSteps, useSwapStep, use
 import { tagLabel } from "@/lib/tags";
 import { useRoadmap } from "@/lib/tests";
 import { cn } from "@/lib/utils";
+import { brand } from "@/theme/tokens";
 
 function StepCard({ step, swapping, onSwap }: { step: SessionStep; swapping: boolean; onSwap: () => void }) {
   const { t } = useTranslation();
@@ -53,7 +54,7 @@ function StepCard({ step, swapping, onSwap }: { step: SessionStep; swapping: boo
           {step.slot} · {t(`session.kinds.${step.kind}`)} · {t(`session.stepState.${step.state}`)}
         </Text>
         {step.done ? (
-          <Ionicons name="checkmark-circle" size={20} color="#0B7A3E" />
+          <Ionicons name="checkmark-circle" size={20} color={brand.success} />
         ) : (
           <Text className="font-regular text-xs text-muted">{t("session.minutes", { count: step.minutes })}</Text>
         )}

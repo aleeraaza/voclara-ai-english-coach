@@ -617,3 +617,96 @@ Deno.test("swap a step: once per step, never a finished one", opts, async () => 
   const { error: bad } = await db.rpc("swap_roadmap_task", { p_slot: 4 });
   assert(bad);
 });
+
+Deno.test("study plan: weeks by gap, started weeks frozen, roadmap follows the week", opts, async () => {
+  const { db, id } = await newUser();
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const attempt = (module: string, band: number) =>
+    admin.from("user_attempts").insert({ user_id: id, module, overall_band: band, context: "practice" });
+
+  // No exam date: no plan.
+  assertEquals((await db.rpc("get_study_plan")).data, null);
+
+  // Started 9 days ago (week 2), exam in 32 days: 6 weeks. Speaking has no band yet.
+  await admin.from("users").update({ timezone: "UTC", onboarded_at: new Date(Date.now() - 9 * 86_400_000).toISOString(), exam_date: day(32) }).eq("id", id);
+  for (const [m, b] of [["reading", 5.5], ["writing", 6], ["listening", 7]] as const) await attempt(m, b);
+  const { data: plan, error } = await db.rpc("get_study_plan");
+  assertEquals(error, null);
+  assertEquals(plan.current_week, 2);
+  const rows = (p: { weeks: { from: number; to: number; kind: string; modules: string[] }[] }) =>
+    p.weeks.map((w) => `${w.from}-${w.to} ${w.kind} ${w.modules.join("+")}`.trim());
+  assertEquals(rows(plan), ["1-1 baseline", "2-2 skills speaking", "3-3 skills reading", "4-4 skills writing+listening", "5-6 final"]);
+
+  // The daily Writing/Speaking task follows this week's skill.
+  const { data: roadmap } = await db.rpc("get_today_roadmap");
+  assertEquals(roadmap.task_2_json.module, "speaking");
+  assertEquals(roadmap.task_2_json.from_plan, true);
+  // ...and so does the drill, now that Speaking has drills (marked like any drill).
+  assertEquals([roadmap.task_1_json.module, roadmap.task_1_json.from_plan], ["speaking", true]);
+  const { data: marked, error: markErr } = await db.rpc("submit_objective_attempt", { p_test: roadmap.task_1_json.test_id, p_answers: {}, p_time_spent: 60, p_context: "drill" });
+  assertEquals(markErr, null);
+  assertEquals(marked.total, 5);
+
+  // Reading improves: week 2 stays speaking (it has started); later weeks replan.
+  await attempt("reading", 8);
+  const { data: again } = await db.rpc("get_study_plan");
+  assertEquals(rows(again), ["1-1 baseline", "2-2 skills speaking", "3-3 skills writing", "4-4 skills listening+reading", "5-6 final"]);
+
+  // An earlier exam keeps the started weeks and squeezes the rest.
+  await admin.from("users").update({ exam_date: day(12) }).eq("id", id);
+  const { data: sooner } = await db.rpc("get_study_plan");
+  assertEquals(rows(sooner), ["1-1 baseline", "2-2 skills speaking", "3-3 skills writing+listening+reading", "4-4 final"]);
+
+  // The tables stay private: only get_study_plan() reads them.
+  const { error: direct } = await db.from("study_plan_weeks").select("*");
+  assert(direct);
+});
+
+Deno.test("study plan: with no weak spot yet, the drill comes from this week's skill", opts, async () => {
+  const { db, id } = await newUser();
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  // Reading has no band, so week 2 is Reading; there are no weakness rows at all.
+  await admin.from("users").update({ timezone: "UTC", onboarded_at: new Date(Date.now() - 9 * 86_400_000).toISOString(), exam_date: day(32) }).eq("id", id);
+  for (const [module, band] of [["listening", 6], ["writing", 6], ["speaking", 6]] as const) {
+    await admin.from("user_attempts").insert({ user_id: id, module, overall_band: band, context: "practice" });
+  }
+  const { data: roadmap } = await db.rpc("get_today_roadmap");
+  assertEquals([roadmap.task_1_json.module, roadmap.task_1_json.from_plan], ["reading", true]);
+  assertEquals([roadmap.task_2_json.module, roadmap.task_2_json.from_plan], ["reading", true]);
+});
+
+Deno.test("listening audio: transcript withheld, files only for tests you can open", opts, async () => {
+  const { db } = await newUser();
+  const free = "listening-museum-tour";
+  const pro = "listening-coral-lecture";
+  const mp3 = new Uint8Array([0xff, 0xfb, 0x90, 0x00]);
+  const line = (slug: string) => ({ id: "s1", speaker: "Guide", path: `${slug}/s1-test.mp3`, ms: 1000 });
+  try {
+    for (const slug of [free, pro]) {
+      const { error } = await admin.storage.from("listening-audio").upload(line(slug).path, mp3, { contentType: "audio/mpeg", upsert: true });
+      assertEquals(error, null);
+      await admin.from("tests_bank").update({ audio_json: [line(slug)] }).eq("slug", slug);
+    }
+
+    // A recorded test sends the audio lines and no transcript.
+    const { data: test } = await db.rpc("get_test", { p_test: await testId(free) });
+    assertEquals(test.audio, [line(free)]);
+    assertEquals(test.transcript, []);
+
+    // Files follow the same rule as opening the test.
+    const ok = await db.storage.from("listening-audio").createSignedUrl(line(free).path, 60);
+    assertEquals(ok.error, null);
+    const locked = await db.storage.from("listening-audio").createSignedUrl(line(pro).path, 60);
+    assert(locked.error);
+    assertEquals((await db.rpc("get_test_audio", { p_test: await testId(pro) })).data, null);
+
+    // After an attempt, the review still has the transcript and the audio for replay.
+    const { data: done } = await db.rpc("submit_objective_attempt", { p_test: await testId(free), p_answers: {}, p_time_spent: 30 });
+    const { data: review } = await db.rpc("get_attempt_review", { p_attempt: done.attempt_id });
+    assert(review.transcript.length > 0);
+    assertEquals((await db.rpc("get_test_audio", { p_test: await testId(free) })).data, [line(free)]);
+  } finally {
+    await admin.from("tests_bank").update({ audio_json: null }).in("slug", [free, pro]);
+    await admin.storage.from("listening-audio").remove([line(free).path, line(pro).path]);
+  }
+});

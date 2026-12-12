@@ -22,3 +22,12 @@ describe("task reason line", () => {
     expect(taskReason(task, [weak("listening_gap", "listening", 30, 5)])).toMatch(/drop the most marks/);
   });
 });
+
+it("names this week's plan when the task came from it", () => {
+  const plan = { kind: "micro" as const, module: "listening" as const, skill_tag: "listening_distractors", from_plan: true };
+  expect(taskReason(plan, [])).toBe("This week's plan is Listening. A quick drill to start.");
+  expect(taskReason(plan, [{ skill_tag: "listening_distractors", module: "listening", accuracy_percent: 40, total_attempts: 6 }])).toBe(
+    "This week's plan is Listening: this is your weakest part of it.",
+  );
+  expect(taskReason({ ...plan, kind: "active" }, [])).toBe("This week's plan is Listening. Your score updates your readiness.");
+});

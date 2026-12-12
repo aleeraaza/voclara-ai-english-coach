@@ -66,7 +66,7 @@ export default function TestScreen() {
   }
 
   // AI grading costs money, so guests save their progress (free) before Writing/Speaking.
-  if (guest && (data.module === "speaking" || (data.module === "writing" && data.purpose !== "drill"))) {
+  if (guest && (data.module === "speaking" || data.module === "writing") && data.purpose !== "drill") {
     const skill = data.module === "speaking" ? "Speaking" : "Writing";
     return (
       <Screen
@@ -111,12 +111,14 @@ export default function TestScreen() {
       return <ReadingTest test={data} context={effective} mockId={mockId} />;
     case "writing":
       return data.purpose === "drill" ? (
-        // Grammar drills are multiple choice: same screen as Reading questions.
+        // Grammar drills are multiple choice: same screen as Reading questions (Speaking too).
         <ReadingTest test={data} context="drill" />
       ) : (
         <WritingTest test={data} context={effective} mockId={mockId} />
       );
     case "speaking":
+      // Speaking drills are multiple choice too.
+      if (data.purpose === "drill") return <ReadingTest test={data} context="drill" />;
       return <SpeakingTest test={data} context={effective} mockId={mockId} partsParam={params.parts} />;
   }
 }

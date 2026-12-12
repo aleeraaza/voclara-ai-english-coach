@@ -1034,7 +1034,7 @@ export const lessons = [
       answer: "Three short sentences that sound natural and show range.",
     },
     trap: "A memorised speech that doesn't answer the question is marked down. Develop, but stay on the question.",
-    drill: null,
+    drill: "drill-speaking-extend",
     try: [
       {
         prompt: "\"Do you like your hometown?\" Which answer is best developed?",
@@ -1084,7 +1084,7 @@ export const lessons = [
       answer: "The examiner hears fluent, clear English and a good paraphrasing skill.",
     },
     trap: "Using the same thinking phrase every time sounds memorised. Vary them.",
-    drill: null,
+    drill: "drill-speaking-fluency",
     try: [
       {
         prompt: "You need a moment to think. What is best?",
@@ -1134,7 +1134,7 @@ export const lessons = [
       answer: "\"I mostly read novels, especially crime stories, because they keep me guessing.\"",
     },
     trap: "Silence is better than \"like... like... like\". A short pause sounds thoughtful.",
-    drill: null,
+    drill: "drill-speaking-fluency",
     try: [
       {
         prompt: "Which answer sounds most fluent?",
@@ -1185,7 +1185,7 @@ export const lessons = [
       answer: "\"I really enjoy it, mainly because my colleagues are supportive and every day is different.\"",
     },
     trap: "Rare words used in the wrong place sound worse than simple words used well.",
-    drill: null,
+    drill: "drill-speaking-paraphrase",
     try: [
       {
         prompt: "\"Do you like music?\" Which answer avoids repeating the question?",
@@ -1235,7 +1235,7 @@ export const lessons = [
       answer: "Three tenses used naturally in one answer.",
     },
     trap: "\"Yesterday I go to the market\" is the most common spoken error. Past time words need a past verb.",
-    drill: null,
+    drill: "drill-speaking-tenses",
     try: [
       {
         prompt: "\"Last summer I ______ to the mountains.\"",
@@ -1285,7 +1285,7 @@ export const lessons = [
       answer: "de-VEL-op-ment",
     },
     trap: "Dropping endings (\"I work yesterday\" for \"worked\") sounds like a grammar error too.",
-    drill: null,
+    drill: "drill-speaking-stress",
     try: [
       {
         prompt: "Where is the stress in \"economy\"?",

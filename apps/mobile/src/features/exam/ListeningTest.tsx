@@ -1,6 +1,8 @@
 // Stitch B2: Active Listening Test (Exam Mode). The recording plays once (PRD Flow 4); the
 // timer starts with it. Answers are marked on the server, then the review shows the
-// transcript with a replay button for each wrong answer.
+// transcript with a replay button for each wrong answer. Tests with recorded audio play the
+// MP3 lines (recording.ts; the transcript stays on the server until the review); the others
+// are read by the device voice.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -14,9 +16,10 @@ import { apiErrorMessage, type AttemptContext, type TestDetail, useSubmitObjecti
 import { brand } from "@/theme/tokens";
 
 import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { playRecording, signLines } from "./recording";
 import { speakersOf, speakLine, stopSpeaking } from "./speech";
 
-type Phase = "ready" | "playing" | "answering";
+type Phase = "ready" | "loading" | "playing" | "answering";
 
 export function ListeningTest({ test, context, mockId }: { test: TestDetail; context: AttemptContext; mockId?: string | null }) {
   const insets = useSafeAreaInsets();
@@ -31,13 +34,20 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
   const scroll = useRef<KeyboardScrollRef>(null);
   const positions = useRef<Record<string, number>>({});
 
+  const recorded = test.audio.length > 0;
   const lines = test.transcript;
   const speakers = speakersOf(lines);
+  const total = recorded ? test.audio.length : lines.length;
+  const recording = useRef<{ stop: () => void } | null>(null);
+  const stopAll = () => {
+    recording.current?.stop();
+    stopSpeaking();
+  };
   const limit = test.time_limit_seconds ?? 600;
 
   async function send() {
     if (submit.isPending) return;
-    stopSpeaking();
+    stopAll();
     cancelled.current = true;
     setError(null);
     try {
@@ -48,14 +58,34 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
     }
   }
 
-  const timer = useCountdown(limit, phase !== "ready", () => void send());
+  const timer = useCountdown(limit, phase === "playing" || phase === "answering", () => void send());
 
   useEffect(() => () => {
     cancelled.current = true;
+    recording.current?.stop();
     stopSpeaking();
   }, []);
 
   async function play() {
+    if (recorded) {
+      setPhase("loading");
+      setError(null);
+      let urls: Record<string, string>;
+      try {
+        urls = await signLines(test.audio);
+      } catch {
+        setPhase("ready");
+        setError("Couldn't load the recording. Check your connection and try again.");
+        return;
+      }
+      if (cancelled.current) return;
+      setPhase("playing");
+      const r = playRecording(test.audio, urls, setLineIdx);
+      recording.current = r;
+      await r.done;
+      if (!cancelled.current) setPhase("answering");
+      return;
+    }
     setPhase("playing");
     for (let i = 0; i < lines.length; i++) {
       if (cancelled.current) return;
@@ -65,7 +95,7 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
     if (!cancelled.current) setPhase("answering");
   }
 
-  const progress = lines.length ? (phase === "answering" ? 1 : lineIdx / lines.length) : 0;
+  const progress = total ? (phase === "answering" ? 1 : lineIdx / total) : 0;
   const answered = answeredCount(answers);
 
   return (
@@ -74,8 +104,8 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
         <Container width="form">
           <ExamTopBar
             title={test.title}
-            secondsLeft={phase === "ready" ? limit : timer.left}
-            onExit={() => void confirmExit(phase !== "ready" || answered > 0)}
+            secondsLeft={phase === "ready" || phase === "loading" ? limit : timer.left}
+            onExit={() => void confirmExit(phase === "playing" || phase === "answering" || answered > 0)}
           />
         </Container>
       </View>
@@ -98,19 +128,19 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
                 return <View key={i} className={lit ? "flex-1 rounded-full bg-white" : "flex-1 rounded-full bg-white/20"} style={{ height: h }} />;
               })}
             </View>
-            {phase === "ready" ? (
+            {phase === "ready" || phase === "loading" ? (
               <View className="gap-3">
                 <Text className="font-regular text-sm text-white">
                   You will hear the recording once only. Read the questions first, then press play. The timer starts when the
                   recording starts.
                 </Text>
-                <Button variant="primary" icon="play" label="Play recording" onPress={() => void play()} />
+                <Button variant="primary" icon="play" label="Play recording" onPress={() => void play()} loading={phase === "loading"} />
               </View>
             ) : (
               <View className="gap-2">
                 <ProgressBar value={progress} />
                 <Text className="font-medium text-sm text-white">
-                  {phase === "playing" ? `Playing... ${lineIdx + 1} / ${lines.length}` : "Recording finished. Check your answers."}
+                  {phase === "playing" ? `Playing... ${lineIdx + 1} / ${total}` : "Recording finished. Check your answers."}
                 </Text>
               </View>
             )}
@@ -133,14 +163,14 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
         <Container width="form" className="gap-2">
           {error ? <Notice text={error} /> : null}
           <View className="flex-row items-center gap-2">
-            <ExamBuddy progress={answered} total={test.questions.length} secondsLeft={phase === "ready" ? limit : timer.left} />
+            <ExamBuddy progress={answered} total={test.questions.length} secondsLeft={phase === "ready" || phase === "loading" ? limit : timer.left} />
             <View className="flex-1">
               <Button
                 variant="primary"
                 label={`Submit answers (${answered}/${test.questions.length})`}
                 onPress={() => void send()}
                 loading={submit.isPending}
-                disabled={phase === "ready"}
+                disabled={phase === "ready" || phase === "loading"}
               />
             </View>
           </View>

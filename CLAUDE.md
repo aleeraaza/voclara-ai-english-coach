@@ -102,7 +102,14 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
 - Tests live in supabase/content/*.mjs (original writing only, never copied IELTS papers).
   `node supabase/content/build-seed.mjs` validates them (every proof must appear in its
   passage or transcript line) and regenerates the seed migration. After content is applied
-  to the hosted project, put new content in a NEW migration (copy the output to a new name).
+  to the hosted project, put new content in a NEW migration: `--out <new file>.sql` (the
+  seed upserts by slug; build-lessons.mjs takes --out too).
+- Listening audio: `node supabase/content/build-audio.mjs` (dry run: voices and character
+  counts), then `--voices`, `--render` (Azure key in supabase/.env), `--upload --env <file>`
+  and `--sql <new migration>`. Files go to the private listening-audio bucket; once a test
+  has audio_json the app plays it and get_test stops sending the transcript. Rendered MP3s
+  (supabase/content/audio/) are git-ignored; audio-manifest.json is committed. Changing a
+  script line changes its hash: re-render, re-upload and write a new --sql migration.
 - Lessons live in supabase/content/lessons.mjs (6 steps each, 3 Try items marked on the
   server, one free lesson per area). `node supabase/content/build-lessons.mjs` validates
   them (every weakness tag in src/lib/tags.ts needs a lesson) and regenerates

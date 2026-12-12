@@ -19,3 +19,6 @@ Thumbs.db
 
 # Local MCP config: holds API keys (e.g. Stitch X-Goog-Api-Key). Never commit.
 .cursor/mcp.json
+
+# Rendered Listening audio (build-audio.mjs); Storage is the source of truth
+supabase/content/audio/

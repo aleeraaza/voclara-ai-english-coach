@@ -296,6 +296,11 @@ that exist today.
 ## Phase 4: Content at premium scale
 
 ### 4.1 Real audio for Listening
+*(pipeline built 2026-12-11: `supabase/content/build-audio.mjs`, Azure neural voices in 8
+accents, per-line MP3s in the private `listening-audio` bucket readable only when you can
+open the test, `20261214000001_listening_audio.sql`, recorded playback and replay in the app.
+Waiting on an Azure Speech key to render. Room tone and the Speaking examiner voice are next.
+Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.)*
 - Pipeline: a script in `supabase/content/` renders each transcript line with neural TTS in
   several voices and accents (British, Australian, North American, New Zealand, Irish,
   plus some speakers from other countries, as the real test uses), adds light room tone, and uploads the MP3s to Storage.
@@ -353,7 +358,13 @@ that exist today.
    - Cards from the topic banks, plus every word and phrase fixed in the student's own
      Writing and Speaking reports.
    - Daily review with SM-2-style spacing, as one of the daily tasks.
-6. **Exam-date study plan:**
+6. **Exam-date study plan:** *(screen built 2026-12-10: `(app)/plan.tsx` + `lib/studyPlan.ts`,
+   opened from Today's exam line and Progress. Weeks from the start date to the exam:
+   baseline, skills furthest from the target first, then mocks; progress from real lessons,
+   attempts and mocks; the tile shows today's estimate, never a projection. Free sees the
+   outline, later weeks' lessons and mocks stay Pro on the server. The weeks are laid out
+   on the server (`20261213000001_study_plan.sql`): started weeks are frozen, later weeks
+   adapt to today's bands, and the daily drill and practice task follow the week's skills.)*
    - A week-by-week path counted back from the exam date (lessons → practice → mocks), and
      the daily 3 tasks come from it.
    - "On track for 6.5 by 14 Feb" with an honest range.

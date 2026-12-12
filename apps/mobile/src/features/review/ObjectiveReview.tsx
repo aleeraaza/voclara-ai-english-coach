@@ -3,18 +3,19 @@
 // (Listening), the student's answer against the correct one, and the trap explanation.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Container, useBreakpoint } from "@/components/layout";
 import { Mascot } from "@/components/Mascot";
 import { Button, IconButton, Pill, Tag } from "@/components/ui";
+import { playLine, signLines } from "@/features/exam/recording";
 import { speakLine, speakersOf, stopSpeaking } from "@/features/exam/speech";
 import { splitHighlight } from "@/lib/exam";
 import { useOpenFix } from "@/lib/lessons";
 import { MODULE_LABEL, tagLabel } from "@/lib/tags";
-import type { AttemptReview, Question, QuestionResult } from "@/lib/tests";
+import { type AttemptReview, type Question, type QuestionResult, useTestAudio } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
@@ -48,6 +49,32 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
   const question = review.questions.find((q) => q.id === current?.id);
   const isListening = review.module === "listening";
   const speakers = speakersOf(review.transcript);
+  // Recorded audio when the test has it; otherwise the device voice reads the line.
+  const audio = useTestAudio(review.test_id, isListening);
+  const playing = useRef<{ stop: () => void } | null>(null);
+  useEffect(
+    () => () => {
+      playing.current?.stop();
+      stopSpeaking();
+    },
+    [],
+  );
+  async function replay(lineId: string) {
+    playing.current?.stop();
+    stopSpeaking();
+    const line = audio.data?.find((a) => a.id === lineId);
+    const text = review.transcript.find((l) => l.id === lineId);
+    if (line) {
+      try {
+        const urls = await signLines([line]);
+        playing.current = playLine(line, urls[line.id]);
+        return;
+      } catch {
+        // Fall back to the device voice below.
+      }
+    }
+    if (text) void speakLine(text, speakers);
+  }
   const drillTag = weakestTag(results);
   const title = review.test_title ?? MODULE_LABEL[review.module];
 
@@ -70,10 +97,7 @@ export function ObjectiveReview({ review }: { review: AttemptReview }) {
             </Text>
             {hit ? (
               <Pressable
-                onPress={() => {
-                  stopSpeaking();
-                  void speakLine(l, speakers);
-                }}
+                onPress={() => void replay(l.id)}
                 accessibilityRole="button"
                 className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-charcoal px-3 py-1.5"
               >

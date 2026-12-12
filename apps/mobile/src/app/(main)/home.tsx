@@ -170,9 +170,12 @@ export default function Home() {
           <Text className="font-bold text-title text-ink" numberOfLines={1}>
             {firstName ? t("today.hi", { name: firstName }) : t("today.hiThere")}
           </Text>
-          <Text className="font-regular text-body text-muted">
-            {examIn === null ? t("today.noExamDate") : examIn === 0 ? t("today.examDay") : t("today.examIn", { count: examIn })}
-          </Text>
+          <Pressable onPress={() => router.push("/plan")} accessibilityRole="button" accessibilityHint={t("plan.open")} className="flex-row items-center gap-1 self-start">
+            <Text className="font-regular text-body text-muted">
+              {examIn === null ? t("today.noExamDate") : examIn === 0 ? t("today.examDay") : t("today.examIn", { count: examIn })}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+          </Pressable>
         </View>
         <Pressable
           onPress={() => router.push("/profile")}

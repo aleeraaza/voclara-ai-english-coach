@@ -9,10 +9,13 @@ import { fileURLToPath } from "node:url";
 
 import { listening, listeningDrills } from "./listening.mjs";
 import { reading, readingDrills, vocabDrills } from "./reading.mjs";
-import { speaking, writing, writingDrills } from "./writing-speaking.mjs";
+import { speaking, speakingDrills, writing, writingDrills } from "./writing-speaking.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const OUT = join(here, "..", "migrations", "20261206000004_seed_content.sql");
+// --out <file> writes a NEW migration instead (content already applied to the hosted
+// project must never change an applied file; the upsert by slug makes a later copy safe).
+const outArg = process.argv.includes("--out") ? process.argv[process.argv.indexOf("--out") + 1] : null;
+const OUT = join(here, "..", "migrations", outArg ?? "20261206000004_seed_content.sql");
 const TFNG = ["TRUE", "FALSE", "NOT GIVEN"];
 const errors = [];
 const fail = (slug, msg) => errors.push(`${slug}: ${msg}`);
@@ -83,6 +86,7 @@ const rows = [
   ...listening.map((s) => objective(s, "listening", s.purpose)),
   ...listeningDrills.map((s) => objective(s, "listening", "drill")),
   ...writingDrills.map((s) => objective(s, "writing", "drill")),
+  ...speakingDrills.map((s) => objective(s, "speaking", "drill")),
   ...writing.map((w) => ({
     slug: w.slug,
     module: "writing",

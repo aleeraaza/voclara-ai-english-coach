@@ -8,7 +8,13 @@ import type { RoadmapTask } from "./tests";
 /** Fewer answers than this on a skill is only an early sign (same rule as Progress). */
 export const EARLY_SIGN_MIN = 3;
 
-export function taskReason(task: Pick<RoadmapTask, "kind" | "module" | "skill_tag">, weaknesses: Weakness[]): string {
+export function taskReason(task: Pick<RoadmapTask, "kind" | "module" | "skill_tag" | "from_plan">, weaknesses: Weakness[]): string {
+  if (task.from_plan && task.kind !== "vocab") {
+    const plan = `This week's plan is ${MODULE_LABEL[task.module]}`;
+    const known = weaknesses.some((x) => x.skill_tag === task.skill_tag && x.total_attempts >= EARLY_SIGN_MIN);
+    if (task.kind === "micro") return known ? `${plan}: this is your weakest part of it.` : `${plan}. A quick drill to start.`;
+    return `${plan}. Your score updates your readiness.`;
+  }
   if (task.kind === "micro" && task.skill_tag) {
     const w = weaknesses.find((x) => x.skill_tag === task.skill_tag);
     if (!w) return `Builds ${tagLabel(task.skill_tag)}, a skill the test checks often.`;

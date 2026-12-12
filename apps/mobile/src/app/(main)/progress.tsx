@@ -155,6 +155,10 @@ export default function Progress() {
           </>
         ) : null}
 
+        <ListCard>
+          <ListRow icon="calendar-outline" tone="brand" title={t("plan.open")} subtitle={t("plan.openSub")} onPress={() => router.push("/plan")} last />
+        </ListCard>
+
         {weaknesses.data && weaknesses.data.length > 0 ? (
           <>
             <SectionLabel label={t("progress.weakSpots")} />

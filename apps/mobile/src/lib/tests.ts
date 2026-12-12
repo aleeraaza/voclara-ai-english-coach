@@ -47,6 +47,14 @@ export interface TranscriptLine {
   text: string;
 }
 
+/** One recorded line of a Listening test (no text: the student hears it). */
+export interface AudioLine {
+  id: string;
+  speaker: string;
+  path: string;
+  ms: number;
+}
+
 export interface ChartData {
   kind: "bar";
   title: string;
@@ -77,6 +85,8 @@ export interface TestDetail {
   };
   time_limit_seconds: number | null;
   transcript: TranscriptLine[];
+  /** Recorded lines; empty when the test still uses the device voice. */
+  audio: AudioLine[];
 }
 
 export type TestResponse = TestDetail | { locked: true; id: string; title: string; module: Module };
@@ -154,7 +164,22 @@ export function useTest(id: string | undefined) {
     queryFn: async (): Promise<TestResponse | null> => {
       const { data, error } = await supabase.rpc("get_test", { p_test: id });
       if (error) throw error;
-      return data as TestResponse | null;
+      const t = data as TestResponse | null;
+      return t && !t.locked ? { ...t, audio: t.audio ?? [] } : t;
+    },
+  });
+}
+
+/** Recorded lines of a test, for the review's replay button (empty when there are none). */
+export function useTestAudio(testId: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["test-audio", testId],
+    enabled: !!testId && enabled,
+    staleTime: Infinity,
+    queryFn: async (): Promise<AudioLine[]> => {
+      const { data, error } = await supabase.rpc("get_test_audio", { p_test: testId });
+      if (error) throw error;
+      return (data as AudioLine[] | null) ?? [];
     },
   });
 }
@@ -343,6 +368,8 @@ export interface RoadmapTask {
   minutes: number;
   skill_tag: string | null;
   done: boolean;
+  /** Picked for this week's skills in the study plan. */
+  from_plan?: boolean;
 }
 
 export interface Roadmap {

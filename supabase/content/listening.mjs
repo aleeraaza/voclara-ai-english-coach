@@ -1,5 +1,7 @@
-// Original listening scripts. Until recorded audio exists, the app reads them aloud once with
-// the device's text-to-speech voice. Each question's `segment` is the line that holds the
+// Original listening scripts. build-audio.mjs records them with neural voices; until a test
+// has recorded audio, the app reads it aloud once with the device's text-to-speech voice.
+// Optional per test: `genders: { Speaker: "female" | "male" }` (else the first speaker is
+// female and the second male), `voices: { Speaker: "<Azure voice>" }`, `accent: "en-AU"`. Each question's `segment` is the line that holds the
 // answer (the review screen replays it) and `proof` must appear in that line.
 
 export const listening = [
@@ -104,6 +106,7 @@ export const listening = [
     slug: "listening-group-project",
     purpose: "practice",
     title: "Planning a Group Project",
+    genders: { Tutor: "male", Amina: "female", Ravi: "male" },
     difficulty: "medium",
     time: 10 * 60,
     tags: ["listening_mcq", "listening_distractors"],
@@ -220,6 +223,7 @@ export const listeningDrills = [
     slug: "drill-listening-distractors",
     title: "Drill: Spot the Distractor",
     tags: ["listening_distractors"],
+    genders: { Woman: "female", Man: "male" },
     script: [
       ["s1", "Woman", "Shall we meet at the café on Monday?"],
       ["s2", "Man", "Monday's difficult. Could we make it Wednesday instead?"],

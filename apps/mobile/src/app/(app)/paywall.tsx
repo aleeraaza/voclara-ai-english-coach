@@ -26,13 +26,14 @@ import { useAppTheme } from "@/theme/useAppTheme";
 // Only what Pro really does (checked against the grading and grant_product code):
 // Pro writing never uses a check; speaking checks are topped up to 20 when Pro starts or
 // renews; every set unlocks; mock tests need Pro.
-type Benefit = "writing" | "speaking" | "sets" | "learn" | "mock";
+type Benefit = "writing" | "speaking" | "sets" | "learn" | "mock" | "plan";
 const BENEFITS: Record<Benefit, string> = {
   writing: "Unlimited AI essay marking",
   speaking: "Speaking checks topped up to 20 when Pro starts or renews",
   sets: "Every Listening and Reading set",
   learn: "Every lesson in full: worked examples, traps and Try 3",
   mock: "Full mock tests: all 4 skills, real timing",
+  plan: "A week-by-week plan to your exam date",
 };
 /** The first line of the blue tile and the benefit listed first, by where they came from. */
 const FROM: Record<Benefit, string> = {
@@ -41,6 +42,7 @@ const FROM: Record<Benefit, string> = {
   sets: "Unlock every Listening and Reading set",
   learn: "Open every lesson, step by step",
   mock: "Take full mock tests in real exam timing",
+  plan: "Follow your full plan, week by week",
 };
 const isBenefit = (v: unknown): v is Benefit => typeof v === "string" && v in BENEFITS;
 
