@@ -350,7 +350,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    word diff.)*
    - Edit the graded essay and resubmit at half a credit.
    - Show a diff with the band change per criterion ("Grammar 5.5 → 6.5").
-2. **Speaking replay:**
+2. **Speaking replay:** *(built 2026-12-12: each part in the report has the student's own
+   recording with play/pause and a seek bar; the sentence being said is highlighted and
+   tapping one plays from about there (estimated from its place in the transcript, since
+   there are no word timings); fixed phrases are underlined. A note says when the audio
+   will be deleted; after that only the transcript shows. No schema change.)*
    - Play your own recording in the report, line by line, with the transcript and fixes.
    - The audio is still deleted after 30 days.
 3. **Dynamic Part 3:**

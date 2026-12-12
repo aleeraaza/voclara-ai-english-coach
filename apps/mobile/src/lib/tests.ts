@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 
 import type { Module } from "./practice";
 import type { QuestionGroup } from "./questionGroups";
+import { recordingPaths } from "./speakingReplay";
 import { audioMime, recordingBytes } from "./recordingBytes";
 import { supabase } from "./supabase";
 
@@ -532,4 +533,27 @@ export function useRedeemKey() {
 /** Drops an expired Pro back to Free when the app starts. */
 export async function refreshMyPlan() {
   await supabase.rpc("refresh_my_plan");
+}
+
+/**
+ * The student's own Speaking recordings for an attempt, in part order, as short-lived links
+ * (PREMIUM_PLAN.md 5.2). Empty once cleanup-audio has deleted them (after 30 days).
+ */
+export function useSpeakingRecordings(attemptId: string | undefined, enabled = true) {
+  const userId = useAuthStore((s) => s.session?.user.id);
+  return useQuery({
+    queryKey: ["speaking-recordings", userId, attemptId],
+    enabled: !!userId && !!attemptId && enabled,
+    // Links last an hour; refresh well before that.
+    staleTime: 30 * 60 * 1000,
+    queryFn: async (): Promise<{ path: string; url: string }[]> => {
+      const { data, error } = await supabase.from("user_attempts").select("user_audio_url").eq("id", attemptId!).maybeSingle();
+      if (error) throw error;
+      const paths = recordingPaths(data?.user_audio_url);
+      if (!paths.length) return [];
+      const { data: signed, error: signErr } = await supabase.storage.from("speaking-audio").createSignedUrls(paths, 60 * 60);
+      if (signErr) throw signErr;
+      return paths.map((path) => ({ path, url: signed?.find((s) => s.path === path)?.signedUrl ?? "" })).filter((r) => r.url);
+    },
+  });
 }
