@@ -500,6 +500,9 @@ export const en = {
     marking: "A marker is reading it now. Back by {{due}}.",
     cancel: "Cancel and keep my review",
     differs: "A human marker's band can differ from the AI's. Both are estimates of an IELTS-style score.",
+    paywallTitle: "Examiner Review, sold separately",
+    paywallBody: "A human marker marks one essay or speaking test within 48 hours, with bands and notes on what to fix. Not part of Pro. Each review comes as an access key: redeem it below, then send an answer from its report.",
+    paywallBuy: "Buy a review",
     criteria: {
       task_response: "Task",
       coherence_cohesion: "Coherence and cohesion",

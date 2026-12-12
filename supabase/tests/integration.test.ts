@@ -1023,3 +1023,23 @@ Deno.test("examiner review: markers never see or claim their own answers", opts,
   assert(!queue.some((q) => q.id === req.review_id));
   assertEquals((await db.rpc("examiner_claim", { p_review: req.review_id })).data, false);
 });
+
+Deno.test("funnel: paywall views are logged once a day without text; only the owner reads the report", opts, async () => {
+  const { db, id } = await newUser();
+  await db.rpc("log_paywall_view", { p_from: "writing" });
+  await db.rpc("log_paywall_view", { p_from: "writing" });
+  await db.rpc("log_paywall_view", { p_from: "<script>anything free text</script>" });
+  const { data: rows } = await admin.from("app_events").select("name, detail").eq("user_id", id).order("detail");
+  assertEquals(rows, [{ name: "paywall_view", detail: "" }, { name: "paywall_view", detail: "writing" }]);
+  // Students can't read events or run the report.
+  assert((await db.from("app_events").select("detail")).error !== null);
+  assert((await db.rpc("funnel", { p_from: "2026-01-01", p_to: "2030-01-01" })).error !== null);
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: funnel, error } = await admin.rpc("funnel", { p_from: today, p_to: today });
+  assertEquals(error, null);
+  const steps = funnel as { step: number; people: number }[];
+  assertEquals(steps.length, 8);
+  assert(steps[0].people >= 1 && steps[6].people >= 1);
+  assert(steps.every((s, i) => i < 2 || s.people <= steps[0].people));
+  assertEquals((await admin.rpc("paywall_reasons", { p_from: today, p_to: today })).error, null);
+});

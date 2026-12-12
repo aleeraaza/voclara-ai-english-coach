@@ -377,6 +377,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    - Real phoneme-level scores.
    - Practice words built from the student's own mispronounced words.
    - Replaces the LLM's "Clarity %".
+   *(deferred 2026-12-12: Azure's pronunciation REST API takes at most 30 seconds of 16 kHz
+   WAV or OGG Opus per request, the app records M4A answers of up to 2 minutes, and Edge
+   Functions can't convert audio. Revisit with Opus recording on Android plus server-side
+   splitting, or an on-device SDK. Until then the AI listening step gives clarity and the
+   student's unclear words.)*
 5. **Vocabulary SRS:** *(first release built 2026-12-12: `20261212000001_vocab_srs.sql`, 60
    topic words in `supabase/content/vocab.mjs`, cards from Writing fixes, 20-card free cap,
    the guided session screens S06–S08 and "swap a step". 2026-12-12: all 20 topic banks
@@ -466,9 +471,13 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
   Council or IDP".
 - Accessibility pass with TalkBack (chips, jumper, hold button, lessons).
 - Analytics on the funnel: onboarding → band check → first lesson → first paid action. Use
-  no essay or transcript text.
+  no essay or transcript text. *(built 2026-12-12: `20261216000021_funnel.sql`. Every step comes from
+  existing tables except paywall views (`app_events`, one row per student, reason and day).
+  In the SQL editor: `select * from public.funnel('2026-12-01', current_date);` and
+  `select * from public.paywall_reasons(...)`. Service role only.)*
 - Delete the `DEVTEST-%` keys, and check that `delete_stale_guests` and `cleanup-audio` are
-  scheduled.
+  scheduled. *(checked 2026-12-12: both cron jobs are active on hosted; one redeemed
+  DEVTEST key is left.)*
 
 ---
 

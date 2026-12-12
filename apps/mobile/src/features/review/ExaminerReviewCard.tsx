@@ -115,7 +115,7 @@ export function ExaminerReviewCard({ attemptId, module }: { attemptId: string; m
         credits > 0 ? (
           <Button variant="outline" icon="send-outline" label={t("examinerReview.send", { count: credits })} onPress={() => void ask()} loading={request.isPending} />
         ) : (
-          <LinkButton label={t("examinerReview.getKey")} onPress={() => router.push("/paywall")} />
+          <LinkButton label={t("examinerReview.getKey")} onPress={() => router.push({ pathname: "/paywall", params: { from: "review" } })} />
         )
       ) : r.status === "waiting" ? (
         <LinkButton tone="muted" label={t("examinerReview.cancel")} onPress={() => void cancel.mutateAsync(r.id)} />

@@ -7,7 +7,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { Button, IconButton, LinkButton, Notice, Screen, SectionLabel, TextField } from "@/components/ui";
@@ -92,6 +93,7 @@ function PlanRow({
 }
 
 export default function Paywall() {
+  const { t } = useTranslation();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const lead: Benefit | null = isBenefit(from) ? from : null;
   const benefits = (Object.keys(BENEFITS) as Benefit[]).sort((a, b) => Number(b === lead) - Number(a === lead));
@@ -100,9 +102,16 @@ export default function Paywall() {
   const [plan, setPlan] = useState<PlanId>("pro_quarter");
   const [code, setCode] = useState("");
   const [message, setMessage] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
-  const [keyOpen, setKeyOpen] = useState(false);
+  // Coming from an Examiner Review card: show the review section and open the key box.
+  const forReview = from === "review";
+  const [keyOpen, setKeyOpen] = useState(forReview);
   const { colors } = useAppTheme();
   const pro = profile?.plan_status === "pro";
+  // Funnel (PREMIUM_PLAN.md Phase 6): one row per student, reason and day; no text.
+  const profileLoaded = !!profile;
+  useEffect(() => {
+    if (profileLoaded && !pro) void supabase.rpc("log_paywall_view", { p_from: typeof from === "string" ? from : "" }).then(() => undefined);
+  }, [profileLoaded, pro, from]);
   const guest = useIsGuest();
   const close = () => (router.canGoBack() ? router.back() : router.replace("/home"));
   const qc = useQueryClient();
@@ -283,6 +292,19 @@ export default function Paywall() {
             ) : null}
           </View>
         )}
+
+        <View className="gap-2 rounded-card bg-field px-4 py-3.5">
+          <View className="flex-row items-center gap-3">
+            <Ionicons name="person-outline" size={18} color={colors.ink} />
+            <Text className="flex-1 font-semibold text-[15px] text-ink">{t("examinerReview.paywallTitle")}</Text>
+          </View>
+          <Text className="font-regular text-sm text-muted">{t("examinerReview.paywallBody")}</Text>
+          {accessKeyUrl ? (
+            <View className="items-start">
+              <LinkButton label={t("examinerReview.paywallBuy")} onPress={() => void Linking.openURL(accessKeyUrl)} />
+            </View>
+          ) : null}
+        </View>
 
         <View className="overflow-hidden rounded-card bg-field">
           <Pressable
