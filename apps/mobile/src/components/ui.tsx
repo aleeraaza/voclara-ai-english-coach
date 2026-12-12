@@ -449,6 +449,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       className={cx("h-9 justify-center rounded-full px-4", selected ? "bg-charcoal" : "bg-card", web("cursor-pointer"))}

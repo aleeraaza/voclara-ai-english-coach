@@ -23,6 +23,7 @@ import { speakText, stopSpeaking } from "@/features/exam/speech";
 import { PLACEMENT_SPEAK_SECONDS, PLACEMENT_SPEAKING_QUESTIONS } from "@/lib/placement";
 import { cn } from "@/lib/utils";
 import { useAppTheme } from "@/theme/useAppTheme";
+import { useScreenReader } from "@/lib/a11y";
 
 import { SkillTabs } from "./SkillTabs";
 
@@ -222,6 +223,8 @@ function HoldToTalk({
   onPressOut: () => void;
 }) {
   const { colors } = useAppTheme();
+  // With a screen reader on, a double tap can't hold: tap once to start, once to send.
+  const screenReader = useScreenReader();
   const fill = useSharedValue(0);
   useEffect(() => {
     const target = recording ? Math.min(1, elapsedMs / (PLACEMENT_SPEAK_SECONDS * 1000)) : 0;
@@ -233,10 +236,19 @@ function HoldToTalk({
 
   return (
     <Pressable
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
+      onPressIn={screenReader ? undefined : onPressIn}
+      onPressOut={screenReader ? undefined : onPressOut}
+      onPress={screenReader ? (recording ? onPressOut : onPressIn) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={recording ? "Recording. Let go to send your answer" : "Press and hold to answer"}
+      accessibilityLabel={
+        screenReader
+          ? recording
+            ? "Recording. Double tap to send your answer"
+            : "Double tap to start your answer"
+          : recording
+            ? "Recording. Let go to send your answer"
+            : "Press and hold to answer"
+      }
       className={cn(
         "h-14 overflow-hidden rounded-2xl border-[1.5px]",
         recording ? "border-danger bg-danger/10" : "border-ink bg-inverse",

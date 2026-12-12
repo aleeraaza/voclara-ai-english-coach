@@ -14,6 +14,7 @@ import type { AttemptContext, Question } from "@/lib/tests";
 import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
+import { hitSlopFor } from "@/lib/a11y";
 
 const web = (c: string) => (Platform.OS === "web" ? c : "");
 
@@ -257,8 +258,10 @@ export function QuestionJumper({
           <Pressable
             key={q.id}
             onPress={() => onJump(q.id)}
+            hitSlop={hitSlopFor(36)}
             accessibilityRole="button"
-            accessibilityLabel={`Question ${q.number}${done ? ", answered" : ""}`}
+            accessibilityState={{ selected: current === q.id }}
+            accessibilityLabel={`Question ${q.number}${done ? ", answered" : ", not answered"}`}
             className={cn(
               "h-9 w-9 items-center justify-center rounded-full border-2",
               done ? "border-brand bg-brand" : current === q.id ? "border-ink bg-card" : "border-transparent bg-field",

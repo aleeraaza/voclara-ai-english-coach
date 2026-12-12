@@ -469,7 +469,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
 - Play listing: screenshots of the new design, a privacy policy URL, the data safety form,
   the calibration claim, and "IELTS-style practice, not affiliated with IELTS, the British
   Council or IDP".
-- Accessibility pass with TalkBack (chips, jumper, hold button, lessons).
+- Accessibility pass with TalkBack (chips, jumper, hold button, lessons). *(code pass 2026-12-12: every Pressable
+  has a role or label; the band-check hold button becomes tap-to-start/tap-to-send while a
+  screen reader is on (`lib/a11y.ts`); jumper and chips reach 48 dp touch targets and the
+  jumper says "answered"/"not answered" and which is current; lesson answers report
+  "checked". Still to do: listen through it with TalkBack on a device build.)*
 - Analytics on the funnel: onboarding → band check → first lesson → first paid action. Use
   no essay or transcript text. *(built 2026-12-12: `20261216000021_funnel.sql`. Every step comes from
   existing tables except paywall views (`app_events`, one row per student, reason and day).

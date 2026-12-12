@@ -117,7 +117,7 @@ function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: (offlineA
               disabled={!!result || pending}
               onPress={() => setChoice(o)}
               accessibilityRole="radio"
-              accessibilityState={{ selected: picked }}
+              accessibilityState={{ checked: picked }}
               accessibilityLabel={o}
               className={cn(
                 "min-h-[52px] flex-row items-center gap-3 rounded-field border-2 px-4 py-3",
