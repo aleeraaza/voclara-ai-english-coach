@@ -357,7 +357,12 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    will be deleted; after that only the transcript shows. No schema change.)*
    - Play your own recording in the report, line by line, with the transcript and fixes.
    - The audio is still deleted after 30 days.
-3. **Dynamic Part 3:**
+3. **Dynamic Part 3:** *(built 2026-12-12: after Part 2 the app uploads the answer and calls
+   speaking-followups, which hears it and writes 4 Part 3 questions (followups-v1 prompt),
+   saved in speaking_followups (service role only) so grading uses the questions really
+   asked. New questions are spoken in the set's Azure examiner voice (voice names now in
+   audio_json); the fake grader skips speech. No credit, but one is needed; 12 a day. Any
+   failure or a 25 s wait falls back to the standard questions.)*
    - The examiner's follow-ups come from your Part 2 transcript (a short Gemini call with a
      versioned prompt).
    - The examiner speaks with recorded or neural voices.

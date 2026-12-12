@@ -290,26 +290,69 @@ export interface RecordedPart {
   part: 1 | 2 | 3;
   uri: string;
   durationSeconds: number;
+  /** Set once uploaded (Part 2 goes up early for the follow-up questions). */
+  path?: string;
 }
 
 /** Uploads each recording to "<user id>/<random>.<ext>" in the private bucket. */
+/** Uploads one answer to the student's private folder; returns its storage path. */
+async function uploadRecording(userId: string, p: RecordedPart): Promise<string> {
+  if (p.path) return p.path;
+  const { body, ext } = await recordingBytes(p.uri);
+  const path = `${userId}/${Date.now()}-${p.part}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from("speaking-audio").upload(path, body, { contentType: audioMime(ext) });
+  if (error) throw error;
+  return path;
+}
+
 async function uploadRecordings(userId: string, parts: RecordedPart[]) {
   return Promise.all(
-    parts.map(async (p) => {
-      const { body, ext } = await recordingBytes(p.uri);
-      const path = `${userId}/${Date.now()}-${p.part}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await supabase.storage.from("speaking-audio").upload(path, body, { contentType: audioMime(ext) });
-      if (error) throw error;
-      return { part: p.part, path, duration_seconds: Math.max(1, Math.round(p.durationSeconds)) };
-    }),
+    parts.map(async (p) => ({ part: p.part, path: await uploadRecording(userId, p), duration_seconds: Math.max(1, Math.round(p.durationSeconds)) })),
   );
+}
+
+/** The examiner's Part 3 questions, written from the student's Part 2 answer (PREMIUM_PLAN.md 5.3). */
+export interface Followups {
+  followupsId: string;
+  questions: string[];
+  /** False when the server fell back to the standard questions. */
+  dynamic: boolean;
+  /** Each question in the examiner's voice (MP3 data URL and length), or null for the device voice. */
+  audio: ({ data: string; ms: number } | null)[];
+}
+
+/**
+ * Uploads Part 2 and asks for follow-up questions. Returns the upload path (so grading
+ * doesn't upload it again) and the questions, or null questions on any failure or after
+ * `timeoutMs`: Part 3 then uses the standard questions.
+ */
+export async function fetchFollowups(testId: string, part2: RecordedPart, timeoutMs = 25_000): Promise<{ path: string | null; followups: Followups | null }> {
+  const userId = useAuthStore.getState().session?.user.id;
+  if (!userId) return { path: null, followups: null };
+  let path: string | null = null;
+  const work = (async () => {
+    path = await uploadRecording(userId, part2);
+    const { data, error } = await supabase.functions.invoke("speaking-followups", {
+      body: { test_id: testId, recording: { path, duration_seconds: Math.max(1, Math.round(part2.durationSeconds)) } },
+    });
+    if (error || !Array.isArray(data?.questions) || data.questions.length < 3) return null;
+    return {
+      followupsId: String(data.followups_id),
+      questions: data.questions as string[],
+      dynamic: data.dynamic === true,
+      audio: Array.isArray(data.audio) ? data.audio : [],
+    } satisfies Followups;
+  })().catch(() => null);
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const followups = await Promise.race([work, timeout]);
+  return { path, followups };
 }
 
 export function useEvaluateSpeaking() {
   const done = useInvalidateAfterAttempt();
   const userId = useAuthStore((s) => s.session?.user.id);
   return useMutation({
-    mutationFn: async (args: SubmitArgs & { parts: RecordedPart[] }) => {
+    mutationFn: async (args: SubmitArgs & { parts: RecordedPart[]; followupsId?: string | null }) => {
       if (!userId) throw new Error("Not signed in");
       const recordings = await uploadRecordings(userId, args.parts);
       const { data, error } = await supabase.functions.invoke("evaluate-speaking", {
@@ -319,6 +362,7 @@ export function useEvaluateSpeaking() {
           time_spent_seconds: args.timeSpent,
           context: args.context,
           mock_id: args.mockId ?? null,
+          followups_id: args.followupsId ?? null,
         },
       });
       if (error) throw error;

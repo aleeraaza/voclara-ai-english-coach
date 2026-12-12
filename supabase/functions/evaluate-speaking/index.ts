@@ -1,5 +1,7 @@
 // POST /functions/v1/evaluate-speaking
-//   { test_id, recordings: [{ part: 1|2|3, path, duration_seconds }], time_spent_seconds?, context?, mock_id? }
+//   { test_id, recordings: [{ part: 1|2|3, path, duration_seconds }], time_spent_seconds?, context?, mock_id?,
+//     followups_id? }
+// followups_id names the Part 3 questions speaking-followups wrote for this attempt (5.3).
 // The app uploads each answer to the private speaking-audio bucket under "<user id>/" first.
 // Step 1 turns the audio into a transcript plus pronunciation measures; step 2 grades it with
 // the PRD 10.2 examiner prompt. Audio itself is deleted after 30 days by cleanup-audio.
@@ -7,6 +9,7 @@ import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 import { checkMock, parseContext, refundCredit, takeCredit } from "../_shared/attempts.ts";
 import { calculateOfficialBand, countWords, snapToHalfBand } from "../_shared/band.ts";
+import { FOLLOWUPS_VALID_HOURS } from "../_shared/followups.ts";
 import { getGrader } from "../_shared/grader.ts";
 import { adminClient, HttpError, json, requireFullAccount, serve } from "../_shared/http.ts";
 import {
@@ -79,6 +82,26 @@ serve(async (req) => {
   if (!test || test.module !== "speaking") throw new HttpError(404, "not_found", "Speaking task not found.");
 
 
+  const extra = (test.extra_json ?? {}) as { part1?: string[]; part3?: string[]; cue?: { topic: string; bullets: string[]; explain: string } };
+  // Dynamic Part 3: the questions really asked, read from the saved row (never from the app).
+  let part3 = extra.part3 ?? [];
+  let followupsVersion: string | null = null;
+  if (typeof body?.followups_id === "string" && body.followups_id) {
+    const { data: f, error: fErr } = await db
+      .from("speaking_followups")
+      .select("questions, prompt_version")
+      .eq("id", body.followups_id)
+      .eq("user_id", user.id)
+      .eq("test_id", test.id)
+      .gte("created_at", new Date(Date.now() - FOLLOWUPS_VALID_HOURS * 3600 * 1000).toISOString())
+      .maybeSingle();
+    if (fErr) throw fErr;
+    if (f && Array.isArray(f.questions) && f.questions.length) {
+      part3 = f.questions as string[];
+      if (f.prompt_version !== "standard") followupsVersion = f.prompt_version;
+    }
+  }
+
   // Download before charging, so a missing upload costs nothing.
   const audio = await Promise.all(
     recordings.map(async (r) => {
@@ -100,7 +123,6 @@ serve(async (req) => {
     ])) as { recordings?: any[] };
     const heardList = Array.isArray(heard?.recordings) ? heard.recordings : [];
 
-    const extra = (test.extra_json ?? {}) as { part1?: string[]; part3?: string[]; cue?: { topic: string; bullets: string[]; explain: string } };
     const parts: (SpeakingPartInput & { pronunciation_score: number; fluency_score: number; mispronounced_words: string[] })[] =
       audio.map((a, i) => {
         const h = heardList[i] ?? {};
@@ -108,7 +130,7 @@ serve(async (req) => {
           a.part === 1
             ? extra.part1 ?? []
             : a.part === 3
-              ? extra.part3 ?? []
+              ? part3
               : [extra.cue ? `${extra.cue.topic} You should say: ${extra.cue.bullets.join("; ")}; ${extra.cue.explain}` : asString(test.passage_or_prompt)];
         return {
           part: a.part,
@@ -191,7 +213,7 @@ serve(async (req) => {
         overall_band,
         criteria_scores_json: criteria_scores,
         ai_feedback_json: feedback,
-        prompt_version: SPEAKING_PROMPT_VERSION,
+        prompt_version: followupsVersion ? `${SPEAKING_PROMPT_VERSION}+${followupsVersion}` : SPEAKING_PROMPT_VERSION,
         time_spent_seconds: timeSpent || totalSeconds,
         context,
         mock_id: mockId,

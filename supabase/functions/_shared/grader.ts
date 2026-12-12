@@ -10,7 +10,7 @@ import { decodeBase64 } from "jsr:@std/encoding@1/base64";
 
 import { HttpError, requireEnv } from "./http.ts";
 
-export type GradeKind = "writing" | "speaking" | "transcribe" | "placement_writing" | "placement_speaking";
+export type GradeKind = "writing" | "speaking" | "transcribe" | "followups" | "placement_writing" | "placement_speaking";
 
 /** One piece of a request: text, or inline audio as base64. */
 export type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
@@ -233,6 +233,16 @@ export class FakeGrader implements Grader {
         top_weakness_tag: "speaking_filler_words",
       });
     }
+    if (kind === "followups") {
+      return Promise.resolve({
+        questions: [
+          "Why do you think people in cities need quiet places like parks?",
+          "How have the ways people spend their free time changed in recent years?",
+          "Should local governments spend more money on public spaces?",
+          "Do you think people will visit parks more or less in the future?",
+        ],
+      });
+    }
     if (kind === "transcribe") {
       const audioCount = parts.filter((p) => "inlineData" in p).length;
       return Promise.resolve({
@@ -290,6 +300,7 @@ const SKILL_OF: Record<GradeKind, "WRITING" | "SPEAKING"> = {
   placement_writing: "WRITING",
   speaking: "SPEAKING",
   transcribe: "SPEAKING",
+  followups: "SPEAKING",
   placement_speaking: "SPEAKING",
 };
 

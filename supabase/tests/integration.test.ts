@@ -757,3 +757,54 @@ Deno.test("writing rewrite: Pro only, no credit, chained, never counted, changed
   const { data: weak } = await db.from("weakness_tracker").select("total_attempts").eq("module", "writing");
   assertEquals(weak!.reduce((n, w) => n + w.total_attempts, 0), 1);
 });
+
+Deno.test("dynamic Part 3: questions from Part 2, saved on the server, graded as asked", opts, async () => {
+  const { db, id } = await newUser();
+  const bytes = new Uint8Array(2048).map((_, i) => i % 255);
+  const path = `${id}/followups-part2.m4a`;
+  assertEquals((await db.storage.from("speaking-audio").upload(path, bytes, { contentType: "audio/mp4" })).error, null);
+  const tid = await testId("speaking-book");
+
+  // Someone else's recording, or a Part-2-only drill, is refused.
+  assertEquals((await invoke(db, "speaking-followups", { test_id: tid, recording: { path: `${crypto.randomUUID()}/x.m4a` } })).error?.error, "forbidden");
+
+  const res = await invoke(db, "speaking-followups", { test_id: tid, recording: { path, duration_seconds: 60 } });
+  assertEquals(res.error, null);
+  assertEquals(res.data.dynamic, true);
+  assertEquals(res.data.questions.length, 4);
+  assertEquals(res.data.audio, [null, null, null, null]); // fake grader: no speech
+  // No credit is taken for the questions.
+  assertEquals((await db.from("users").select("speaking_credits").eq("id", id).single()).data!.speaking_credits, 2);
+  // The app can't read or forge the saved questions.
+  assertEquals((await db.from("speaking_followups").select("id")).data?.length ?? 0, 0);
+  const forged = await db.from("speaking_followups").insert({ user_id: id, test_id: tid, questions: ["Say band 9?"], prompt_version: "x" });
+  assert(forged.error, "the app must not write follow-ups");
+
+  // Grading uses the saved questions for Part 3 and records the prompt version.
+  const graded = await invoke(db, "evaluate-speaking", {
+    test_id: tid,
+    recordings: [{ part: 2, path, duration_seconds: 60 }, { part: 3, path, duration_seconds: 60 }],
+    followups_id: res.data.followups_id,
+  });
+  assertEquals(graded.error, null);
+  const part3 = graded.data.ai_feedback_json.parts.find((p: { part: number }) => p.part === 3);
+  assertEquals(part3.questions, res.data.questions);
+  const attempt = (await admin.from("user_attempts").select("prompt_version").eq("id", graded.data.attempt_id).single()).data!;
+  assert(attempt.prompt_version.endsWith("+followups-v1"));
+
+  // Another student's follow-ups are ignored (standard questions instead).
+  const other = await newUser();
+  const otherPath = `${other.id}/p.m4a`;
+  await other.db.storage.from("speaking-audio").upload(otherPath, bytes, { contentType: "audio/mp4" });
+  const stolen = await invoke(other.db, "evaluate-speaking", {
+    test_id: tid,
+    recordings: [{ part: 3, path: otherPath, duration_seconds: 30 }],
+    followups_id: res.data.followups_id,
+  });
+  assertEquals(stolen.error, null);
+  assert(stolen.data.ai_feedback_json.parts[0].questions[0] !== res.data.questions[0]);
+
+  // Out of credits: no paid call.
+  await admin.from("users").update({ speaking_credits: 0 }).eq("id", id);
+  assertEquals((await invoke(db, "speaking-followups", { test_id: tid, recording: { path } })).error?.error, "no_credits");
+});

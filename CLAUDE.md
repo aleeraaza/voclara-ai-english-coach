@@ -15,7 +15,7 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   Read apps/mobile/AGENTS.md: always `npx expo install`, check the versioned Expo docs,
   never edit the generated android/ ios/ folders.
 - supabase: Postgres migrations, auth config (config.jsonc), email templates, and Deno
-  Edge Functions (evaluate-writing now; evaluate-speaking in Sprint 4).
+  Edge Functions (evaluate-writing, evaluate-speaking, speaking-followups for dynamic Part 3, ...).
 
 ## Stack (PRD 7.1)
 - Mobile: Expo Router, NativeWind v4 (Tailwind 3), Zustand (client state),
