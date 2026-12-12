@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
 import { brand } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-import { confirmExit, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { confirmExit, ExamTopBar, goAfterAttempt, QuestionJumper } from "./common";
+import { QuestionList } from "./QuestionList";
 
 /** Paragraphs split into sentences, so each can be highlighted on its own. */
 export function sentencesOf(passage: string): string[][] {
@@ -122,11 +123,13 @@ export function ReadingTest({ test, context, mockId }: { test: TestDetail; conte
           onJump={(id) => qScroll.current?.scrollTo({ y: positions.current[id] ?? 0, animated: true })}
         />
       ) : null}
-      {qs.map((q) => (
-        <View key={q.id} onLayout={(e) => (positions.current[q.id] = e.nativeEvent.layout.y)}>
-          <QuestionCard q={q} value={answers[q.id] ?? ""} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
-        </View>
-      ))}
+      <QuestionList
+        questions={qs}
+        groups={test.extra.groups}
+        answers={answers}
+        onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))}
+        onPlaced={(ids, y) => ids.forEach((id) => (positions.current[id] = y))}
+      />
     </View>
   );
 

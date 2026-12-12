@@ -125,6 +125,64 @@ function OptionPill({
   );
 }
 
+/** The text box for a gap, with its word limit (spelling counts, so no keyboard hints). */
+export function GapInput({ q, value, onChange }: { q: Question; value: string; onChange: (v: string) => void }) {
+  const { colors } = useAppTheme();
+  const tooLong = overWordLimit(value, q.word_limit);
+  return (
+    <View className="gap-1.5">
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder="Your answer"
+        placeholderTextColor={colors.muted}
+        autoCorrect={false}
+        autoCapitalize="none"
+        spellCheck={false}
+        autoComplete="off"
+        // Gboard ignores autoCorrect={false} for its suggestion strip; this keyboard
+        // type is the only way to hide it. Spelling counts in the test, so no hints.
+        keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
+        accessibilityLabel={`Answer for question ${q.number}`}
+        className={cn(
+          "h-[52px] rounded-field border-2 bg-field px-4 font-regular text-base text-ink focus:border-brand",
+          tooLong ? "border-danger" : "border-transparent",
+        )}
+      />
+      <Text className={cn("font-medium text-xs", tooLong ? "text-danger" : "text-muted")}>
+        Write NO MORE THAN {q.word_limit === 1 ? "ONE WORD" : `${q.word_limit ?? 3} WORDS`} and/or a number
+      </Text>
+    </View>
+  );
+}
+
+/** Letter buttons for a matching item (the list, map or word box is shown once above). */
+export function LetterChips({ q, keys, value, onChange }: { q: Question; keys: string[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={`Question ${q.number}`}>
+      {keys.map((k) => {
+        const on = value === k;
+        return (
+          <Pressable
+            key={k}
+            onPress={() => onChange(on ? "" : k)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${k} for question ${q.number}`}
+            className={cn(
+              "h-10 min-w-10 items-center justify-center rounded-full px-3 active:opacity-80",
+              on ? "bg-brand" : "bg-field",
+              web(cn("cursor-pointer transition-colors", !on && "hover:bg-brand-soft")),
+            )}
+          >
+            <Text className={cn("font-semibold text-sm", on ? "text-white" : "text-ink")}>{k}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** One question: pill options (MCQ, headings, T/F/NG) or a short text gap. */
 export function QuestionCard({
   q,
@@ -135,8 +193,6 @@ export function QuestionCard({
   value: string;
   onChange: (v: string) => void;
 }) {
-  const { colors } = useAppTheme();
-  const tooLong = q.type === "gap" && overWordLimit(value, q.word_limit);
   return (
     <View className="gap-3 pb-6">
       <View className="flex-row items-start gap-2.5">
@@ -163,29 +219,7 @@ export function QuestionCard({
           ))}
         </View>
       ) : q.type === "gap" ? (
-        <View className="gap-1.5">
-          <TextInput
-            value={value}
-            onChangeText={onChange}
-            placeholder="Your answer"
-            placeholderTextColor={colors.muted}
-            autoCorrect={false}
-            autoCapitalize="none"
-            spellCheck={false}
-            autoComplete="off"
-            // Gboard ignores autoCorrect={false} for its suggestion strip; this keyboard
-            // type is the only way to hide it. Spelling counts in the test, so no hints.
-            keyboardType={Platform.OS === "android" ? "visible-password" : "default"}
-            accessibilityLabel={`Answer for question ${q.number}`}
-            className={cn(
-              "h-[52px] rounded-field border-2 bg-field px-4 font-regular text-base text-ink focus:border-brand",
-              tooLong ? "border-danger" : "border-transparent",
-            )}
-          />
-          <Text className={cn("font-medium text-xs", tooLong ? "text-danger" : "text-muted")}>
-            Write NO MORE THAN {q.word_limit === 1 ? "ONE WORD" : `${q.word_limit ?? 3} WORDS`} and/or a number
-          </Text>
-        </View>
+        <GapInput q={q} value={value} onChange={onChange} />
       ) : (
         <View className="gap-2">
           {q.options?.map((o) => (

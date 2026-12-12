@@ -15,7 +15,8 @@ import { answeredCount, useCountdown, useElapsed } from "@/lib/exam";
 import { apiErrorMessage, type AttemptContext, type TestDetail, useSubmitObjective } from "@/lib/tests";
 import { brand } from "@/theme/tokens";
 
-import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt, QuestionCard, QuestionJumper } from "./common";
+import { confirmExit, ExamBuddy, ExamModePill, ExamTopBar, goAfterAttempt, QuestionJumper } from "./common";
+import { QuestionList } from "./QuestionList";
 import { playRecording, signLines } from "./recording";
 import { speakersOf, speakLine, stopSpeaking } from "./speech";
 
@@ -152,11 +153,13 @@ export function ListeningTest({ test, context, mockId }: { test: TestDetail; con
             onJump={(id) => scroll.current?.scrollTo({ y: positions.current[id] ?? 0, animated: true })}
           />
 
-          {test.questions.map((q) => (
-            <View key={q.id} onLayout={(e) => (positions.current[q.id] = e.nativeEvent.layout.y)}>
-              <QuestionCard q={q} value={answers[q.id] ?? ""} onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))} />
-            </View>
-          ))}
+          <QuestionList
+            questions={test.questions}
+            groups={test.extra.groups}
+            answers={answers}
+            onChange={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))}
+            onPlaced={(ids, y) => ids.forEach((id) => (positions.current[id] = y))}
+          />
         </Container>
       </KeyboardScroll>
       <View className="border-t-2 border-line bg-paper px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>

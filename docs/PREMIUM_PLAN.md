@@ -329,6 +329,10 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
 - All 11 Reading question types and all 7 Listening types exist in the engine.
 - New renderers: map and plan labelling, matching (drag or select), summary with a word box,
   flow-chart, diagram labels.
+  *(built 2026-12-12 as layout groups: `groups` in content, `extra_json.groups`, drawn by
+  `features/exam/QuestionList.tsx` and `components/PlanDrawing.tsx`; marking unchanged. Samples:
+  reading-fog-collectors (matching, flow-chart, word box, diagram) and listening-wetland-park (map).
+  Still to add: their own weakness tags and lessons, and table completion.)*
 - Every objective item has a proof sentence and a trap explanation.
 - Every Writing and Speaking prompt has a model answer with notes (free to read). That is
   where students learn what Band 7+ looks like.

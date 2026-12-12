@@ -213,6 +213,70 @@ Critics point out that a single stepwell cannot supply a modern town. They see r
         proof: "reliable sources of water for gardens and livestock", explanation: "Gardens and livestock." },
     ],
   },
+  {
+    slug: "reading-fog-collectors",
+    purpose: "practice",
+    title: "Catching Water from Fog",
+    difficulty: "medium",
+    time: 20 * 60,
+    tags: ["reading_scanning_detail", "reading_sentence_completion"],
+    passage: `A. In a few dry coastal regions of the world, rain is rare but fog is common. For centuries, people living in these places noticed that trees on hillsides dripped with water on foggy mornings even when no rain had fallen. Since the 1980s, engineers have tried to copy this effect with fog collectors: large panels of fine mesh that catch tiny water droplets from the air.
+
+B. A typical collector is a rectangle of plastic mesh about four metres high, held up between two wooden or metal posts. When wind pushes fog through the mesh, droplets hit the threads and join together. Once they are heavy enough, they run down the mesh into a gutter fixed along the bottom edge. From the gutter, a pipe carries the water downhill, through a simple sand filter, and into a storage tank. Because the water flows by gravity, no pump or electricity is needed.
+
+C. The amount collected depends heavily on the site. Collectors work best on ridges that face the wind, at heights where fog is thickest. On a good site, one square metre of mesh can gather several litres a day, although the figure falls sharply in seasons with little fog. For this reason, project teams often measure fog for a full year with a small test panel before building anything larger.
+
+D. Opinions differ on what limits the technology. Dr Elena Marsh, an engineer who has designed collectors for twenty years, believes the mesh itself is the main problem: early materials tore in strong wind and had to be replaced every few years. The geographer Tomás Ruiz argues instead that the real difficulty is social. In his view, projects fail when local people are not trained to repair them and no one is responsible for the tank. A third researcher, Amira Haddad, points out that newer three-dimensional meshes can catch up to twice as much water as the flat mesh used in early projects.
+
+E. The water is generally clean enough for growing crops and, after filtering, often safe to drink. Some villages use it to irrigate small tree nurseries; as the young trees grow on the hillside, they begin to catch fog themselves, which may one day restore the forests that once covered the slopes.`,
+    groups: [
+      { id: "people", layout: "matching", instructions: "Match each statement with the correct person, A, B or C.", title: "List of people",
+        options: ["Elena Marsh", "Tomás Ruiz", "Amira Haddad"] },
+      { id: "flow", layout: "flowchart", instructions: "Complete the flow-chart. Choose ONE WORD ONLY from the passage for each answer.", title: "How a fog collector delivers water",
+        steps: ["Wind pushes fog through the mesh.", "Droplets join together and run down into a ___.", "A pipe carries the water downhill through a ___ filter.", "The water reaches the tank by ___, so no pump is needed."] },
+      { id: "summary", layout: "wordbox", instructions: "Complete the summary using the list of words, A–H.", title: "Where and how collectors are used",
+        text: "Fog collectors are most effective on ridges that face the ___. The amount of water falls in seasons with ___ fog. Before building, teams usually spend a ___ measuring fog with a test panel. In some villages, the water is used to grow young ___, which may later catch fog too.",
+        options: ["month", "trees", "wind", "heavy", "year", "little", "rain", "pumps"] },
+      { id: "diagram", layout: "diagram", instructions: "Label the diagram. Choose ONE WORD ONLY from the passage for each answer.", title: "A fog collector",
+        plan: { width: 320, height: 230, shapes: [
+          { x: 30, y: 20, w: 10, h: 180 }, { x: 230, y: 20, w: 10, h: 180 },
+          { x: 40, y: 30, w: 190, h: 110, kind: "water" },
+          { x: 40, y: 140, w: 190, h: 12 },
+          { x: 150, y: 152, w: 8, h: 30, kind: "path" },
+          { x: 80, y: 182, w: 70, h: 30, label: "Filter" },
+          { x: 160, y: 182, w: 90, h: 30, label: "Tank" },
+        ], markers: [{ key: "11", x: 35, y: 100 }, { key: "12", x: 135, y: 85 }] } },
+    ],
+    questions: [
+      { group: "people", prompt: "Some modern materials greatly increase the amount of water collected.", answer: ["C"], tag: "reading_scanning_detail",
+        proof: "newer three-dimensional meshes can catch up to twice as much water", explanation: "Amira Haddad says the newer meshes catch up to twice as much water." },
+      { group: "people", prompt: "A project's success depends on people knowing how to fix the equipment.", answer: ["B"], tag: "reading_scanning_detail",
+        proof: "projects fail when local people are not trained to repair them", explanation: "Tomás Ruiz says projects fail when local people can't repair them.",
+        trap: "Elena Marsh talks about repairs too, but her point is that the mesh tore, not who fixes it." },
+      { group: "people", prompt: "Older collectors were damaged by the weather.", answer: ["A"], tag: "reading_scanning_detail",
+        proof: "early materials tore in strong wind", explanation: "Elena Marsh says early materials tore in strong wind." },
+      { group: "flow", answer: ["gutter"], limit: 1, tag: "reading_sentence_completion",
+        proof: "run down the mesh into a gutter fixed along the bottom edge", explanation: "The droplets run down into a gutter along the bottom edge." },
+      { group: "flow", answer: ["sand"], limit: 1, tag: "reading_sentence_completion",
+        proof: "through a simple sand filter", explanation: "The pipe takes the water through a simple sand filter." },
+      { group: "flow", answer: ["gravity"], limit: 1, tag: "reading_sentence_completion",
+        proof: "Because the water flows by gravity, no pump or electricity is needed.", explanation: "The water flows by gravity, so there is no pump." },
+      { group: "summary", answer: ["C"], tag: "reading_sentence_completion",
+        proof: "Collectors work best on ridges that face the wind", explanation: "The best ridges face the wind." },
+      { group: "summary", answer: ["F"], tag: "reading_sentence_completion",
+        proof: "the figure falls sharply in seasons with little fog", explanation: "Less water is collected in seasons with little fog.",
+        trap: "\"Heavy\" fits the grammar, but the passage says the amount falls when there is little fog." },
+      { group: "summary", answer: ["E"], tag: "reading_sentence_completion",
+        proof: "measure fog for a full year with a small test panel", explanation: "Teams measure fog for a full year first.",
+        trap: "\"Month\" is in the list, but the passage says a full year." },
+      { group: "summary", answer: ["B"], tag: "reading_sentence_completion",
+        proof: "use it to irrigate small tree nurseries", explanation: "Villages water small tree nurseries, and the young trees later catch fog." },
+      { group: "diagram", prompt: "Posts made of wood or ______", answer: ["metal"], limit: 1, tag: "reading_scanning_detail",
+        proof: "held up between two wooden or metal posts", explanation: "The posts are wooden or metal." },
+      { group: "diagram", prompt: "A panel of plastic ______", answer: ["mesh"], limit: 1, tag: "reading_scanning_detail",
+        proof: "a rectangle of plastic mesh about four metres high", explanation: "The panel is plastic mesh." },
+    ],
+  },
 ];
 
 // 5-minute drills that target one question type (PRD Flow 3, Task 1).

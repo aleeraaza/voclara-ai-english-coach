@@ -7,6 +7,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useAuthStore } from "@/store/useAuthStore";
 
 import type { Module } from "./practice";
+import type { QuestionGroup } from "./questionGroups";
 import { audioMime, recordingBytes } from "./recordingBytes";
 import { supabase } from "./supabase";
 
@@ -34,11 +35,14 @@ export interface QuestionOption {
 export interface Question {
   id: string;
   number: number;
-  type: "mcq" | "heading" | "tfng" | "gap";
+  /** match: pick a letter from a shared list (its group draws the list, map or summary). */
+  type: "mcq" | "heading" | "tfng" | "gap" | "match";
   prompt: string;
   options?: QuestionOption[];
   word_limit?: number;
   skill_tag: string;
+  /** The layout group this question belongs to (extra.groups, lib/questionGroups.ts). */
+  group?: string;
 }
 
 export interface TranscriptLine {
@@ -82,6 +86,8 @@ export interface TestDetail {
     part3?: string[];
     cue?: { topic: string; bullets: string[]; explain: string };
     part2_seconds?: number;
+    /** Layout groups for Reading and Listening questions (lib/questionGroups.ts). */
+    groups?: QuestionGroup[];
   };
   time_limit_seconds: number | null;
   transcript: TranscriptLine[];

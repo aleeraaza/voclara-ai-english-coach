@@ -24,7 +24,8 @@ function optionText(q: Question | undefined, key: string): string {
   if (!key) return "(no answer)";
   const o = q?.options?.find((x) => x.key === key);
   if (!o) return key;
-  return q?.type === "tfng" ? o.text : `${o.key}. ${o.text}`;
+  // Map letters have no text: the letter is the answer.
+  return q?.type === "tfng" ? o.text : o.text ? `${o.key}. ${o.text}` : o.key;
 }
 
 /** Weakest tag among the mistakes, for the "drill this" button. */

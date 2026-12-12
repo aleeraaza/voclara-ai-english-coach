@@ -20,15 +20,68 @@ const TFNG = ["TRUE", "FALSE", "NOT GIVEN"];
 const errors = [];
 const fail = (slug, msg) => errors.push(`${slug}: ${msg}`);
 
+// Layout groups (apps/mobile/src/lib/questionGroups.ts): what each layout's questions are.
+const GROUP_TYPE = { matching: "match", wordbox: "match", plan: "match", flowchart: "gap", diagram: "gap" };
+const letters = (list) => list.map((text, j) => ({ key: String.fromCharCode(65 + j), text }));
+const BLANK = /_{3,}/;
+const blanks = (text) => text.split(BLANK).length - 1;
+
+/** The groups as the app sees them, and for each blank layout the text around each blank. */
+function buildGroups(set) {
+  const out = [];
+  const contexts = {};
+  for (const g of set.groups ?? []) {
+    if (!GROUP_TYPE[g.layout]) fail(set.slug, `group ${g.id}: unknown layout ${g.layout}`);
+    const mine = set.questions.filter((q) => q.group === g.id);
+    if (!mine.length) fail(set.slug, `group ${g.id} has no questions`);
+    const group = { id: g.id, layout: g.layout, instructions: g.instructions, ...(g.title ? { title: g.title } : {}) };
+    if (g.layout === "matching" || g.layout === "wordbox") {
+      if (!g.options?.length) fail(set.slug, `group ${g.id} needs options`);
+      group.options = letters(g.options ?? []);
+    }
+    if (g.layout === "wordbox" || g.layout === "flowchart") {
+      // Each question's prompt is the sentence (or step) around its blank, for the review.
+      const parts = g.layout === "wordbox" ? (g.text ?? "").split(/(?<=[.!?])\s+/) : g.steps ?? [];
+      const found = parts.flatMap((part) => Array.from({ length: blanks(part) }, () => part));
+      if (found.length !== mine.length) fail(set.slug, `group ${g.id}: ${found.length} blanks for ${mine.length} questions`);
+      contexts[g.id] = found.map((part) => part.replace(BLANK, "______"));
+      if (g.layout === "wordbox") group.text = g.text;
+      else group.steps = g.steps;
+    }
+    if (g.layout === "plan" || g.layout === "diagram") {
+      if (!g.plan?.markers?.length) fail(set.slug, `group ${g.id} needs a plan with markers`);
+      group.plan = g.plan;
+    }
+    out.push(group);
+  }
+  return { groups: out, contexts };
+}
+
 function objective(set, module, purpose) {
   const lines = (set.script ?? []).map(([id, speaker, text]) => ({ id, speaker, text }));
   const questions = [];
   const answers = [];
   const explanations = [];
-  set.questions.forEach((q, i) => {
+  const { groups, contexts } = buildGroups(set);
+  const seen = {};
+  set.questions.forEach((raw, i) => {
     const id = `q${i + 1}`;
+    const g = raw.group ? set.groups?.find((x) => x.id === raw.group) : null;
+    if (raw.group && !g) fail(set.slug, `${id} group ${raw.group} missing`);
+    // A grouped question takes its type, options and (for blanks) its prompt from the group.
+    const q = { ...raw };
+    if (g) {
+      q.type = GROUP_TYPE[g.layout];
+      const n = (seen[g.id] = (seen[g.id] ?? -1) + 1);
+      if (contexts[g.id]) q.prompt = contexts[g.id][n] ?? q.prompt;
+      if (g.layout === "matching" || g.layout === "wordbox") q.options = g.options;
+      if (g.layout === "diagram" && !g.plan?.markers?.some((m) => m.key === String(i + 1)))
+        fail(set.slug, `${id}: diagram has no marker ${i + 1}`);
+    }
+    if (!q.prompt) fail(set.slug, `${id} has no prompt`);
     let options;
-    if (q.type === "tfng") options = TFNG.map((k) => ({ key: k, text: k }));
+    if (g?.layout === "plan") options = (g.plan?.markers ?? []).map((m) => ({ key: m.key, text: "" }));
+    else if (q.type === "tfng") options = TFNG.map((k) => ({ key: k, text: k }));
     else if (q.options) options = q.options.map((text, j) => ({ key: String.fromCharCode(65 + j), text }));
     if (options && !q.answer.every((a) => options.some((o) => o.key === a))) fail(set.slug, `${id} answer not an option`);
     if (q.type === "gap") {
@@ -48,6 +101,7 @@ function objective(set, module, purpose) {
       ...(options ? { options } : {}),
       ...(q.type === "gap" ? { word_limit: q.limit ?? 3 } : {}),
       skill_tag: q.tag,
+      ...(raw.group ? { group: raw.group } : {}),
     });
     answers.push({ id, accepted: q.answer });
     explanations.push({
@@ -72,7 +126,7 @@ function objective(set, module, purpose) {
     answers_json: answers,
     explanations_json: explanations,
     transcript_json: lines,
-    extra_json: {},
+    extra_json: groups.length ? { groups } : {},
     skill_tags: tags,
     is_free: !!set.free,
     time_limit_seconds: set.time ?? 5 * 60,

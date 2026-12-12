@@ -195,11 +195,68 @@ export const listening = [
       { type: "mcq", prompt: "Where is the welcome party?", options: ["The main hall", "The lakeside café", "The sports hall", "Hamilton House"], answer: ["B"], tag: "listening_distractors", segment: "s11", proof: "at the lakeside café", explanation: "At the lakeside café.", trap: "The main hall is being repainted." },
     ],
   },
+  {
+    slug: "listening-wetland-park",
+    purpose: "practice",
+    title: "A Tour of a Wetland Park",
+    difficulty: "medium",
+    time: 8 * 60,
+    genders: { Guide: "female" },
+    script: [
+      ["s1", "Guide", "Good morning, everyone, and welcome to Marsh End Wetland Park. I'm Hannah, one of the rangers, and I'll start by showing you where everything is on the map."],
+      ["s2", "Guide", "We're standing at the entrance, just south of the visitor centre."],
+      ["s3", "Guide", "The café is right next to the visitor centre, on its east side, so it's the first thing you'll see after your walk."],
+      ["s4", "Guide", "Straight ahead, across the path from the visitor centre, you'll find the boat hire, on the southern shore of the lake."],
+      ["s5", "Guide", "Now, some older maps still show the bird hide on the west shore of the lake, but it was moved last year. It's now in the top right-hand corner of the lake, where the north path meets the water."],
+      ["s6", "Guide", "If you have children with you, the play trail starts on the far side of the east path, opposite the lake, before you reach the meadow."],
+      ["s7", "Guide", "And for lunch, take the west path. The picnic area is at the southern edge of the woods, on the left of the path."],
+      ["s8", "Guide", "A few practical points. We used to close on Mondays, but now the only day the park is closed is Tuesday."],
+      ["s9", "Guide", "Boats are available every day from April to September, and you can keep a boat as long as you like until the boathouse closes."],
+      ["s10", "Guide", "Dogs are welcome off the lead in the woods. The one thing we do ask is that you keep to the paths in the meadow, because birds nest in the long grass."],
+    ],
+    groups: [
+      { id: "map", layout: "plan", instructions: "Label the map. Choose the correct letter, A–G.", title: "Marsh End Wetland Park",
+        plan: { width: 340, height: 260, north: true, start: { x: 175, y: 246, label: "Entrance" }, shapes: [
+          { x: 10, y: 20, w: 60, h: 120, kind: "green", label: "Woods" },
+          { x: 80, y: 30, w: 200, h: 14, kind: "path" },
+          { x: 80, y: 30, w: 14, h: 160, kind: "path" },
+          { x: 266, y: 30, w: 14, h: 160, kind: "path" },
+          { x: 80, y: 176, w: 200, h: 14, kind: "path" },
+          { x: 110, y: 70, w: 130, h: 90, kind: "water", label: "Lake" },
+          { x: 290, y: 150, w: 45, h: 90, kind: "green", label: "Meadow" },
+          { x: 130, y: 196, w: 90, h: 34, label: "Visitor Centre" },
+          { x: 10, y: 200, w: 60, h: 45, label: "Car park" },
+        ], markers: [
+          { key: "A", x: 150, y: 57 }, { key: "B", x: 232, y: 60 }, { key: "C", x: 45, y: 158 }, { key: "D", x: 305, y: 100 },
+          { key: "E", x: 175, y: 166 }, { key: "F", x: 240, y: 213 }, { key: "G", x: 101, y: 115 },
+        ] } },
+    ],
+    questions: [
+      { group: "map", prompt: "Café", answer: ["F"], tag: "listening_mcq", segment: "s3", proof: "on its east side",
+        explanation: "The café is next to the visitor centre, on its east side." },
+      { group: "map", prompt: "Boat hire", answer: ["E"], tag: "listening_mcq", segment: "s4", proof: "on the southern shore of the lake",
+        explanation: "The boat hire is across the path from the visitor centre, on the south shore of the lake." },
+      { group: "map", prompt: "Bird hide", answer: ["B"], tag: "listening_distractors", segment: "s5", proof: "It's now in the top right-hand corner of the lake",
+        explanation: "The bird hide moved to the top right-hand corner of the lake.", trap: "G is the old place on the west shore, which older maps still show." },
+      { group: "map", prompt: "Children's play trail", answer: ["D"], tag: "listening_mcq", segment: "s6", proof: "on the far side of the east path, opposite the lake",
+        explanation: "The trail is beyond the east path, opposite the lake and before the meadow." },
+      { group: "map", prompt: "Picnic area", answer: ["C"], tag: "listening_mcq", segment: "s7", proof: "at the southern edge of the woods",
+        explanation: "The picnic area is at the south edge of the woods, left of the west path." },
+      { type: "mcq", prompt: "On which day is the park closed?", options: ["Monday", "Tuesday", "Wednesday"], answer: ["B"], tag: "listening_distractors", segment: "s8",
+        proof: "the only day the park is closed is Tuesday", explanation: "It is now closed only on Tuesday.", trap: "Monday was the old closing day." },
+      { type: "mcq", prompt: "Boats can be hired", options: ["only at weekends", "from April to September", "for two hours at most"], answer: ["B"], tag: "listening_mcq", segment: "s9",
+        proof: "every day from April to September", explanation: "Boats are available every day from April to September, with no time limit." },
+      { type: "mcq", prompt: "Visitors are asked to", options: ["keep dogs on a lead", "stay on the paths in the meadow", "not feed the birds"], answer: ["B"], tag: "listening_mcq", segment: "s10",
+        proof: "keep to the paths in the meadow", explanation: "The one request is to keep to the paths in the meadow.", trap: "Dogs may be off the lead in the woods." },
+    ],
+  },
 ];
 
 export const listeningDrills = [
   {
     slug: "drill-listening-numbers",
+    // Pinned so adding Listening sets never changes this drill's recorded voices.
+    accent: "en-AU",
     title: "Drill: Numbers and Spelling",
     tags: ["listening_numbers_spelling"],
     script: [
@@ -221,6 +278,8 @@ export const listeningDrills = [
   },
   {
     slug: "drill-listening-distractors",
+    // Pinned so adding Listening sets never changes this drill's recorded voices.
+    accent: "en-US",
     title: "Drill: Spot the Distractor",
     tags: ["listening_distractors"],
     genders: { Woman: "female", Man: "male" },
