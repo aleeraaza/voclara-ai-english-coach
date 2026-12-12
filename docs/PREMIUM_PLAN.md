@@ -395,7 +395,11 @@ Speaking drills added: 5, one per Speaking weak spot, linked from their lessons.
    - A week-by-week path counted back from the exam date (lessons → practice → mocks), and
      the daily 3 tasks come from it.
    - "On track for 6.5 by 14 Feb" with an honest range.
-7. **Full mock exam:**
+7. **Full mock exam:** *(summary report built 2026-12-12: `(app)/mock/[id].tsx` +
+   `lib/mockReport.ts`. Each skill's band against the target, opening its review; the biggest
+   gap is the next focus, with the weakest Writing/Speaking criterion; the overall band with
+   no Pip beside it. The lobby and session are on i18n. Still to do: the full-length timing
+   (needs more content: 4 Listening parts, 3 Reading passages, Writing Task 1).)*
    - Real timing (about 2h45), with the computer-delivered IELTS-style layout (split
      passage and questions, highlighter, notes, word count, timer).
    - Ends with a full report across all 4 skills.

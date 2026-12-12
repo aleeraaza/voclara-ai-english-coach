@@ -1,18 +1,19 @@
 // Stitch B6: Weekly Full-Length Mock Exam Lobby. Shows the exam order and rules; starting
 // creates a mock session, then each module opens in exam mode in turn.
 import { router } from "expo-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 import { Mascot } from "@/components/Mascot";
 import { Button, Card, IconButton, ListCard, ListRow, Notice, Pill, Screen, SectionLabel, Tag } from "@/components/ui";
 import { useProfile } from "@/lib/profile";
-import { MODULE_LABEL } from "@/lib/tags";
+import type { MockModule } from "@/lib/mockReport";
 import { apiErrorMessage, MOCK_ORDER, useMocks, useStartMock } from "@/lib/tests";
-import { useState } from "react";
-
-const RULES = ["No pausing during Listening", "Auto-correct disabled in Writing", "Use headphones for Speaking"];
 
 export default function MockLobby() {
+  const { t } = useTranslation();
+  const RULES = [t("mock.ruleListening"), t("mock.ruleWriting"), t("mock.ruleSpeaking")];
   const { data: profile } = useProfile();
   const mocks = useMocks();
   const start = useStartMock();
@@ -44,7 +45,7 @@ export default function MockLobby() {
           {error ? <Notice text={error} /> : null}
           <Button
             variant="primary"
-            label={!pro ? "Unlock with Pro" : open ? "Continue Mock Exam" : "Begin Full Mock Exam"}
+            label={!pro ? t("mock.unlock") : open ? t("mock.continue") : t("mock.begin")}
             onPress={() => void begin()}
             loading={start.isPending}
           />
@@ -52,56 +53,56 @@ export default function MockLobby() {
       }
     >
       <View className="h-16 flex-row items-center gap-3">
-        <IconButton icon="arrow-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/practice"))} />
-        <Text className="font-bold text-lg text-ink">Full Mock Test #{past.length + 1}</Text>
+        <IconButton icon="arrow-back" label={t("common.back", { defaultValue: "Back" })} onPress={() => (router.canGoBack() ? router.back() : router.replace("/practice"))} />
+        <Text className="font-bold text-lg text-ink">{t("mock.lobbyTitle", { n: past.length + 1 })}</Text>
       </View>
       <View className="gap-5">
         <View className="flex-row items-center gap-4 rounded-card bg-charcoal p-4">
           <Mascot mood="fire" size={64} glow />
           <View className="flex-1 gap-2">
-            <Text className="font-bold text-xl text-white">Exam Simulation</Text>
-            <Pill tone="brand" label={`About ${total} min`} />
+            <Text className="font-bold text-xl text-white">{t("mock.simulation")}</Text>
+            <Pill tone="brand" label={t("mock.aboutMinutes", { count: total })} />
           </View>
         </View>
         <Card className="gap-3">
-          <SectionLabel label="Exam order" />
+          <SectionLabel label={t("mock.order")} />
           {MOCK_ORDER.map((m, i) => (
             <View key={m.module} className="flex-row items-center gap-3">
               <View className="h-8 w-8 items-center justify-center rounded-full bg-brand-soft">
                 <Text className="font-bold text-sm text-charcoal">{i + 1}</Text>
               </View>
               <View className="flex-1">
-                <Text className="font-bold text-base text-ink">{MODULE_LABEL[m.module]}</Text>
+                <Text className="font-bold text-base text-ink">{t(`learn.modules.${m.module as MockModule}`)}</Text>
                 <Text className="font-regular text-sm text-muted">
-                  {m.minutes} mins - {m.detail}
+                  {t("mock.minutes", { count: m.minutes })} · {t(`mock.detail.${m.module as MockModule}`)}
                 </Text>
               </View>
             </View>
           ))}
         </Card>
         <Card className="gap-2">
-          <SectionLabel label="Exam rules" />
+          <SectionLabel label={t("mock.rules")} />
           {RULES.map((r) => (
             <Text key={r} className="font-regular text-sm text-ink">
               - {r}
             </Text>
           ))}
           <Text className="pt-1 font-regular text-xs text-muted">
-            This practice mock takes about {total} minutes, shorter than the real exam (about 2 hours 45 minutes), and uses one speaking credit.
+            {t("mock.shorter", { count: total })}
           </Text>
         </Card>
         {past.length ? (
           <View className="gap-2">
-            <SectionLabel label="Past mocks" />
+            <SectionLabel label={t("mock.past")} />
             <ListCard>
               {past.map((m, i) => (
                 <ListRow
                   key={m.id}
                   icon="ribbon"
                   tone="neutral"
-                  title={`Mock ${past.length - i}`}
+                  title={t("mock.pastItem", { n: past.length - i })}
                   subtitle={new Date(m.started_at).toLocaleDateString()}
-                  right={<Tag tone="brand" label={`Band ${m.overall_band?.toFixed(1) ?? "-"}`} />}
+                  right={<Tag tone="brand" label={m.overall_band?.toFixed(1) ?? "–"} />}
                   onPress={() => router.push({ pathname: "/mock/[id]", params: { id: m.id } })}
                   last={i === past.length - 1}
                 />

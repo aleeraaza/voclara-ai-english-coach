@@ -6,6 +6,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 
 import { useAuthStore } from "@/store/useAuthStore";
 
+import type { MockAttempt } from "./mockReport";
 import type { Module } from "./practice";
 import type { QuestionGroup } from "./questionGroups";
 import { queueSubmit, refreshSaved, savedTest } from "./offline";
@@ -565,6 +566,28 @@ export function useMock(id: string | undefined) {
         overall_band: data.overall_band === null ? null : Number(data.overall_band),
         bands,
       };
+    },
+  });
+}
+
+/** The attempts made inside one mock (for the summary: reviews and criteria). */
+export function useMockAttempts(mockId: string | undefined) {
+  return useQuery({
+    queryKey: ["mock", "attempts", mockId],
+    enabled: !!mockId,
+    queryFn: async (): Promise<MockAttempt[]> => {
+      const { data, error } = await supabase
+        .from("user_attempts")
+        .select("id, module, created_at, criteria_scores_json")
+        .eq("mock_id", mockId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).map((a) => ({
+        id: a.id,
+        module: a.module as MockAttempt["module"],
+        created_at: a.created_at,
+        criteria: (a.criteria_scores_json ?? null) as Record<string, number> | null,
+      }));
     },
   });
 }
