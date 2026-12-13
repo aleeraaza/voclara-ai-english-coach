@@ -13,10 +13,10 @@ The latest Android preview build (APK, pointed at the hosted project) finished o
 The user is testing it now. Expect a list of bugs from that test as the next request.
 
 ### Last few pieces of work (newest first)
-- **(uncommitted) Pre-launch fixes.**
+- `fb2de1e`: **Pre-launch fixes.** Migrations 23 and 24 are on hosted.
   - **General Training Reading:** 3 original sets (`gt-*` slugs in `reading.mjs`). Seed
-    migration 23 is local only.
-  - **Daily plan follows the test type:** migration 24, local only. GT students get GT or shared
+    migration 23.
+  - **Daily plan follows the test type:** migration 24. GT students get GT or shared
     sets; Academic students never get GT-only sets.
   - **In-app review prompt:** `lib/review.ts`, asked after a finished day on a 3+ day streak.
   - **EAS Update:** `runtimeVersion` follows the app version; channels are `preview` and
@@ -57,7 +57,7 @@ The user is testing it now. Expect a list of bugs from that test as the next req
   at most 30 s of 16 kHz WAV/OGG per request, so it needs chunking or transcoding first.
 
 ## Hosted state (Supabase project ref `apyjlyidanmcmtmhpepp`)
-- Migrations are applied through `20261216000021_funnel.sql` and `20261216000022_onboarding_goals.sql` (pushed 2026-12-13). A schema change goes in a NEW
+- Migrations are applied through `20261216000021_funnel.sql` through `20261216000024_roadmap_test_type.sql` (pushed 2026-12-13). A schema change goes in a NEW
   migration file.
 - 7 Edge Functions are ACTIVE: evaluate-writing, evaluate-speaking, speaking-followups,
   evaluate-placement (unused), delete-account, cleanup-audio, revenuecat-webhook.
