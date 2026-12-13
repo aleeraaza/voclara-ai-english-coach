@@ -57,7 +57,7 @@ The user is testing it now. Expect a list of bugs from that test as the next req
   at most 30 s of 16 kHz WAV/OGG per request, so it needs chunking or transcoding first.
 
 ## Hosted state (Supabase project ref `apyjlyidanmcmtmhpepp`)
-- Migrations are applied through `20261216000021_funnel.sql` through `20261216000024_roadmap_test_type.sql` (pushed 2026-12-13). A schema change goes in a NEW
+- Migrations are applied through `20261216000024_roadmap_test_type.sql` (22–24 pushed 2026-12-13). A schema change goes in a NEW
   migration file.
 - 7 Edge Functions are ACTIVE: evaluate-writing, evaluate-speaking, speaking-followups,
   evaluate-placement (unused), delete-account, cleanup-audio, revenuecat-webhook.
