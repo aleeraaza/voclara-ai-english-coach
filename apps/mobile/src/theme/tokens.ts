@@ -37,17 +37,26 @@ export const brand = {
   coral: "#C62F2F",
 } as const;
 
-/** Pip the ink drop (src/components/Mascot.tsx). Shades are worked out from `ink`. */
+/** Bun the bunny (src/components/Mascot.tsx): milk-white fur with a Pip-blue bow. */
 export const mascotColors = {
-  ink: "#2F45E6",
-  shade: "#2537B8",
-  outline: "#151F68",
-  pupil: "#0C1139",
+  fur: "#FFFFFF",
+  outline: "#B4BBDA",
+  belly: "#FFF1F4",
+  earInner: "#FFB6C6",
+  cheek: "#FFB0C2",
+  nose: "#F2849C",
+  ink: "#2A2233",
+  mouth: "#7A2430",
+  tongue: "#F07A8E",
   eyeWhite: "#FFFFFF",
-  cheek: "#FF9DB5",
+  bow: "#2F45E6",
+  bowDark: "#1F33B8",
   check: "#21A66B",
   gold: "#FFB020",
+  warnInk: "#5A3A00",
   pink: "#FF6B8B",
+  danger: "#E0413A",
+  drop: "#6FB8EE",
   sleep: "#8A93C4",
 } as const;
 

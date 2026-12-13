@@ -41,8 +41,9 @@ artifact (every screen, from this plan) before any feature code is written.
 ## Phase 0: Brand decisions (now)
 
 The owner picks these on the canvas "Nine Bands brand options":
-- **Mascot: chosen. Pip the ink drop** (Round 2), now being refined with moods, situations
-  and animations.
+- **Mascot: chosen. Bun the bunny** (decided 2026-12-13, replacing Pip the ink drop, which
+  had no personality). Picked from rounds of real-animal designs (macaw, fox, red panda,
+  penguin, capybara, bees, hamster, seal, cat, panda). "Pip blue" stays the brand colour name.
 - **Theme: chosen. Bento** (Round 3, option C; decided 2026-12-10). Grey canvas `#F2F3F5`,
   white tiles (radius 24, no borders), black pill for the one action per screen, Pip blue
   `#2F45E6` for "your focus", Outfit for all text. Navigation: 4 tabs (Today, Learn,
@@ -89,40 +90,50 @@ Goal: every screen looks like it was made by one person, on purpose.
 - One rule, applied everywhere: **flat cards with hairline borders, no thick or bottom-heavy
   borders.** Remove the v1 leftovers in `drills.tsx` and `ObjectiveReview.tsx`.
 
-### 1.3 Mascot: Pip the ink drop
-- Draw Pip in `src/components/Mascot.tsx`. Keep the same `mood` and `look` API, so screens
-  only change their mood names.
+### 1.3 Mascot: Bun the bunny
+- Drawn in `src/components/Mascot.tsx` (react-native-svg + Reanimated), same `mood`, `look`
+  and `talking` API as before. Colours in `mascotColors` (`src/theme/tokens.ts`).
+- **Why it looks cute** (research, 2026-12-13): "baby schema" proportions read as cute: a
+  round, wide face, big eyes set low with a big forehead, a tiny nose and mouth (Glocker et
+  al.; Lorenz). Faces matter more than bodies, so the head is about two thirds of Bun.
+  Kawaii style (Molang, Pusheen, Sumikko Gurashi): simple round shapes, dot eyes with two
+  highlights, no hard shading, one soft blush. Pastel bodies lose their edges at small
+  sizes, so Bun has a soft periwinkle outline like a sticker, and the icon puts Bun on
+  solid Pip blue for contrast.
+- **Look:** milk-white fur, pink inner ears, heart nose, the bunny "w" mouth, a Pip-blue bow
+  on the left ear, the right ear folded at the tip, a fur tuft, cotton tail, round paws
+  with pink pads.
+- **The ears are Bun's body language:** they perk up to listen or warn, wiggle when happy,
+  and flop down when sad, sleepy or after a mistake. Each ear springs to its new pose.
 - **Moods and where each is used:**
 
-  | Mood | Where it appears |
-  |---|---|
-  | hello | onboarding, sign-in |
-  | idle | Home |
-  | think | AI grading, analysing |
-  | listen | Listening tests |
-  | speak | Speaking chat |
-  | write | Writing editor, empty notes |
-  | read | Reading, lessons |
-  | correct | right answers |
-  | oops | wrong answers (a friendly splat, never guilt) |
-  | celebrate | task done, band up |
-  | sleepy | reminders, missed day |
-  | graduate | target band reached |
+  | Mood | Where it appears | What Bun does |
+  |---|---|---|
+  | hello (wave) | onboarding, sign-in | waves a paw |
+  | idle | Home, splash | breathes, blinks |
+  | think | AI grading, analysing | looks up, one brow raised, thought dots |
+  | listen | Listening, Speaking | blue headphones, ears up |
+  | speak | Speaking chat | mouth moves, sound waves |
+  | write | Writing editor | holds a pencil |
+  | read | Reading, lessons | holds an open blue book |
+  | correct | right answers | hop, happy eyes, a green tick |
+  | oops | wrong answers (friendly, never guilt) | squeezed eyes, ears flop, head shake |
+  | celebrate (fire) | task done, band up | both paws up, confetti, jump |
+  | sleepy | reminders | eyes closed, ears down, z z |
+  | graduate | lesson done, target reached | graduation cap |
+  | worried | streak at risk on Today, delete account | worried brows, sweat drop, trembles |
+  | sad | streak lost | droopy eyes, a tear, ears flat |
+  | warn | warnings (time running out, unsaved work) | wide eyes, ears straight up, "!" |
+  | curious | typing in forms | leans to follow the text |
+  | shy / peek | password fields | paws over the eyes / one eye |
 
-- Pip has no arms. When a gesture is needed, it sprouts two small floating ink droplets as
-  hands.
-- **Motion** (Reanimated first; move to Rive state machines once the art is final):
-  - drip-in entrance
-  - breathing and blinking idle
-  - ripple while listening
-  - splat-and-reform on a wrong answer
-  - jump plus a checkmark drawn in ink on a right answer
-  - an ink-dot streak trail
-  - a falling-droplet loader
-- **Progress system:** each study day leaves an ink dot, and a full week joins the dots
-  into a line.
-- Pip never sits beside data (band cards, reports), where it competes with the numbers.
+- **App icon and splash:** made from `assets/bun.svg` by `scripts/mascot-art.mjs` (headless
+  Edge): `icon.png` (face fills the square on Pip blue), the adaptive icon layers
+  (foreground inside the safe zone, blue background, a monochrome silhouette for themed
+  icons), `splash-icon.png` and `favicon.png`.
+- Bun never sits beside data (band cards, reports), where it competes with the numbers.
 - Respect Reduce Motion: show still poses instead.
+- Later: move the animation to a Rive state machine once the art is final.
 
 ### 1.4 Motion and feel
 - `expo-haptics` on correct answers, task done, band up, and press-and-hold start/send.

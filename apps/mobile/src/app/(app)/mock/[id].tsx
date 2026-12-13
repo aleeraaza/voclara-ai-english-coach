@@ -1,7 +1,7 @@
 // A mock exam in progress, and its summary once all four skills are in (PRD Flow 5,
 // PREMIUM_PLAN.md 5.7). The overall band and each skill's band come from the server (PRD 10.3
 // rounding); lib/mockReport.ts compares them with the target and picks the next focus.
-// No Pip on this screen: it shows band scores.
+// No mascot on this screen: it shows band scores.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";

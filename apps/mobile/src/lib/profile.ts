@@ -133,6 +133,27 @@ export function useWeekActivity() {
   });
 }
 
+/**
+ * Where the streak stands today, by the same rule the server uses when the next practice
+ * is recorded: missed days up to the freezes held are covered, more than that ends it.
+ * - none: no streak yet; today: practised today; atRisk: alive, practise today to keep it;
+ * - lost: it ended (the stored streak_count is stale until the next practice resets it).
+ */
+export type StreakState = "none" | "today" | "atRisk" | "lost";
+
+export function streakState(
+  p: Pick<Profile, "streak_count" | "last_streak_date" | "streak_freezes">,
+  today = new Date(),
+): StreakState {
+  if (!p.last_streak_date || p.streak_count <= 0) return "none";
+  const todayIso = isoDateFromToday(0, today);
+  if (p.last_streak_date === todayIso) return "today";
+  // Both are YYYY-MM-DD, so the difference is a whole number of days.
+  const gap = Math.round((Date.parse(todayIso) - Date.parse(p.last_streak_date)) / 86_400_000);
+  const missed = gap - 1;
+  return missed <= p.streak_freezes ? "atRisk" : "lost";
+}
+
 /** True when a streak freeze was used today or yesterday, so Home can say it saved the streak. */
 export function freezeJustUsed(lastUsed: string | null, today = new Date()): boolean {
   return lastUsed != null && (lastUsed === isoDateFromToday(0, today) || lastUsed === isoDateFromToday(-1, today));

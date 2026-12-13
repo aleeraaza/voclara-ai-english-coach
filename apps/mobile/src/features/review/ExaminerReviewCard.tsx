@@ -1,6 +1,6 @@
 // Examiner Review on a Writing or Speaking report (PREMIUM_PLAN.md 5.8): ask a human marker,
 // see it waiting or being marked, then read the marker's bands, summary and quoted notes.
-// No Pip here: this card carries band scores.
+// No mascot here: this card carries band scores.
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

@@ -1,12 +1,15 @@
-// Pip the ink drop: the app's mascot (our own artwork, PREMIUM_PLAN.md 1.3). No arms:
-// when Pip needs a gesture it sprouts two floating ink droplets as hands. Drawn with
-// react-native-svg, animated with Reanimated:
-//   - mood    -> face, props and body motion (a short squash plays when it changes, so
-//                Pip visibly reacts to what the user just did)
+// Bun the bunny: the app's mascot (our own artwork, PREMIUM_PLAN.md 1.3). A round,
+// milk-white bunny with a Pip-blue bow, one folded ear and big low-set eyes (the
+// "baby face" proportions that read as cute). Drawn with react-native-svg, animated
+// with Reanimated:
+//   - mood    -> face, ears, paws, props and body motion (a short squash plays when it
+//                changes, so Bun visibly reacts to what the user just did)
 //   - look    -> where the eyes point (-1..1), e.g. following text as the user types
 //   - talking -> the mouth moves while a speech bubble types (see MascotSay)
+// The ears are Bun's body language: they perk up to listen or warn, wiggle when happy
+// and flop down when sad, sleepy or after a mistake.
 // Every screen renders the mascot through this component, so a future Rive version can
-// replace this file without touching the screens. Pip never sits beside band scores.
+// replace this file without touching the screens. Bun never sits beside band scores.
 import { type ReactNode, useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -26,8 +29,8 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 import { mascotColors as c } from "@/theme/tokens";
 
-/** Pip's own moods (see the table in PREMIUM_PLAN.md 1.3). */
-type PipMood =
+/** Bun's moods (see the table in PREMIUM_PLAN.md 1.3). */
+type BunMood =
   | "hello"
   | "idle"
   | "think"
@@ -41,21 +44,23 @@ type PipMood =
   | "sleepy"
   | "graduate"
   | "worried"
+  | "sad"
+  | "warn"
   | "curious"
   | "shy"
   | "peek";
 
-/** Older names that screens still use; each maps onto a Pip mood. */
+/** Older names that screens still use; each maps onto a mood. */
 type LegacyMood = "wave" | "fire";
 
-export type MascotMood = PipMood | LegacyMood;
+export type MascotMood = BunMood | LegacyMood;
 export type MascotLook = { x: number; y: number };
 
-const ALIAS: Record<LegacyMood, PipMood> = { wave: "hello", fire: "celebrate" };
-const resolve = (m: MascotMood): PipMood => (m in ALIAS ? ALIAS[m as LegacyMood] : (m as PipMood));
+const ALIAS: Record<LegacyMood, BunMood> = { wave: "hello", fire: "celebrate" };
+const resolve = (m: MascotMood): BunMood => (m in ALIAS ? ALIAS[m as LegacyMood] : (m as BunMood));
 
 /** Every mood, for the mascot lab. */
-export const PIP_MOODS: PipMood[] = [
+export const MASCOT_MOODS: BunMood[] = [
   "hello",
   "idle",
   "think",
@@ -69,32 +74,36 @@ export const PIP_MOODS: PipMood[] = [
   "sleepy",
   "graduate",
   "worried",
+  "sad",
+  "warn",
   "curious",
   "shy",
   "peek",
 ];
 
-const LABEL: Record<PipMood, string> = {
-  hello: "Pip the ink drop waving hello",
-  idle: "Pip the ink drop",
-  think: "Pip thinking",
-  listen: "Pip listening with headphones",
-  speak: "Pip speaking",
-  write: "Pip writing",
-  read: "Pip reading",
-  correct: "Pip cheering a right answer",
-  oops: "Pip saying oops",
-  celebrate: "Pip celebrating",
-  sleepy: "Pip sleeping",
-  graduate: "Pip in a graduation cap",
-  worried: "Pip looking worried",
-  curious: "Pip watching you type",
-  shy: "Pip covering its eyes",
-  peek: "Pip peeking",
+const LABEL: Record<BunMood, string> = {
+  hello: "Bun the bunny waving hello",
+  idle: "Bun the bunny",
+  think: "Bun thinking",
+  listen: "Bun listening with headphones",
+  speak: "Bun speaking",
+  write: "Bun writing",
+  read: "Bun reading",
+  correct: "Bun cheering a right answer",
+  oops: "Bun saying oops",
+  celebrate: "Bun celebrating",
+  sleepy: "Bun sleeping",
+  graduate: "Bun in a graduation cap",
+  worried: "Bun looking worried",
+  sad: "Bun looking sad",
+  warn: "Bun on alert",
+  curious: "Bun watching you type",
+  shy: "Bun covering its eyes",
+  peek: "Bun peeking",
 };
 
 /** Loop length per mood (ms). */
-const LOOP: Record<PipMood, number> = {
+const LOOP: Record<BunMood, number> = {
   hello: 1800,
   idle: 3000,
   think: 2600,
@@ -108,31 +117,58 @@ const LOOP: Record<PipMood, number> = {
   sleepy: 3800,
   graduate: 3000,
   worried: 320,
+  sad: 3600,
+  warn: 1500,
   curious: 2600,
   shy: 2400,
   peek: 2400,
 };
 
 /** Default gaze per mood when the screen doesn't steer it. */
-const GAZE: Partial<Record<PipMood, MascotLook>> = {
+const GAZE: Partial<Record<BunMood, MascotLook>> = {
   think: { x: 0.6, y: -0.8 },
   write: { x: 0, y: 0.8 },
-  read: { x: 0, y: 0.7 },
+  read: { x: 0, y: 0.8 },
+};
+
+/**
+ * Ear pose per mood: how far each ear tips outwards (degrees; negative perks them up and
+ * in) and how much it wiggles (degrees) over the loop.
+ */
+const EARS: Record<BunMood, { tip: number; wiggle: number }> = {
+  hello: { tip: 4, wiggle: 6 },
+  idle: { tip: 0, wiggle: 2 },
+  think: { tip: 10, wiggle: 2 },
+  listen: { tip: -6, wiggle: 3 },
+  speak: { tip: 0, wiggle: 3 },
+  write: { tip: 6, wiggle: 1 },
+  read: { tip: 8, wiggle: 1 },
+  correct: { tip: 0, wiggle: 10 },
+  oops: { tip: 50, wiggle: 4 },
+  celebrate: { tip: -4, wiggle: 12 },
+  sleepy: { tip: 62, wiggle: 2 },
+  graduate: { tip: 14, wiggle: 2 },
+  worried: { tip: 22, wiggle: 3 },
+  sad: { tip: 70, wiggle: 1 },
+  warn: { tip: -8, wiggle: 0 },
+  curious: { tip: -4, wiggle: 3 },
+  shy: { tip: 30, wiggle: 2 },
+  peek: { tip: 18, wiggle: 2 },
 };
 
 /** Body pose for a mood at loop time t (0..1). Runs on the UI thread. */
-function pose(mood: PipMood, t: number) {
+function pose(mood: BunMood, t: number) {
   "worklet";
   const s = Math.sin(2 * Math.PI * t);
   const up = Math.sin(Math.PI * t); // 0 -> 1 -> 0, for hops
   let tx = 0;
   let ty = 0;
   let rot = 0;
-  let sx = 1 + 0.03 * s; // gentle breathing by default
-  let sy = 1 - 0.03 * s;
+  let sx = 1 + 0.025 * s; // gentle breathing by default
+  let sy = 1 - 0.025 * s;
   switch (mood) {
     case "hello":
-      rot = 6 * s;
+      rot = 5 * s;
       break;
     case "think":
       rot = 4 * s;
@@ -145,37 +181,46 @@ function pose(mood: PipMood, t: number) {
       ty = -3 * up;
       break;
     case "write":
-      rot = 12 + 2 * s;
+      rot = 4 + 2 * s;
       break;
     case "read":
-      tx = 3 * s;
+      tx = 2 * s;
       break;
     case "correct": {
       // A quick hop, then rest for the second half of the loop.
       const h = t < 0.5 ? Math.sin(Math.PI * t * 2) : 0;
-      ty = -24 * h;
+      ty = -22 * h;
       sx = 1 - 0.06 * h;
       sy = 1 + 0.06 * h;
       break;
     }
     case "celebrate":
-      ty = -26 * up;
-      sy = 0.92 + 0.12 * up;
-      sx = 1.08 - 0.1 * up;
+      ty = -24 * up;
+      sy = 0.93 + 0.1 * up;
+      sx = 1.07 - 0.08 * up;
       break;
     case "oops": {
-      // Splat flat, then pull back together.
-      const k = t < 0.3 ? t / 0.3 : t < 0.7 ? 1 - (t - 0.3) / 0.4 : 0;
-      sx = 1 + 0.18 * k;
-      sy = 1 - 0.18 * k;
+      // A little head shake that settles.
+      const k = t < 0.4 ? Math.sin((t / 0.4) * 3 * Math.PI) * (1 - t / 0.4) : 0;
+      rot = 9 * k;
       break;
     }
+    case "warn": {
+      const h = t < 0.3 ? Math.sin((Math.PI * t) / 0.3) : 0;
+      ty = -10 * h;
+      break;
+    }
+    case "sad":
+      ty = 3 + 2 * s;
+      sx = 1.02;
+      sy = 0.97 + 0.01 * s;
+      break;
     case "sleepy":
-      sx = 1 + 0.05 * s;
-      sy = 1 - 0.05 * s;
+      sx = 1 + 0.04 * s;
+      sy = 1 - 0.04 * s;
       break;
     case "worried":
-      tx = 2.5 * s;
+      tx = 2 * s;
       break;
     case "shy":
     case "peek":
@@ -191,10 +236,13 @@ function pose(mood: PipMood, t: number) {
 
 // Joint positions in the 200x200 artwork, as transform-origin percentages of a layer.
 const pct = (x: number, y: number) => `${x / 2}% ${y / 2}%`;
-const EYE_Y = 124;
-const MOUTH_Y = 152;
-const BODY = "M100 16 C104 30 160 86 160 128 C160 162 133 186 100 186 C67 186 40 162 40 128 C40 86 96 30 100 16 Z";
-const white = { fill: "none", stroke: c.eyeWhite, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const EYE_Y = 122;
+const EYE_L = 76;
+const EYE_R = 124;
+const MOUTH_Y = 140;
+const HEAD = "M100 50 C146 50 170 80 170 116 C170 150 140 168 100 168 C60 168 30 150 30 116 C30 80 54 50 100 50 Z";
+const OUT = 7; // outline width
+const line = { fill: "none", stroke: c.ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
 function useLoop(ms: number, on: boolean): SharedValue<number> {
   const v = useSharedValue(0);
@@ -217,64 +265,162 @@ function Layer({ size, children, style }: { size: number; children: ReactNode; s
   );
 }
 
-/** A floating ink droplet: Pip's "hand". */
-function Droplet({ x, y, r = 1 }: { x: number; y: number; r?: number }) {
-  return <Ellipse cx={x} cy={y} rx={11 * r} ry={13 * r} fill={c.ink} stroke={c.outline} strokeWidth={3} />;
+/** One shape drawn twice: a soft outline underneath, then the fill. */
+function Outlined({ d, fill = c.fur }: { d: string; fill?: string }) {
+  return (
+    <G>
+      <Path d={d} fill={c.outline} stroke={c.outline} strokeWidth={OUT} strokeLinejoin="round" />
+      <Path d={d} fill={fill} />
+    </G>
+  );
 }
 
-function Eyes({ mood }: { mood: PipMood }) {
+const oval = (cx: number, cy: number, rx: number, ry: number) =>
+  `M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+
+/** A round paw with a pink pad and two toe lines. */
+function Paw({ x, y, r = 1 }: { x: number; y: number; r?: number }) {
+  const toe = { stroke: c.outline, strokeWidth: 2.5, strokeLinecap: "round" as const };
+  return (
+    <G>
+      <Outlined d={oval(x, y, 11 * r, 10.5 * r)} />
+      <Ellipse cx={x} cy={y + 2.5 * r} rx={4.5 * r} ry={3.5 * r} fill={c.earInner} />
+      <Path d={`M${x - 3.5 * r} ${y - 10 * r} L${x - 3.5 * r} ${y - 5.5 * r} M${x + 3.5 * r} ${y - 10 * r} L${x + 3.5 * r} ${y - 5.5 * r}`} {...toe} />
+    </G>
+  );
+}
+
+/** A raised arm: drawn behind the head, so only the part outside it shows. */
+function Arm({ from, to }: { from: [number, number]; to: [number, number] }) {
+  const d = `M${from[0]} ${from[1]} Q${(from[0] + to[0]) / 2 + (to[0] < 100 ? -10 : 10)} ${(from[1] + to[1]) / 2} ${to[0]} ${to[1]}`;
+  return (
+    <G>
+      <Path d={d} stroke={c.outline} strokeWidth={22 + OUT} strokeLinecap="round" fill="none" />
+      <Path d={d} stroke={c.fur} strokeWidth={22} strokeLinecap="round" fill="none" />
+    </G>
+  );
+}
+
+// The left ear stands straight; the right ear has Bun's signature fold at the tip.
+const EAR_L = "M66 70 C52 46 52 14 68 6 C84 -1 94 24 92 66 Z";
+const EAR_L_IN = "M70 62 C62 44 62 22 70 16 C78 12 84 30 83 60 Z";
+const EAR_R = "M108 66 C104 38 110 12 128 8 C146 4 164 16 164 34 C164 44 154 46 150 38 C147 33 143 34 142 42 C142 54 140 62 134 72 Z";
+const EAR_R_IN = "M117 62 C115 40 119 22 129 18 C136 16 140 22 138 32 C137 44 134 54 129 64 Z";
+
+function Ear({ side }: { side: "left" | "right" }) {
+  return side === "left" ? (
+    <G>
+      <Outlined d={EAR_L} />
+      <Path d={EAR_L_IN} fill={c.earInner} />
+    </G>
+  ) : (
+    <G>
+      <Outlined d={EAR_R} />
+      <Path d={EAR_R_IN} fill={c.earInner} />
+      <Path d="M141 40 C143 28 150 24 158 28" stroke={c.outline} strokeWidth={3} strokeLinecap="round" fill="none" />
+    </G>
+  );
+}
+
+function Eyes({ mood }: { mood: BunMood }) {
+  const both = (f: (x: number, s: number) => ReactNode) => (
+    <G>
+      {f(EYE_L, 1)}
+      {f(EYE_R, -1)}
+    </G>
+  );
+  const y = EYE_Y;
   switch (mood) {
     case "correct":
     case "celebrate":
     case "graduate":
-      return <Path d={`M72 ${EYE_Y + 4} Q83 ${EYE_Y - 10} 94 ${EYE_Y + 4} M106 ${EYE_Y + 4} Q117 ${EYE_Y - 10} 128 ${EYE_Y + 4}`} {...white} strokeWidth={5} />;
+      return both((x) => <Path key={x} d={`M${x - 10} ${y + 3} Q${x} ${y - 12} ${x + 10} ${y + 3}`} {...line} strokeWidth={5.5} />);
     case "sleepy":
-      return <Path d={`M74 ${EYE_Y + 2} Q83 ${EYE_Y + 9} 92 ${EYE_Y + 2} M108 ${EYE_Y + 2} Q117 ${EYE_Y + 9} 126 ${EYE_Y + 2}`} {...white} strokeWidth={4.5} />;
+      return both((x) => <Path key={x} d={`M${x - 10} ${y} Q${x} ${y + 9} ${x + 10} ${y}`} {...line} strokeWidth={5} />);
     case "oops":
-    case "worried":
-      return (
-        <G>
-          <Ellipse cx={82} cy={EYE_Y - 2} rx={13} ry={15} fill={c.eyeWhite} />
-          <Ellipse cx={118} cy={EYE_Y - 2} rx={13} ry={15} fill={c.eyeWhite} />
-          <Circle cx={82} cy={EYE_Y - 1} r={4.5} fill={c.pupil} />
-          <Circle cx={118} cy={EYE_Y - 1} r={4.5} fill={c.pupil} />
+      return both((x, s) => (
+        <Path key={x} d={`M${x - 8 * s} ${y - 8} L${x + 8 * s} ${y} L${x - 8 * s} ${y + 8}`} {...line} strokeWidth={5} />
+      ));
+    case "sad":
+      return both((x, s) => (
+        <G key={x}>
+          <Path
+            d={`M${x - 11} ${y - (s > 0 ? 0 : 3)} L${x + 11} ${y - (s > 0 ? 3 : 0)} Q${x + 11} ${y + 12} ${x} ${y + 12} Q${x - 11} ${y + 12} ${x - 11} ${y - (s > 0 ? 0 : 3)} Z`}
+            fill={c.ink}
+          />
+          <Circle cx={x + 3} cy={y + 4} r={2.6} fill={c.eyeWhite} />
         </G>
-      );
+      ));
+    case "warn":
+      return both((x) => (
+        <G key={x}>
+          <Circle cx={x} cy={y} r={13} fill={c.eyeWhite} stroke={c.ink} strokeWidth={3.5} />
+          <Circle cx={x} cy={y} r={5.5} fill={c.ink} />
+        </G>
+      ));
     default:
-      return (
-        <G>
-          <Ellipse cx={83} cy={EYE_Y} rx={12} ry={14} fill={c.eyeWhite} />
-          <Ellipse cx={117} cy={EYE_Y} rx={12} ry={14} fill={c.eyeWhite} />
-          <Ellipse cx={85} cy={EYE_Y + 2} rx={6} ry={8} fill={c.pupil} />
-          <Ellipse cx={119} cy={EYE_Y + 2} rx={6} ry={8} fill={c.pupil} />
-          <Circle cx={88} cy={EYE_Y - 1} r={2.4} fill={c.eyeWhite} />
-          <Circle cx={122} cy={EYE_Y - 1} r={2.4} fill={c.eyeWhite} />
+      return both((x) => (
+        <G key={x}>
+          <Ellipse cx={x} cy={y} rx={11} ry={12} fill={c.ink} />
+          <Circle cx={x + 3.5} cy={y - 4} r={4.6} fill={c.eyeWhite} />
+          <Circle cx={x - 4} cy={y + 4.5} r={2} fill={c.eyeWhite} />
         </G>
-      );
+      ));
   }
 }
 
-function Mouth({ mood }: { mood: PipMood }) {
+function Brows({ mood }: { mood: BunMood }) {
+  const y = EYE_Y - 22;
+  const p = { ...line, strokeWidth: 4.5 };
+  switch (mood) {
+    case "worried":
+    case "sad":
+      return <Path d={`M${EYE_L - 10} ${y + 2} L${EYE_L + 7} ${y - 5} M${EYE_R + 10} ${y + 2} L${EYE_R - 7} ${y - 5}`} {...p} />;
+    case "warn":
+      return <Path d={`M${EYE_L - 10} ${y - 4} L${EYE_L + 7} ${y - 7} M${EYE_R + 10} ${y - 4} L${EYE_R - 7} ${y - 7}`} {...p} />;
+    case "think":
+      return <Path d={`M${EYE_L - 9} ${y} L${EYE_L + 8} ${y} M${EYE_R - 9} ${y - 5} L${EYE_R + 8} ${y - 10}`} {...p} />;
+    default:
+      return null;
+  }
+}
+
+function Mouth({ mood }: { mood: BunMood }) {
   const y = MOUTH_Y;
+  const p = { ...line, strokeWidth: 4 };
   switch (mood) {
     case "correct":
     case "celebrate":
-      return <Path d={`M88 ${y - 6} Q100 ${y + 16} 112 ${y - 6} Z`} fill={c.eyeWhite} />;
+    case "hello":
+      return (
+        <G>
+          <Path d={`M89 ${y} Q100 ${y + 17} 111 ${y} Z`} fill={c.mouth} />
+          <Path d={`M94 ${y + 8} Q100 ${y + 5} 106 ${y + 8} Q100 ${y + 13} 94 ${y + 8} Z`} fill={c.tongue} />
+        </G>
+      );
     case "oops":
     case "speak":
-      return <Ellipse cx={100} cy={y + 2} rx={6} ry={8} fill={c.eyeWhite} />;
-    case "think":
+      return <Ellipse cx={100} cy={y + 5} rx={5.5} ry={6.5} fill={c.mouth} />;
+    case "sad":
+      return <Path d={`M92 ${y + 7} Q100 ${y - 1} 108 ${y + 7}`} {...p} />;
     case "worried":
-      return <Path d={`M94 ${y + 3} L108 ${y}`} {...white} strokeWidth={4} />;
+      return <Path d={`M89 ${y + 4} q2.75 -4 5.5 0 t5.5 0 t5.5 0 t5.5 0`} {...p} />;
+    case "warn":
+      return <Path d={`M94 ${y + 4} L106 ${y + 4}`} {...p} />;
+    case "think":
+      return <Path d={`M94 ${y + 4} Q101 ${y + 8} 108 ${y + 1}`} {...p} />;
     case "sleepy":
     case "curious":
-      return <Path d={`M96 ${y + 2} Q100 ${y + 5} 104 ${y + 2}`} {...white} strokeWidth={3.5} />;
+    case "read":
+    case "write":
+      return <Path d={`M95 ${y + 2} Q100 ${y + 6} 105 ${y + 2}`} {...p} />;
     default:
-      return <Path d={`M93 ${y - 1} Q100 ${y + 6} 107 ${y - 1}`} {...white} strokeWidth={4} />;
+      // The bunny "w".
+      return <Path d={`M90 ${y + 1} Q95 ${y + 8} 100 ${y + 2} Q105 ${y + 8} 110 ${y + 1}`} {...p} />;
   }
 }
 
-const hasCheeks = (m: PipMood) => !["think", "oops", "worried", "read"].includes(m);
+const hasCheeks = (m: BunMood) => !["oops", "worried", "sad", "read", "warn"].includes(m);
 
 export function Mascot({
   mood: moodIn = "idle",
@@ -308,6 +454,7 @@ export function Mascot({
   const talk = useSharedValue(0);
   const lookX = useSharedValue(0);
   const lookY = useSharedValue(0);
+  const earTip = useSharedValue(EARS[mood].tip);
 
   // A quick squash-pop whenever the mood changes, so a reaction is noticeable.
   const first = useRef(true);
@@ -316,8 +463,14 @@ export function Mascot({
       first.current = false;
       return;
     }
-    if (on) pop.value = withSequence(withTiming(0.86, { duration: 90 }), withSpring(1, { damping: 6, stiffness: 220 }));
+    if (on) pop.value = withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 6, stiffness: 220 }));
   }, [mood, on, pop]);
+
+  // The ears swing to their new pose with a soft spring.
+  useEffect(() => {
+    const to = EARS[mood].tip;
+    earTip.value = on ? withSpring(to, { damping: 9, stiffness: 120 }) : to;
+  }, [mood, on, earTip]);
 
   const gaze = look ?? GAZE[mood] ?? { x: 0, y: 0 };
   useEffect(() => {
@@ -331,7 +484,7 @@ export function Mascot({
     cancelAnimation(blink);
     blink.value = 1;
     if (on && blinks) {
-      // Each Pip gets its own rhythm, so several on one screen do not blink in sync.
+      // Each Bun gets its own rhythm, so several on one screen do not blink in sync.
       const gap = 2600 + Math.random() * 2200;
       blink.value = withRepeat(withSequence(withDelay(gap, withTiming(0.1, { duration: 80 })), withTiming(1, { duration: 100 })), -1);
     }
@@ -345,6 +498,7 @@ export function Mascot({
     return () => cancelAnimation(talk);
   }, [talk, talking, on]);
 
+  const wiggle = EARS[mood].wiggle;
   const bodyStyle = useAnimatedStyle(() => {
     const p = pose(mood, t.value);
     const lean = mood === "curious" ? lookX.value * 5 : 0;
@@ -358,10 +512,21 @@ export function Mascot({
       ],
     };
   });
+  // The two ears swing a little out of step, which reads as alive.
+  const earL = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${-(earTip.value + wiggle * Math.sin(2 * Math.PI * t.value))}deg` }],
+  }));
+  const earR = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${earTip.value + wiggle * Math.sin(2 * Math.PI * t.value + 0.9)}deg` }],
+  }));
   const lookStyle = useAnimatedStyle(() => ({ transform: [{ translateX: lookX.value * 5 * k }, { translateY: lookY.value * 4 * k }] }));
   const blinkStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
   const talkStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: 0.3 + 0.7 * talk.value }] }));
   const fxStyle = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * Math.sin(Math.PI * fx.value) }));
+
+  const pawsUp = mood === "celebrate";
+  const pawsOnEyes = mood === "shy" || mood === "peek";
+  const holding = mood === "read" || mood === "write";
 
   return (
     <View
@@ -375,44 +540,108 @@ export function Mascot({
 
       {shadow ? (
         <Layer size={box}>
-          <Ellipse cx={100} cy={192} rx={46} ry={5} fill="#000000" opacity={0.1} />
+          <Ellipse cx={100} cy={194} rx={44} ry={5} fill="#000000" opacity={0.1} />
         </Layer>
       ) : null}
 
-      {mood === "write" ? (
-        <Layer size={box}>
-          <Path d="M112 190 C130 199 146 182 162 191 C172 197 182 188 196 191" stroke={c.ink} strokeWidth={5} strokeLinecap="round" fill="none" />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: pct(100, 188) }, bodyStyle]}>
+        {/* Ears sit behind the head, each pivoting at its base. */}
+        <Layer size={box} style={[{ transformOrigin: pct(78, 68) }, earL]}>
+          <Ear side="left" />
         </Layer>
-      ) : null}
+        <Layer size={box} style={[{ transformOrigin: pct(122, 68) }, earR]}>
+          <Ear side="right" />
+        </Layer>
 
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transformOrigin: pct(100, 186) }, bodyStyle]}>
         <Layer size={box}>
-          {/* The drop: body, a darker base, a gloss streak and a highlight dot. */}
-          <Path d={BODY} fill={c.ink} />
-          <Path d="M44 148 C52 172 74 186 100 186 C126 186 148 172 156 148 C136 170 64 170 44 148 Z" fill={c.shade} />
-          <Path d="M62 98 C57 112 57 128 63 140" stroke={c.eyeWhite} strokeOpacity={0.45} strokeWidth={7} strokeLinecap="round" fill="none" />
-          <Circle cx={73} cy={84} r={4} fill={c.eyeWhite} opacity={0.55} />
-          <Path d={BODY} fill="none" stroke={c.outline} strokeWidth={4} strokeLinejoin="round" />
-          {hasCheeks(mood) ? (
-            <G opacity={0.75}>
-              <Ellipse cx={62} cy={148} rx={9} ry={5} fill={c.cheek} />
-              <Ellipse cx={138} cy={148} rx={9} ry={5} fill={c.cheek} />
+          {/* Cotton tail, body, feet, then the round head on top. */}
+          <Outlined d={oval(140, 176, 10, 9)} />
+          <Outlined d={oval(100, 168, 34, 22)} />
+          <Outlined d={oval(82, 186, 12, 7)} />
+          <Outlined d={oval(118, 186, 12, 7)} />
+          <Ellipse cx={100} cy={174} rx={18} ry={11} fill={c.belly} />
+          {pawsUp ? (
+            <G>
+              <Arm from={[78, 160]} to={[30, 88]} />
+              <Arm from={[122, 160]} to={[170, 88]} />
             </G>
           ) : null}
+          {mood === "hello" ? <Arm from={[124, 160]} to={[168, 110]} /> : null}
+          <Outlined d={HEAD} />
+          {/* A soft tuft of fur on the crown. */}
+          <Path d="M86 58 C84 46 92 42 96 50 C97 38 108 38 106 50 C112 42 120 48 114 58" fill={c.fur} stroke={c.outline} strokeWidth={4.5} strokeLinejoin="round" strokeLinecap="round" />
+          <Path d="M84 55 L116 55 L114 62 L86 62 Z" fill={c.fur} />
+          {/* The Pip-blue bow at the base of the left ear. */}
+          <G>
+            <Path d="M70 62 L52 50 C46 58 47 70 54 76 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M70 62 L84 46 C92 50 94 62 88 68 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
+            <Circle cx={70} cy={62} r={6.5} fill={c.bowDark} />
+          </G>
+          {hasCheeks(mood) ? (
+            <G opacity={0.85}>
+              <Ellipse cx={52} cy={138} rx={12} ry={7} fill={c.cheek} />
+              <Ellipse cx={148} cy={138} rx={12} ry={7} fill={c.cheek} />
+            </G>
+          ) : null}
+          <Brows mood={mood} />
+          {/* Nose: a tiny pink heart. */}
+          <Path d="M94 131 C94 127 99 127 100 130 C101 127 106 127 106 131 C106 134 102 136 100 138 C98 136 94 134 94 131 Z" fill={c.nose} />
           {talking ? null : <Mouth mood={mood} />}
+
+          {/* Paws: resting on the belly, raised, holding something, or over the eyes. */}
+          {pawsUp ? (
+            <G>
+              <Paw x={30} y={88} />
+              <Paw x={170} y={88} />
+            </G>
+          ) : mood === "hello" ? (
+            <G>
+              <Paw x={80} y={162} />
+              <Paw x={168} y={110} />
+            </G>
+          ) : pawsOnEyes || holding ? null : (
+            <G>
+              <Paw x={80} y={162} />
+              <Paw x={120} y={162} />
+            </G>
+          )}
+
           {mood === "listen" ? (
             <G>
-              <Path d="M48 120 C48 52 152 52 152 120" stroke={c.pupil} strokeWidth={7} strokeLinecap="round" fill="none" />
-              <Rect x={34} y={106} width={20} height={34} rx={9} fill={c.pupil} />
-              <Rect x={146} y={106} width={20} height={34} rx={9} fill={c.pupil} />
+              <Path d="M36 118 C36 40 164 40 164 118" stroke={c.bow} strokeWidth={9} strokeLinecap="round" fill="none" />
+              <Rect x={22} y={100} width={24} height={40} rx={12} fill={c.bow} />
+              <Rect x={154} y={100} width={24} height={40} rx={12} fill={c.bow} />
+              <Rect x={28} y={108} width={8} height={24} rx={4} fill={c.bowDark} />
+              <Rect x={164} y={108} width={8} height={24} rx={4} fill={c.bowDark} />
             </G>
           ) : null}
           {mood === "graduate" ? (
             <G>
-              <Path d="M78 42 V56 Q100 66 122 56 V42 Z" fill={c.pupil} />
-              <Path d="M58 36 L100 20 L142 36 L100 52 Z" fill={c.pupil} />
-              <Path d="M142 36 V60" stroke={c.gold} strokeWidth={3} />
-              <Circle cx={142} cy={62} r={4.5} fill={c.gold} />
+              <Path d="M76 50 V62 Q100 72 124 62 V50 Z" fill={c.bowDark} />
+              <Path d="M54 44 L100 26 L146 44 L100 62 Z" fill={c.bow} />
+              <Circle cx={100} cy={44} r={4} fill={c.bowDark} />
+              <Path d="M100 44 L138 48 V70" stroke={c.gold} strokeWidth={3.5} strokeLinecap="round" fill="none" />
+              <Rect x={133} y={68} width={10} height={12} rx={3} fill={c.gold} />
+            </G>
+          ) : null}
+          {mood === "read" ? (
+            <G>
+              <Path d="M58 148 L100 156 L142 148 L142 184 L100 192 L58 184 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
+              <Path d="M64 152 L98 158 L98 186 L64 180 Z M136 152 L102 158 L102 186 L136 180 Z" fill={c.eyeWhite} />
+              <Paw x={56} y={166} r={0.9} />
+              <Paw x={144} y={166} r={0.9} />
+            </G>
+          ) : null}
+          {mood === "write" ? (
+            <G>
+              <G transform="rotate(30 140 150)">
+                <Rect x={134} y={110} width={12} height={44} rx={2} fill={c.gold} />
+                <Rect x={134} y={106} width={12} height={8} rx={2} fill={c.cheek} />
+                <Path d="M134 154 L140 166 L146 154 Z" fill="#F6D7B0" />
+                <Path d="M138.4 162.5 L140 166 L141.6 162.5 Z" fill={c.ink} />
+              </G>
+              <Paw x={80} y={162} />
+              <Paw x={132} y={156} />
             </G>
           ) : null}
         </Layer>
@@ -423,38 +652,25 @@ export function Mascot({
           </Layer>
         </Animated.View>
 
-        {/* Reading glasses sit over the eyes but don't blink with them. */}
-        {mood === "read" ? (
+        {/* Paws over the eyes (password fields). */}
+        {pawsOnEyes ? (
           <Layer size={box}>
-            <Circle cx={83} cy={EYE_Y + 1} r={17} stroke={c.pupil} strokeWidth={4} fill="none" />
-            <Circle cx={117} cy={EYE_Y + 1} r={17} stroke={c.pupil} strokeWidth={4} fill="none" />
-          </Layer>
-        ) : null}
-
-        {/* Droplet hands over the eyes (password fields). */}
-        {mood === "shy" || mood === "peek" ? (
-          <Layer size={box}>
-            {mood === "shy" ? <Droplet x={117} y={EYE_Y + 2} r={1.35} /> : null}
-            <Droplet x={83} y={EYE_Y + 2} r={1.35} />
+            <Arm from={[84, 166]} to={[EYE_L + 2, EYE_Y + 10]} />
+            <Paw x={EYE_L} y={EYE_Y + 2} r={1.35} />
+            {mood === "shy" ? (
+              <G>
+                <Arm from={[116, 166]} to={[EYE_R - 2, EYE_Y + 10]} />
+                <Paw x={EYE_R} y={EYE_Y + 2} r={1.35} />
+              </G>
+            ) : (
+              <Paw x={120} y={162} />
+            )}
           </Layer>
         ) : null}
 
         {talking ? (
-          <Layer size={box} style={[{ transformOrigin: pct(100, MOUTH_Y + 2) }, talkStyle]}>
-            <Ellipse cx={100} cy={MOUTH_Y + 2} rx={7} ry={8} fill={c.eyeWhite} />
-          </Layer>
-        ) : null}
-
-        {mood === "hello" ? (
-          <Layer size={box}>
-            <Droplet x={174} y={96} />
-            <Droplet x={28} y={150} />
-          </Layer>
-        ) : null}
-        {mood === "celebrate" ? (
-          <Layer size={box}>
-            <Droplet x={24} y={78} />
-            <Droplet x={176} y={78} />
+          <Layer size={box} style={[{ transformOrigin: pct(100, MOUTH_Y + 5) }, talkStyle]}>
+            <Ellipse cx={100} cy={MOUTH_Y + 5} rx={6} ry={7} fill={c.mouth} />
           </Layer>
         ) : null}
       </Animated.View>
@@ -462,31 +678,37 @@ export function Mascot({
       <Layer size={box} style={fxStyle}>
         {mood === "think" ? (
           <G>
-            <Circle cx={162} cy={62} r={7} fill={c.eyeWhite} stroke={c.outline} strokeWidth={3} />
-            <Circle cx={180} cy={38} r={10} fill={c.eyeWhite} stroke={c.outline} strokeWidth={3} />
+            <Circle cx={166} cy={66} r={6} fill={c.sleep} />
+            <Circle cx={180} cy={48} r={8} fill={c.sleep} />
+            <Circle cx={190} cy={26} r={10} fill={c.sleep} />
           </G>
         ) : null}
-        {mood === "speak" ? <Path d="M166 116 Q176 132 166 148 M180 104 Q198 132 180 160" stroke={c.ink} strokeWidth={5} strokeLinecap="round" fill="none" /> : null}
+        {mood === "speak" ? <Path d="M168 116 Q178 132 168 148 M182 104 Q198 132 182 160" stroke={c.bow} strokeWidth={5} strokeLinecap="round" fill="none" /> : null}
+        {mood === "hello" ? <Path d="M182 88 Q190 96 186 106 M190 76 Q202 92 196 110" stroke={c.sleep} strokeWidth={4} strokeLinecap="round" fill="none" /> : null}
         {mood === "correct" ? (
-          <Path d="M148 62 L162 76 L188 44" stroke={c.check} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d="M152 62 L166 76 L190 46" stroke={c.check} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         ) : null}
         {mood === "celebrate" ? (
           <G>
-            <Rect x={40} y={26} width={10} height={10} rx={2} fill={c.gold} transform="rotate(20 45 31)" />
-            <Rect x={150} y={20} width={10} height={10} rx={2} fill={c.pink} transform="rotate(-20 155 25)" />
-            <Circle cx={100} cy={6} r={5} fill={c.check} />
+            <Rect x={20} y={30} width={10} height={10} rx={2} fill={c.gold} transform="rotate(20 25 35)" />
+            <Rect x={168} y={26} width={10} height={10} rx={2} fill={c.pink} transform="rotate(-20 173 31)" />
+            <Circle cx={100} cy={10} r={5} fill={c.check} />
+            <Circle cx={182} cy={150} r={4} fill={c.bow} />
+            <Circle cx={18} cy={150} r={4} fill={c.pink} />
           </G>
         ) : null}
-        {mood === "oops" ? (
+        {mood === "oops" ? <Path d="M170 26 L182 16 M176 40 L192 40 M160 16 L162 4" stroke={c.danger} strokeWidth={5} strokeLinecap="round" fill="none" /> : null}
+        {mood === "worried" ? <Path d="M152 78 Q144 92 152 96 Q160 92 152 78 Z" fill={c.drop} /> : null}
+        {mood === "sad" ? <Path d="M68 134 Q62 146 68 150 Q74 146 68 134 Z" fill={c.drop} /> : null}
+        {mood === "warn" ? (
           <G>
-            <Circle cx={26} cy={176} r={7} fill={c.ink} />
-            <Circle cx={174} cy={172} r={6} fill={c.ink} />
-            <Circle cx={44} cy={146} r={4} fill={c.ink} />
-            <Circle cx={160} cy={142} r={4.5} fill={c.ink} />
+            <Circle cx={182} cy={74} r={16} fill={c.gold} />
+            <Path d="M182 63 L182 77" stroke={c.warnInk} strokeWidth={5} strokeLinecap="round" />
+            <Circle cx={182} cy={85} r={3} fill={c.warnInk} />
           </G>
         ) : null}
         {mood === "sleepy" ? (
-          <Path d="M150 46 H166 L150 62 H166 M172 24 H182 L172 34 H182" stroke={c.sleep} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d="M152 50 H168 L152 66 H168 M174 26 H186 L174 38 H186" stroke={c.sleep} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         ) : null}
       </Layer>
     </View>

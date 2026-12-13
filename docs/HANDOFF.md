@@ -119,8 +119,8 @@ The user is testing it now. Expect a list of bugs from that test as the next req
 - RN-web `Pressable` ignores a synthetic JS `.click()`. Click through the browser tool with
   refs from `find`.
 - New routes need the dev server running so typed routes regenerate.
-- App icons and splash are generated as SVG from Pip's paths (`components/Mascot.tsx`) and
-  rendered with headless Edge. There's no image library in the repo apart from jimp-compact.
+- App icons and splash come from `assets/bun.svg` (Bun's idle pose, copied from the
+  mascot lab) via `node scripts/mascot-art.mjs`, rendered with headless Edge. There's no image library in the repo apart from jimp-compact.
 - Checks before finishing: in `apps/mobile`, run
   `npm run typecheck && npm test && npx expo lint` (98 tests now). For the Edge Functions,
   run `npx deno test supabase/functions/_shared` and

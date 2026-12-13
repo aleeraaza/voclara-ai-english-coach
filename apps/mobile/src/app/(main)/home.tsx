@@ -21,7 +21,7 @@ import { belowMinimum } from "@/lib/goals";
 import { useOpenFix } from "@/lib/lessons";
 import { openTask } from "@/lib/session";
 import { useRecentAttempts, useWeaknesses } from "@/lib/practice";
-import { daysUntil, freezeJustUsed, isoDateFromToday, useProfile } from "@/lib/profile";
+import { daysUntil, freezeJustUsed, streakState, useProfile } from "@/lib/profile";
 import { redeemPendingReferral } from "@/lib/referral";
 import { tagLabel } from "@/lib/tags";
 import { taskReason } from "@/lib/taskReason";
@@ -103,8 +103,11 @@ export default function Home() {
   const measured = MODULES.filter((m) => skills[m]);
   const estimate = overallEstimate(skills);
   const week = weekActivity(list);
-  const practisedToday = profile.last_streak_date === isoDateFromToday(0);
-  const atRisk = profile.streak_count > 0 && !practisedToday;
+  // A lost streak shows 0 and a gentle "it ended" card with sad Bun until they practise.
+  const streak = streakState(profile);
+  const atRisk = streak === "atRisk";
+  const lost = streak === "lost";
+  const streakDays = lost ? 0 : profile.streak_count;
   const savedByFreeze = freezeJustUsed(profile.last_freeze_used_on) && profile.streak_count > 1;
   const tasks = roadmap.data?.tasks ?? [];
   const next = tasks.find((x) => !x.done);
@@ -184,6 +187,23 @@ export default function Home() {
       </View>
 
       <View className="gap-3">
+        {lost ? (
+          <View
+            className="flex-row items-center gap-3 rounded-card bg-card p-4"
+            accessible
+            accessibilityLabel={`${t("today.streakLost", { count: profile.streak_count })}. ${t("today.streakLostSub")}`}
+          >
+            <Mascot mood="sad" size={56} />
+            <View className="flex-1 gap-1">
+              <Text className="font-bold text-base text-ink">{t("today.streakLost", { count: profile.streak_count })}</Text>
+              <Text className="font-regular text-caption text-muted">{t("today.streakLostSub")}</Text>
+              {profile.longest_streak > 1 ? (
+                <Text className="font-semibold text-xs text-ink">{t("today.streakBest", { count: profile.longest_streak })}</Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+
         {session ? (
           <Tile onPress={session.go} label={`${session.caption}: ${session.title}. ${session.cta}`} className="flex-row items-center gap-2">
             <View className="flex-1 gap-1.5">
@@ -196,7 +216,7 @@ export default function Home() {
               </View>
               <StartPill label={session.cta} />
             </View>
-            <Mascot mood={atRisk && session.mood === "hello" ? "sleepy" : session.mood} size={76} />
+            <Mascot mood={atRisk && session.mood === "hello" ? "worried" : session.mood} size={76} />
           </Tile>
         ) : (
           roadmap.isError ? (
@@ -246,12 +266,14 @@ export default function Home() {
           <View
             className="h-[146px] justify-between rounded-card bg-card p-4"
             accessible
-            accessibilityLabel={`${t("today.streakLabel", { count: profile.streak_count })}${atRisk ? `. ${t("today.keepStreak")}` : ""}`}
+            accessibilityLabel={`${t("today.streakLabel", { count: streakDays })}${atRisk ? `. ${t("today.keepStreak")}` : lost ? `. ${t("today.newStreak")}` : ""}`}
           >
-            <Text className="font-regular text-caption text-muted">{atRisk ? t("today.keepStreak") : t("today.streak")}</Text>
+            <Text className="font-regular text-caption text-muted">
+              {atRisk ? t("today.keepStreak") : lost ? t("today.newStreak") : t("today.streak")}
+            </Text>
             <Text className="font-bold text-display text-ink">
-              {profile.streak_count}
-              <Text className="font-medium text-lg text-ink"> {t("today.days", { count: profile.streak_count })}</Text>
+              {streakDays}
+              <Text className="font-medium text-lg text-ink"> {t("today.days", { count: streakDays })}</Text>
             </Text>
             <InkDots days={week} width={136} />
           </View>

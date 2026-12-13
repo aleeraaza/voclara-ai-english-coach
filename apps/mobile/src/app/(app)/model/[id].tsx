@@ -1,6 +1,6 @@
 // A model answer (PREMIUM_PLAN.md 4.3): the question, one strong answer with its key phrases
 // marked in yellow, and numbered notes on why each works. Free to read. Opened from the
-// Writing and Speaking reports and from the set lists. No Pip here: this is about bands.
+// Writing and Speaking reports and from the set lists. No mascot here: this is about bands.
 import { router, useLocalSearchParams } from "expo-router";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";

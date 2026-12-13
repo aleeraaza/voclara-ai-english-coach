@@ -1,5 +1,5 @@
 // Session done (Bento design, screen 8). The streak, time spent today, steps done, and how
-// the weak spot from step 1 stands now. Pip celebrates here; no band score sits beside him.
+// the weak spot from step 1 stands now. Bun celebrates here; no band score sits beside it.
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";

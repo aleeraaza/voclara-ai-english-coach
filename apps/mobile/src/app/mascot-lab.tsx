@@ -5,22 +5,23 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { Mascot, PIP_MOODS } from "@/components/Mascot";
+import { MASCOT_MOODS, Mascot, type MascotMood } from "@/components/Mascot";
 import { MascotSay } from "@/components/MascotSay";
 import { Button, PageTitle, Screen } from "@/components/ui";
 
-const MOODS = PIP_MOODS;
+const MOODS = MASCOT_MOODS;
 const LINES = ["Hi! I'm your IELTS study buddy.", "Band 8+? Ambitious. I love it!", "30 days is close! I'll keep your plan tight."];
 
 export default function MascotLab() {
   const [line, setLine] = useState(0);
-  // /mascot-lab?art=black|white: one still mascot on a flat colour. Two captures (black and
-  // white) give the transparent splash image (scripts/splash-art.mjs works out the alpha).
-  const { art } = useLocalSearchParams<{ art?: string }>();
+  // /mascot-lab?art=black|white: one still mascot on a flat colour, for close checks and for
+  // copying the idle pose into assets/bun.svg (scripts/mascot-art.mjs makes the icons).
+  // ?mood=sad picks the mood (default wave); ?size=360 makes it bigger for close checks.
+  const { art, mood, size } = useLocalSearchParams<{ art?: string; mood?: string; size?: string }>();
   if (art === "black" || art === "white") {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: art === "black" ? "#000000" : "#FFFFFF" }}>
-        <Mascot mood="wave" size={240} still />
+        <Mascot mood={(MOODS as string[]).includes(mood ?? "") ? (mood as MascotMood) : "wave"} size={Number(size) || 240} still />
       </View>
     );
   }
