@@ -714,6 +714,58 @@ Deno.test("study plan: with no weak spot yet, the drill comes from this week's s
   assertEquals([roadmap.task_2_json.module, roadmap.task_2_json.from_plan], ["reading", true]);
 });
 
+Deno.test("onboarding goals: the app writes them, bad values are refused", opts, async () => {
+  const { db, id } = await newUser();
+  const { error } = await db.from("users").update({
+    purpose: "migration",
+    prev_scores: { listening: 7, reading: 6.5, writing: 6, speaking: 5.5 },
+    skill_minimum: 6,
+    skill_confidence: { speaking: "weak", reading: "strong" },
+  }).eq("id", id);
+  assertEquals(error, null);
+  for (const bad of [
+    { purpose: "holiday" },
+    { prev_scores: { listening: 6.3 } },
+    { prev_scores: { maths: 6 } },
+    { skill_confidence: { speaking: "terrible" } },
+    { skill_minimum: 9.5 },
+  ]) {
+    const { error: e } = await db.from("users").update(bad).eq("id", id);
+    assert(e, `should refuse ${JSON.stringify(bad)}`);
+  }
+});
+
+Deno.test("day 1: before any attempt, the plan starts from the last scores or how skills feel", opts, async () => {
+  // Last official scores: Writing is lowest, so the drill and the practice start there.
+  const { db, id } = await newUser();
+  await admin.from("users").update({
+    timezone: "UTC",
+    prev_scores: { listening: 7, reading: 6.5, writing: 5.5, speaking: 6 },
+    daily_minutes: 45,
+  }).eq("id", id);
+  const { data: road } = await db.rpc("get_today_roadmap");
+  assertEquals(road.task_1_json.module, "writing");
+  assert(["writing", "speaking"].includes(road.task_2_json.module), `practice from the two lowest, got ${road.task_2_json.module}`);
+
+  // No scores: the skill that feels weak comes first.
+  const second = await newUser();
+  await admin.from("users").update({ timezone: "UTC", skill_confidence: { listening: "strong", reading: "strong", writing: "ok", speaking: "weak" } }).eq("id", second.id);
+  const { data: road2 } = await second.db.rpc("get_today_roadmap");
+  assertEquals(road2.task_1_json.module, "speaking");
+});
+
+Deno.test("20 minutes a day: the practice task fits in 15 minutes when one does", opts, async () => {
+  const { db, id } = await newUser();
+  // Reading feels weakest, but Reading sets run longer than 15 minutes.
+  await admin.from("users").update({
+    timezone: "UTC",
+    daily_minutes: 20,
+    skill_confidence: { reading: "weak", speaking: "weak", listening: "strong", writing: "strong" },
+  }).eq("id", id);
+  const { data: road } = await db.rpc("get_today_roadmap");
+  assert(road.task_2_json.minutes <= 15, `expected 15 minutes or less, got ${road.task_2_json.minutes}`);
+});
+
 Deno.test("listening audio: transcript withheld, files only for tests you can open", opts, async () => {
   const { db } = await newUser();
   const free = "listening-museum-tour";

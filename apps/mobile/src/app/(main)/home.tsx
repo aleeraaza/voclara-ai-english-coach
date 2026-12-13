@@ -1,8 +1,9 @@
 // Today (Home, PREMIUM_PLAN.md 1.5 and the Bento design, screen 05). A greeting with the
 // exam countdown, one tile with today's session and a Start button, then tiles for the
 // band estimate, the ink-dot streak, the four skills and the weakest spot. Today's steps
-// sit underneath so each task is one tap away. Before the band check is done, the session
-// tile offers it instead.
+// sit underneath so each task is one tap away. From day 1 the steps come from the
+// onboarding answers (last scores, how each skill feels); the free band check sits under
+// the session tile until it's done, and takes the tile once it's started.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -16,12 +17,12 @@ import { Mascot } from "@/components/Mascot";
 import { SkeletonPage, SkeletonTile } from "@/components/Skeleton";
 import { type IconName, ListCard, ListRow, Screen, SectionLabel, Tag, Tile, type Tone } from "@/components/ui";
 import { formatEstimate, formatSkill, overallEstimate, skillBands } from "@/lib/bands";
+import { belowMinimum } from "@/lib/goals";
 import { useOpenFix } from "@/lib/lessons";
 import { openTask } from "@/lib/session";
 import { useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { daysUntil, freezeJustUsed, isoDateFromToday, useProfile } from "@/lib/profile";
 import { redeemPendingReferral } from "@/lib/referral";
-import { claimSavePrompt } from "@/lib/savePrompt";
 import { tagLabel } from "@/lib/tags";
 import { taskReason } from "@/lib/taskReason";
 import { type RoadmapTask, useBandCheck, useRoadmap } from "@/lib/tests";
@@ -68,26 +69,14 @@ export default function Home() {
   const attempts = useRecentAttempts(60);
   const qc = useQueryClient();
   const bandCheckDone = !!profile?.diagnostic_completed_at;
-  // The quick level check already seeds the weakness tracker, so the daily plan can start
-  // right after it; the full band check sharpens it later.
-  const hasPlan = bandCheckDone || profile?.placement_band != null;
-  const roadmap = useRoadmap(hasPlan);
+  // The plan starts on day 1 from the onboarding answers; the band check sharpens it.
+  const roadmap = useRoadmap();
   // Same rows the roadmap picks from; enough to say why each task is there.
   const weaknesses = useWeaknesses(10);
   const bandCheck = useBandCheck();
   const guest = useIsGuest();
   const userId = useAuthStore((s) => s.session?.user.id);
   const { colors } = useAppTheme();
-
-  // Right after onboarding, a guest is asked once (ever, not every launch) to save their
-  // progress. They can say Later; the Home row keeps the option open.
-  const profileLoaded = !!profile;
-  useEffect(() => {
-    if (!guest || !profileLoaded || !userId) return;
-    void claimSavePrompt(userId).then((first) => {
-      if (first) router.push("/save-progress");
-    });
-  }, [guest, profileLoaded, userId]);
 
   // A friend's code typed while saving progress is used once the account is saved.
   useEffect(() => {
@@ -126,22 +115,27 @@ export default function Home() {
   // The skill with the lowest latest band is the "focus" skill, shown in blue.
   const focusModule = measured.length > 1 ? [...measured].sort((a, b) => skills[a]!.band - skills[b]!.band)[0] : null;
   const initial = (firstName ?? "?").charAt(0).toUpperCase();
+  // Measured bands under the per-skill minimum (lib/goals.ts), lowest first.
+  const underMinimum = belowMinimum(
+    Object.fromEntries(MODULES.flatMap((m) => (skills[m] ? [[m, skills[m]!.band]] : []))),
+    profile.skill_minimum,
+  );
+  const skillTileLabel = underMinimum.length && profile.skill_minimum != null
+    ? `${t("today.skillBands")}. ${t("today.belowMin", { skill: t(`skills.${underMinimum[0]}`), band: profile.skill_minimum.toFixed(1) })}`
+    : t("today.skillBands");
 
-  // The session tile: the band check first, then today's next step, then "all done".
-  const session = !bandCheckDone
-    ? {
-        caption: t("today.startHere"),
-        title:
-          checkDone > 0
-            ? t("today.bandCheckProgress", { done: checkDone })
-            : profile.placement_band != null
-              ? t("today.confirmBand")
-              : t("today.findBand"),
-        chips: [t("today.allSkills"), t("common.free"), t("today.fifteenMin")],
-        cta: checkDone > 0 ? t("common.continue") : t("common.start"),
-        mood: "hello" as const,
-        go: () => router.push("/band-check"),
-      }
+  // The session tile: a band check they've started, then today's next step, then a band
+  // check not started yet, then "all done".
+  const bandCheckTile = {
+    caption: t("today.startHere"),
+    title: checkDone > 0 ? t("today.bandCheckProgress", { done: checkDone }) : t("today.findBand"),
+    chips: [t("today.allSkills"), t("common.free"), t("today.fifteenMin")],
+    cta: checkDone > 0 ? t("common.continue") : t("common.start"),
+    mood: "hello" as const,
+    go: () => router.push("/band-check"),
+  };
+  const session = !bandCheckDone && checkDone > 0
+    ? bandCheckTile
     : next
       ? {
           caption: t("today.session"),
@@ -151,7 +145,9 @@ export default function Home() {
           mood: "hello" as const,
           go: () => router.push("/session"),
         }
-      : roadmap.data?.is_completed
+      : !bandCheckDone && roadmap.data
+        ? bandCheckTile
+        : roadmap.data?.is_completed
         ? {
             caption: t("today.session"),
             title: t("today.allDone"),
@@ -212,6 +208,20 @@ export default function Home() {
           )
         )}
 
+        {!bandCheckDone && session !== bandCheckTile ? (
+          <ListCard>
+            <ListRow
+              icon="stats-chart-outline"
+              tone="brand"
+              title={t("today.findBand")}
+              subtitle={t("today.bandCheckSub")}
+              right={<IconChipArrow />}
+              onPress={bandCheckTile.go}
+              last
+            />
+          </ListCard>
+        ) : null}
+
         <Grid>
           <Tile
             onPress={() => router.push("/progress")}
@@ -247,10 +257,12 @@ export default function Home() {
           </View>
         </Grid>
 
-        <Tile onPress={() => router.push("/progress")} label={t("today.skillBands")} className="flex-row gap-2 py-3.5">
+        <Tile onPress={() => router.push("/progress")} label={skillTileLabel} className="flex-row gap-2 py-3.5">
           {MODULES.map((m) => {
             const b = skills[m];
             const focus = m === focusModule;
+            const last = profile.prev_scores?.[m];
+            const under = underMinimum.includes(m);
             return (
               <View key={m} className="flex-1 gap-0.5">
                 <Text className="font-regular text-xs text-muted">{t(`skills.${m}`)}</Text>
@@ -260,6 +272,17 @@ export default function Home() {
                 >
                   {b ? formatSkill(b) : "–"}
                 </Text>
+                {/* The minimum they need, when a measured band is under it; else the last
+                    official score (self-reported, never counted as a band). */}
+                {under && profile.skill_minimum != null ? (
+                  <Text className="font-semibold text-xs text-brand-text" numberOfLines={1}>
+                    {t("today.needsMin", { band: profile.skill_minimum.toFixed(1) })}
+                  </Text>
+                ) : !b && last != null ? (
+                  <Text className="font-regular text-xs text-muted" numberOfLines={1}>
+                    {t("today.lastScore", { band: last.toFixed(1) })}
+                  </Text>
+                ) : null}
               </View>
             );
           })}
@@ -306,7 +329,7 @@ export default function Home() {
           </ListCard>
         ) : null}
 
-        {bandCheckDone && tasks.length ? (
+        {tasks.length ? (
           <>
             <SectionLabel
               label={t("today.stepsTitle")}
@@ -330,6 +353,11 @@ export default function Home() {
                 );
               })}
             </ListCard>
+            {profile.daily_minutes === 60 && roadmap.data?.is_completed ? (
+              <ListCard>
+                <ListRow icon="add-circle-outline" title={t("today.extra")} subtitle={t("today.extraSub")} right={<IconChipArrow />} onPress={() => router.push("/practice")} last />
+              </ListCard>
+            ) : null}
           </>
         ) : null}
       </View>

@@ -1,6 +1,7 @@
 // "Save your progress": a guest (anonymous user from "Get Started") adds Google or an
 // email + password to the SAME account, so their band estimate, plan and streak stay.
-// Shown once after onboarding (from Home), from the Home banner, and before AI grading.
+// Shown once on its own (after the band-check result or the first finished session, see
+// lib/savePrompt.ts), from the Home row, and before AI grading.
 // Email: the address gets a 6-digit code (Supabase "email change"); the password is set
 // after the code, because Supabase only allows it once the email is verified.
 import { router } from "expo-router";

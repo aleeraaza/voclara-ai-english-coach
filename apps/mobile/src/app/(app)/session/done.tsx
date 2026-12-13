@@ -1,6 +1,5 @@
 // Session done (Bento design, screen 8). The streak, time spent today, steps done, and how
 // the weak spot from step 1 stands now. Pip celebrates here; no band score sits beside him.
-import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
@@ -11,7 +10,9 @@ import { minutesToday } from "@/lib/session";
 import { useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { tagLabel } from "@/lib/tags";
+import { goHomeAfterProgress } from "@/lib/savePrompt";
 import { useRoadmap } from "@/lib/tests";
+import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -25,6 +26,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 export default function SessionDone() {
   const { t } = useTranslation();
   const { data: profile } = useProfile();
+  const userId = useAuthStore((st) => st.session?.user.id);
+  const guest = useIsGuest();
   const roadmap = useRoadmap();
   const attempts = useRecentAttempts(40);
   const weak = useWeaknesses(20);
@@ -46,7 +49,7 @@ export default function SessionDone() {
     <Screen
       width="form"
       tone="paper"
-      footer={<Button label={t("session.backToToday")} onPress={() => router.replace("/home")} />}
+      footer={<Button label={t("session.backToToday")} onPress={() => void goHomeAfterProgress(userId, guest)} />}
     >
       <View className="items-center gap-3 pb-6 pt-8">
         <Mascot mood="celebrate" size={128} />

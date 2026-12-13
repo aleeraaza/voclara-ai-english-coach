@@ -12,9 +12,11 @@ import { Button, Card, IconButton, PageTitle, Pill, ProgressBar, Screen, Section
 import { officialBand } from "@/lib/exam";
 import { useWeaknesses } from "@/lib/practice";
 import { daysUntil, useProfile } from "@/lib/profile";
+import { goHomeAfterProgress } from "@/lib/savePrompt";
 import { MODULE_LABEL, tagLabel } from "@/lib/tags";
 import { BAND_CHECK_ORDER, useBandCheck, useTestsBySlug } from "@/lib/tests";
 import { cn } from "@/lib/utils";
+import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const STEP_INFO = {
@@ -28,6 +30,8 @@ export default function BandCheck() {
   const { colors } = useAppTheme();
   const qc = useQueryClient();
   const { data: profile } = useProfile();
+  const userId = useAuthStore((st) => st.session?.user.id);
+  const guest = useIsGuest();
   const done = useBandCheck();
   const tests = useTestsBySlug(BAND_CHECK_ORDER.map((s) => s.slug));
   const weaknesses = useWeaknesses(3);
@@ -123,7 +127,7 @@ export default function BandCheck() {
           label="Generate My Daily Roadmap"
           onPress={() => {
             void qc.invalidateQueries({ queryKey: ["roadmap"] });
-            router.replace("/home");
+            void goHomeAfterProgress(userId, guest);
           }}
         />
       }

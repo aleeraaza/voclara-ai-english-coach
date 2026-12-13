@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuthStore } from "@/store/useAuthStore";
 
+import type { Purpose, SkillConfidence, SkillScores } from "./goals";
 import { supabase } from "./supabase";
 
 export type TestType = "academic" | "general";
@@ -24,10 +25,14 @@ export interface Profile {
   last_streak_date: string | null;
   diagnostic_completed_at: string | null;
   pro_until: string | null;
-  /** Lower end of the quick level check estimate (written by finish_placement). */
-  placement_band: number | null;
-  /** Bands per skill from the quick check (server-written; a skill is missing if skipped). */
-  placement_skills: Partial<Record<"listening" | "reading" | "writing" | "speaking", number>>;
+  /** Why they're taking IELTS (onboarding). Changes copy only, never marking. */
+  purpose: Purpose | null;
+  /** Last official IELTS scores, self-reported. Never counted as a band (lib/bands.ts). */
+  prev_scores: SkillScores | null;
+  /** The band they need in every skill, if their university or visa sets one. */
+  skill_minimum: number | null;
+  /** How each skill feels (onboarding), used to order the plan until bands are measured. */
+  skill_confidence: SkillConfidence;
   /** Streak freezes held (0-2): each covers one missed day. Earned every 7th streak day. */
   streak_freezes: number;
   last_freeze_used_on: string | null;
@@ -49,11 +54,15 @@ export type ProfileUpdate = Partial<
     | "daily_minutes"
     | "onboarded_at"
     | "weekly_goal_days"
+    | "purpose"
+    | "prev_scores"
+    | "skill_minimum"
+    | "skill_confidence"
   >
 >;
 
 const COLUMNS =
-  "id, full_name, test_type, target_band, exam_date, daily_minutes, onboarded_at, plan_status, speaking_credits, writing_credits, review_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, placement_band, placement_skills, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
+  "id, full_name, test_type, target_band, exam_date, daily_minutes, onboarded_at, plan_status, speaking_credits, writing_credits, review_credits, streak_count, longest_streak, last_streak_date, diagnostic_completed_at, pro_until, purpose, prev_scores, skill_minimum, skill_confidence, streak_freezes, last_freeze_used_on, weekly_goal_days, referral_code, referred_by";
 
 export function useProfile() {
   const userId = useAuthStore((s) => s.session?.user.id);
@@ -66,7 +75,7 @@ export function useProfile() {
       return {
         ...data,
         target_band: Number(data.target_band),
-        placement_band: data.placement_band == null ? null : Number(data.placement_band),
+        skill_minimum: data.skill_minimum == null ? null : Number(data.skill_minimum),
       } as Profile;
     },
   });
@@ -127,15 +136,4 @@ export function useWeekActivity() {
 /** True when a streak freeze was used today or yesterday, so Home can say it saved the streak. */
 export function freezeJustUsed(lastUsed: string | null, today = new Date()): boolean {
   return lastUsed != null && (lastUsed === isoDateFromToday(0, today) || lastUsed === isoDateFromToday(-1, today));
-}
-
-export type FocusSkill = "listening" | "reading" | "writing" | "speaking";
-
-/**
- * Saves "What worries you most?" from onboarding. A separate best-effort write, so an older
- * database without the column (migration not pushed yet) can't block finishing onboarding.
- */
-export async function saveFocusSkills(userId: string, skills: FocusSkill[]): Promise<void> {
-  const { error } = await supabase.from("users").update({ focus_skills: skills }).eq("id", userId);
-  if (error && __DEV__) console.warn("focus_skills not saved:", error.message);
 }

@@ -6,6 +6,7 @@
 // All parts are graded together, for one speaking credit.
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
+  getRecordingPermissionsAsync,
   RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
@@ -101,6 +102,14 @@ export function SpeakingTest({
   const [answerSeconds, setAnswerSeconds] = useState<number[]>([]);
   const answerStart = useRef(0);
   const chat = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Before the system asks for the microphone, the intro says why (once it's allowed, the
+  // line goes away).
+  const [micAllowed, setMicAllowed] = useState(true);
+  useEffect(() => {
+    void getRecordingPermissionsAsync()
+      .then((p) => setMicAllowed(p.granted))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => () => {
     unmounted.current = true;
@@ -285,12 +294,13 @@ export function SpeakingTest({
         <View className="overflow-hidden rounded-card bg-field">
           {(
             [
+              ...(micAllowed ? [] : ([["mic-outline", t("speaking.tipMic")]] as const)),
               ["headset-outline", t("speaking.tipQuiet")],
               ["happy-outline", t("speaking.tipAccent")],
               ["sparkles-outline", t("speaking.tipTogether")],
             ] as const
-          ).map(([icon, tip], i) => (
-            <View key={tip} className={cn("flex-row items-center gap-3 px-3.5 py-3", i < 2 && "border-b border-line")}>
+          ).map(([icon, tip], i, all) => (
+            <View key={tip} className={cn("flex-row items-center gap-3 px-3.5 py-3", i < all.length - 1 && "border-b border-line")}>
               <IconChip icon={icon} size={32} />
               <Text className="flex-1 font-regular text-sm text-ink">{tip}</Text>
             </View>
