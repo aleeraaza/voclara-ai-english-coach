@@ -3,8 +3,8 @@
 Written after a review of the code on `ali/v2-app` (`3e575d9`). Read with `HANDOFF.md` and
 `PREMIUM_PLAN.md`.
 
-**Status, 2026-12-13: the onboarding rebuild is built (local only, not committed or pushed).**
-- Migration `20261216000022_onboarding_goals.sql` is applied **locally only**. It adds
+**Status, 2026-12-13: the onboarding rebuild is built (commit `0a43c82`; migration on hosted).**
+- Migration `20261216000022_onboarding_goals.sql` is applied locally and on hosted (2026-12-13). It adds
   `purpose`, `prev_scores`, `skill_minimum` and `skill_confidence`, and changes
   `skill_gap_order` and `build_roadmap_task`.
 - `app/onboarding.tsx` has the 5 steps (4 for retakers). The shared logic is in

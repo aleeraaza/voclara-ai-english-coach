@@ -14,8 +14,7 @@ The user is testing it now. Expect a list of bugs from that test as the next req
 
 ### Last few pieces of work (newest first)
 - **(uncommitted) Onboarding rebuild.** See `docs/ONBOARDING_PLAN.md` (Status). Migration 22
-  is applied locally, **not to hosted** (ask before `db push`). It needs a new EAS build to
-  reach the phone.
+  is applied locally and on hosted. It needs a new EAS build to reach the phone.
 - `3e575d9`: **One splash, a Pip app icon and a two-step onboarding.**
   - There's one native splash now (Pip on white, `assets/splash-icon.png`). It stays until the
     route guards settle (`_layout.tsx` calls `hideAsync`), then fades out.
@@ -43,7 +42,7 @@ The user is testing it now. Expect a list of bugs from that test as the next req
   at most 30 s of 16 kHz WAV/OGG per request, so it needs chunking or transcoding first.
 
 ## Hosted state (Supabase project ref `apyjlyidanmcmtmhpepp`)
-- Migrations are applied through `20261216000021_funnel.sql` (22, onboarding goals, is local only so far). A schema change goes in a NEW
+- Migrations are applied through `20261216000021_funnel.sql` and `20261216000022_onboarding_goals.sql` (pushed 2026-12-13). A schema change goes in a NEW
   migration file.
 - 7 Edge Functions are ACTIVE: evaluate-writing, evaluate-speaking, speaking-followups,
   evaluate-placement (unused), delete-account, cleanup-audio, revenuecat-webhook.
