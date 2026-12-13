@@ -59,8 +59,10 @@ const SLIDES: {
 ];
 
 const MASCOT_SIZE = 130;
-const ROLL_IN_MS = 850;
-const ROLL_OUT_MS = 320;
+const HOP_IN_MS = 900;
+const HOP_OUT_MS = 420;
+/** Hops it takes to cross from the edge to its spot. */
+const HOPS = 3;
 
 /** The active dot stretches into a pill; the others shrink back to dots. */
 function Dot({ active }: { active: boolean }) {
@@ -91,12 +93,12 @@ function Dots({ index }: { index: number }) {
 type Dir = 1 | -1;
 
 /**
- * The mascot rolls like a ball (the turn matches the distance travelled), lands with a
- * small squash, and rolls off when the slide changes. Going forward it leaves to the right
- * and the next one rolls in from the left; going back it rolls the other way. Its ground
- * shadow slides along underneath without turning.
+ * The mascot hops in like a bunny: a few even hops across, leaning into each jump, then a
+ * small squash as it lands. When the slide changes it hops off. Going forward it leaves to
+ * the right and the next one hops in from the left; going back it goes the other way. Its
+ * ground shadow stays on the floor and shrinks while Bun is in the air.
  */
-function RollingMascot({
+function HoppingMascot({
   index,
   enterDir,
   leaving,
@@ -105,31 +107,33 @@ function RollingMascot({
   index: number;
   /** The direction of the move that brought this slide in. */
   enterDir: Dir;
-  /** Set while rolling off towards the next (1) or previous (-1) slide. */
+  /** Set while hopping off towards the next (1) or previous (-1) slide. */
   leaving: Dir | null;
   onLeft: (dir: Dir) => void;
 }) {
   const reduced = useReducedMotion();
   const { width: screen } = useWindowDimensions();
   const box = MASCOT_SIZE * 1.4;
-  const radius = box * 0.42; // the bun's half-width in pixels
+  const hop = box * 0.2; // jump height in pixels
   const distance = Math.min(screen, 560) / 2 + box / 2;
   const x = useSharedValue(reduced ? 0 : -distance);
+  const heading = useSharedValue(1); // 1 = travelling right, -1 = left
   const squash = useSharedValue(1);
 
-  // Roll in for every new slide, from the side the move came from.
+  // Hop in for every new slide, from the side the move came from.
   useEffect(() => {
     if (reduced) return;
+    heading.set(enterDir);
     x.set(-enterDir * distance);
     squash.set(1);
     x.set(
-      withTiming(0, { duration: ROLL_IN_MS, easing: Easing.out(Easing.cubic) }, (done) => {
-        if (done) squash.set(withSequence(withTiming(0.9, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+      withTiming(0, { duration: HOP_IN_MS, easing: Easing.linear }, (done) => {
+        if (done) squash.set(withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
       }),
     );
-  }, [index, enterDir, reduced, distance, x, squash]);
+  }, [index, enterDir, reduced, distance, x, squash, heading]);
 
-  // Roll off, then let the parent show the next or previous slide.
+  // Hop off, then let the parent show the next or previous slide.
   useEffect(() => {
     if (!leaving) return;
     if (reduced) {
@@ -137,26 +141,36 @@ function RollingMascot({
       return;
     }
     const dir = leaving;
+    heading.set(dir);
     x.set(
-      withTiming(dir * distance, { duration: ROLL_OUT_MS, easing: Easing.in(Easing.quad) }, (done) => {
+      withTiming(dir * distance, { duration: HOP_OUT_MS, easing: Easing.linear }, (done) => {
         if (done) scheduleOnRN(onLeft, dir);
       }),
     );
-  }, [leaving, reduced, distance, x, onLeft]);
+  }, [leaving, reduced, distance, x, onLeft, heading]);
 
-  const body = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x.value },
-      { rotate: `${(x.value / radius) * (180 / Math.PI)}deg` },
-      { scaleX: 2 - squash.value },
-      { scaleY: squash.value },
-    ],
-  }));
-  // The shadow follows, fades in as the mascot arrives and widens a little on landing.
-  const ground = useAnimatedStyle(() => ({
-    opacity: 1 - Math.min(1, Math.abs(x.value) / distance),
-    transform: [{ translateX: x.value }, { scaleX: 2 - squash.value }],
-  }));
+  // How far through the trip Bun is (1 at the edge, 0 on its spot) gives the hop: |sin|
+  // makes HOPS even arcs that touch the ground between them.
+  const body = useAnimatedStyle(() => {
+    const air = Math.abs(Math.sin(Math.PI * HOPS * (Math.abs(x.value) / distance)));
+    return {
+      transform: [
+        { translateX: x.value },
+        { translateY: -hop * air },
+        { rotate: `${heading.value * 7 * air}deg` },
+        { scaleX: (2 - squash.value) * (1 - 0.05 * air) },
+        { scaleY: squash.value * (1 + 0.07 * air) },
+      ],
+    };
+  });
+  // The shadow stays on the floor, shrinks while Bun is in the air and fades in on arrival.
+  const ground = useAnimatedStyle(() => {
+    const air = Math.abs(Math.sin(Math.PI * HOPS * (Math.abs(x.value) / distance)));
+    return {
+      opacity: (1 - Math.min(1, Math.abs(x.value) / distance)) * (1 - 0.5 * air),
+      transform: [{ translateX: x.value }, { scaleX: (2 - squash.value) * (1 - 0.35 * air) }],
+    };
+  });
 
   return (
     <View style={{ width: box, height: box }} className="items-center justify-center">
@@ -242,7 +256,7 @@ function Intro({ onDone }: { onDone: () => void }) {
         className="flex-1 items-center justify-center gap-6 overflow-hidden py-6"
         accessibilityHint="Swipe left or right to move between slides"
       >
-        <RollingMascot index={index} enterDir={enterDir} leaving={leaving} onLeft={onLeft} />
+        <HoppingMascot index={index} enterDir={enterDir} leaving={leaving} onLeft={onLeft} />
         <Animated.View key={index} exiting={FadeOut.duration(140)} style={{ alignItems: "center", gap: 10 }}>
           <Animated.View entering={rise(0)}>
             <View className="rounded-full bg-field px-3 py-1">

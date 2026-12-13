@@ -100,9 +100,10 @@ Goal: every screen looks like it was made by one person, on purpose.
   highlights, no hard shading, one soft blush. Pastel bodies lose their edges at small
   sizes, so Bun has a soft periwinkle outline like a sticker, and the icon puts Bun on
   solid Pip blue for contrast.
-- **Look:** milk-white fur, pink inner ears, heart nose, the bunny "w" mouth, a Pip-blue bow
-  on the left ear, the right ear folded at the tip, a fur tuft, cotton tail, round paws
-  with pink pads.
+- **Look:** milk-white fur, pink inner ears, heart nose, the bunny "w" mouth, a Pip-blue scarf
+  knotted at the side (gender neutral: no bow, lashes or other gendered cues; "they" in
+  copy), the right ear folded at the tip, a fur tuft, cotton tail, round paws
+  with pink pads. On the welcome slides Bun hops in and out between slides.
 - **The ears are Bun's body language:** they perk up to listen or warn, wiggle when happy,
   and flop down when sad, sleepy or after a mistake. Each ear springs to its new pose.
 - **Moods and where each is used:**

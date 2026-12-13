@@ -57,7 +57,7 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
 - Navigation: tabs Today, Learn, Practice, Progress in a floating bar;
   Profile opens from the avatar on Today.
 - The mascot is Bun the bunny (src/components/Mascot.tsx, moods in PREMIUM_PLAN.md 1.3):
-  milk-white, soft periwinkle outline, a Pip-blue bow, one folded ear. Bun never sits beside
+  milk-white, soft periwinkle outline, a Pip-blue scarf, one folded ear. Bun is gender neutral (no bows, lashes or other gendered cues). Bun never sits beside
   band scores. Change the artwork there only, then copy the idle pose into assets/bun.svg
   (/mascot-lab?art=white&mood=idle) and run `node scripts/mascot-art.mjs` in apps/mobile
   for the icons and splash.

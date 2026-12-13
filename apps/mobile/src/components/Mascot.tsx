@@ -1,5 +1,5 @@
 // Bun the bunny: the app's mascot (our own artwork, PREMIUM_PLAN.md 1.3). A round,
-// milk-white bunny with a Pip-blue bow, one folded ear and big low-set eyes (the
+// milk-white bunny with a Pip-blue scarf, one folded ear and big low-set eyes (the
 // "baby face" proportions that read as cute). Drawn with react-native-svg, animated
 // with Reanimated:
 //   - mood    -> face, ears, paws, props and body motion (a short squash plays when it
@@ -566,16 +566,18 @@ export function Mascot({
               <Arm from={[122, 160]} to={[170, 88]} />
             </G>
           ) : null}
-          {mood === "hello" ? <Arm from={[124, 160]} to={[168, 110]} /> : null}
+          {mood === "hello" ? <Arm from={[128, 162]} to={[180, 128]} /> : null}
           <Outlined d={HEAD} />
           {/* A soft tuft of fur on the crown. */}
           <Path d="M86 58 C84 46 92 42 96 50 C97 38 108 38 106 50 C112 42 120 48 114 58" fill={c.fur} stroke={c.outline} strokeWidth={4.5} strokeLinejoin="round" strokeLinecap="round" />
           <Path d="M84 55 L116 55 L114 62 L86 62 Z" fill={c.fur} />
-          {/* The Pip-blue bow at the base of the left ear. */}
+          {/* The Pip-blue scarf, knotted at the side with two short tails. */}
           <G>
-            <Path d="M70 62 L52 50 C46 58 47 70 54 76 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
-            <Path d="M70 62 L84 46 C92 50 94 62 88 68 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
-            <Circle cx={70} cy={62} r={6.5} fill={c.bowDark} />
+            <Path d="M146 166 L156 186 L146 188 Z" fill={c.accent} stroke={c.accentDark} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M146 164 L164 172 L158 180 Z" fill={c.accent} stroke={c.accentDark} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M54 152 Q100 172 146 152 Q150 160 146 167 Q100 188 54 167 Q50 160 54 152 Z" fill={c.accent} stroke={c.accentDark} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M60 160 Q100 178 140 160" stroke={c.accentDark} strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.5} />
+            <Circle cx={146} cy={164} r={6.5} fill={c.accentDark} />
           </G>
           {hasCheeks(mood) ? (
             <G opacity={0.85}>
@@ -597,7 +599,7 @@ export function Mascot({
           ) : mood === "hello" ? (
             <G>
               <Paw x={80} y={162} />
-              <Paw x={168} y={110} />
+              <Paw x={180} y={126} />
             </G>
           ) : pawsOnEyes || holding ? null : (
             <G>
@@ -608,25 +610,25 @@ export function Mascot({
 
           {mood === "listen" ? (
             <G>
-              <Path d="M36 118 C36 40 164 40 164 118" stroke={c.bow} strokeWidth={9} strokeLinecap="round" fill="none" />
-              <Rect x={22} y={100} width={24} height={40} rx={12} fill={c.bow} />
-              <Rect x={154} y={100} width={24} height={40} rx={12} fill={c.bow} />
-              <Rect x={28} y={108} width={8} height={24} rx={4} fill={c.bowDark} />
-              <Rect x={164} y={108} width={8} height={24} rx={4} fill={c.bowDark} />
+              <Path d="M36 118 C36 40 164 40 164 118" stroke={c.accent} strokeWidth={9} strokeLinecap="round" fill="none" />
+              <Rect x={22} y={100} width={24} height={40} rx={12} fill={c.accent} />
+              <Rect x={154} y={100} width={24} height={40} rx={12} fill={c.accent} />
+              <Rect x={28} y={108} width={8} height={24} rx={4} fill={c.accentDark} />
+              <Rect x={164} y={108} width={8} height={24} rx={4} fill={c.accentDark} />
             </G>
           ) : null}
           {mood === "graduate" ? (
             <G>
-              <Path d="M76 50 V62 Q100 72 124 62 V50 Z" fill={c.bowDark} />
-              <Path d="M54 44 L100 26 L146 44 L100 62 Z" fill={c.bow} />
-              <Circle cx={100} cy={44} r={4} fill={c.bowDark} />
+              <Path d="M76 50 V62 Q100 72 124 62 V50 Z" fill={c.accentDark} />
+              <Path d="M54 44 L100 26 L146 44 L100 62 Z" fill={c.accent} />
+              <Circle cx={100} cy={44} r={4} fill={c.accentDark} />
               <Path d="M100 44 L138 48 V70" stroke={c.gold} strokeWidth={3.5} strokeLinecap="round" fill="none" />
               <Rect x={133} y={68} width={10} height={12} rx={3} fill={c.gold} />
             </G>
           ) : null}
           {mood === "read" ? (
             <G>
-              <Path d="M58 148 L100 156 L142 148 L142 184 L100 192 L58 184 Z" fill={c.bow} stroke={c.bowDark} strokeWidth={3} strokeLinejoin="round" />
+              <Path d="M58 148 L100 156 L142 148 L142 184 L100 192 L58 184 Z" fill={c.accent} stroke={c.accentDark} strokeWidth={3} strokeLinejoin="round" />
               <Path d="M64 152 L98 158 L98 186 L64 180 Z M136 152 L102 158 L102 186 L136 180 Z" fill={c.eyeWhite} />
               <Paw x={56} y={166} r={0.9} />
               <Paw x={144} y={166} r={0.9} />
@@ -683,8 +685,8 @@ export function Mascot({
             <Circle cx={190} cy={26} r={10} fill={c.sleep} />
           </G>
         ) : null}
-        {mood === "speak" ? <Path d="M168 116 Q178 132 168 148 M182 104 Q198 132 182 160" stroke={c.bow} strokeWidth={5} strokeLinecap="round" fill="none" /> : null}
-        {mood === "hello" ? <Path d="M182 88 Q190 96 186 106 M190 76 Q202 92 196 110" stroke={c.sleep} strokeWidth={4} strokeLinecap="round" fill="none" /> : null}
+        {mood === "speak" ? <Path d="M168 116 Q178 132 168 148 M182 104 Q198 132 182 160" stroke={c.accent} strokeWidth={5} strokeLinecap="round" fill="none" /> : null}
+        {mood === "hello" ? <Path d="M180 100 Q188 104 188 110 M184 88 Q196 96 196 110" stroke={c.sleep} strokeWidth={4} strokeLinecap="round" fill="none" /> : null}
         {mood === "correct" ? (
           <Path d="M152 62 L166 76 L190 46" stroke={c.check} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         ) : null}
@@ -693,7 +695,7 @@ export function Mascot({
             <Rect x={20} y={30} width={10} height={10} rx={2} fill={c.gold} transform="rotate(20 25 35)" />
             <Rect x={168} y={26} width={10} height={10} rx={2} fill={c.pink} transform="rotate(-20 173 31)" />
             <Circle cx={100} cy={10} r={5} fill={c.check} />
-            <Circle cx={182} cy={150} r={4} fill={c.bow} />
+            <Circle cx={182} cy={150} r={4} fill={c.accent} />
             <Circle cx={18} cy={150} r={4} fill={c.pink} />
           </G>
         ) : null}

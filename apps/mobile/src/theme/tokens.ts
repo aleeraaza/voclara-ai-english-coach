@@ -37,7 +37,7 @@ export const brand = {
   coral: "#C62F2F",
 } as const;
 
-/** Bun the bunny (src/components/Mascot.tsx): milk-white fur with a Pip-blue bow. */
+/** Bun the bunny (src/components/Mascot.tsx): milk-white fur with a Pip-blue scarf. */
 export const mascotColors = {
   fur: "#FFFFFF",
   outline: "#B4BBDA",
@@ -49,8 +49,8 @@ export const mascotColors = {
   mouth: "#7A2430",
   tongue: "#F07A8E",
   eyeWhite: "#FFFFFF",
-  bow: "#2F45E6",
-  bowDark: "#1F33B8",
+  accent: "#2F45E6",
+  accentDark: "#1F33B8",
   check: "#21A66B",
   gold: "#FFB020",
   warnInk: "#5A3A00",
