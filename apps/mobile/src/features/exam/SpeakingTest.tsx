@@ -430,7 +430,16 @@ export function SpeakingTest({
         <Container width="form" className="gap-2">
           {error ? (
             <View className="gap-2">
-              <Notice text={error.message} />
+              {error.code === "no_credits" || error.code === "pro_required" ? (
+                <View className="flex-row items-center gap-2">
+                  <Mascot mood="warn" size={44} />
+                  <View className="flex-1">
+                    <Notice text={error.message} />
+                  </View>
+                </View>
+              ) : (
+                <Notice text={error.message} />
+              )}
               {error.code === "no_credits" || error.code === "pro_required" ? (
                 <LinkButton label={t("speaking.seePro")} onPress={() => router.push({ pathname: "/paywall", params: { from: "speaking" } })} />
               ) : null}

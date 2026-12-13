@@ -19,7 +19,7 @@
     "android": {
       "package": "com.voclara.ieltsprep",
       "adaptiveIcon": {
-        "backgroundColor": "#EEF0FF",
+        "backgroundColor": "#E8EBFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

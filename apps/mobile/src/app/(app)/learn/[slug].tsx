@@ -132,9 +132,12 @@ function TryStep({ lesson, onFinished }: { lesson: Lesson; onFinished: (offlineA
       </View>
       {result ? (
         <Card tone="soft" className="gap-2">
-          <Text className={cn("font-bold text-[16px]", result.correct ? "text-success" : "text-danger")}>
-            {result.correct ? t("learn.right") : t("learn.notQuite", { answer: result.answer })}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Mascot mood={result.correct ? "correct" : "oops"} size={44} />
+            <Text className={cn("flex-1 font-bold text-[16px]", result.correct ? "text-success" : "text-danger")}>
+              {result.correct ? t("learn.right") : t("learn.notQuite", { answer: result.answer })}
+            </Text>
+          </View>
           <Text className="font-regular text-body text-ink">{result.explanation}</Text>
           {result.proof && !item.passage ? (
             <Text className="font-regular text-caption text-muted">

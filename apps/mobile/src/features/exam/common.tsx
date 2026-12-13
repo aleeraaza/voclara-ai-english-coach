@@ -35,7 +35,7 @@ export function ExamBuddy({ progress, total, secondsLeft }: { progress: number; 
     return () => clearTimeout(t);
   }, [progress]);
   const mood: MascotMood =
-    secondsLeft <= 60 ? "worried" : total > 0 && progress >= total ? "celebrate" : hop ? "wave" : "curious";
+    secondsLeft <= 60 ? "warn" : total > 0 && progress >= total ? "celebrate" : hop ? "wave" : "curious";
   return <Mascot mood={mood} size={30} />;
 }
 

@@ -13,13 +13,14 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { Mascot, type MascotMood } from "@/components/Mascot";
+import { Mascot, MascotSide, type MascotMood } from "@/components/Mascot";
 import {
   AgreeNote,
   Button,
@@ -59,8 +60,8 @@ const SLIDES: {
 ];
 
 const MASCOT_SIZE = 130;
-const HOP_IN_MS = 900;
-const HOP_OUT_MS = 420;
+const HOP_IN_MS = 1100;
+const HOP_OUT_MS = 650;
 /** Hops it takes to cross from the edge to its spot. */
 const HOPS = 3;
 
@@ -93,10 +94,11 @@ function Dots({ index }: { index: number }) {
 type Dir = 1 | -1;
 
 /**
- * The mascot hops in like a bunny: a few even hops across, leaning into each jump, then a
- * small squash as it lands. When the slide changes it hops off. Going forward it leaves to
- * the right and the next one hops in from the left; going back it goes the other way. Its
- * ground shadow stays on the floor and shrinks while Bun is in the air.
+ * Bun hops between slides seen from the side: it turns sideways, crosses in a few hops
+ * (crouched on the ground, stretched out in the air, leaning into each jump), lands with
+ * a squash and turns to face you in the slide's pose. On Next it turns and hops off.
+ * Going forward it leaves to the right and the next one hops in from the left; going back
+ * it goes the other way. The ground shadow shrinks while Bun is in the air.
  */
 function HoppingMascot({
   index,
@@ -114,26 +116,30 @@ function HoppingMascot({
   const reduced = useReducedMotion();
   const { width: screen } = useWindowDimensions();
   const box = MASCOT_SIZE * 1.4;
-  const hop = box * 0.2; // jump height in pixels
+  const hop = box * 0.3; // jump height in pixels
   const distance = Math.min(screen, 560) / 2 + box / 2;
   const x = useSharedValue(reduced ? 0 : -distance);
   const heading = useSharedValue(1); // 1 = travelling right, -1 = left
+  const side = useSharedValue(reduced ? 0 : 1); // 1 while seen from the side
   const squash = useSharedValue(1);
 
   // Hop in for every new slide, from the side the move came from.
   useEffect(() => {
     if (reduced) return;
     heading.set(enterDir);
+    side.set(1);
     x.set(-enterDir * distance);
     squash.set(1);
     x.set(
       withTiming(0, { duration: HOP_IN_MS, easing: Easing.linear }, (done) => {
-        if (done) squash.set(withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+        if (!done) return;
+        squash.set(withSequence(withTiming(0.9, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 260 })));
+        side.set(withDelay(120, withTiming(0, { duration: 0 })));
       }),
     );
-  }, [index, enterDir, reduced, distance, x, squash, heading]);
+  }, [index, enterDir, reduced, distance, x, squash, heading, side]);
 
-  // Hop off, then let the parent show the next or previous slide.
+  // Turn sideways, hop off, then let the parent show the next or previous slide.
   useEffect(() => {
     if (!leaving) return;
     if (reduced) {
@@ -142,30 +148,45 @@ function HoppingMascot({
     }
     const dir = leaving;
     heading.set(dir);
+    side.set(1);
     x.set(
       withTiming(dir * distance, { duration: HOP_OUT_MS, easing: Easing.linear }, (done) => {
         if (done) scheduleOnRN(onLeft, dir);
       }),
     );
-  }, [leaving, reduced, distance, x, onLeft, heading]);
+  }, [leaving, reduced, distance, x, onLeft, heading, side]);
 
-  // How far through the trip Bun is (1 at the edge, 0 on its spot) gives the hop: |sin|
-  // makes HOPS even arcs that touch the ground between them.
+  // Where Bun is in the current hop (0 take-off .. 1 landing): HOPS even arcs.
+  const hopAt = (v: number) => {
+    "worklet";
+    return (HOPS * (Math.abs(v) / distance)) % 1;
+  };
   const body = useAnimatedStyle(() => {
-    const air = Math.abs(Math.sin(Math.PI * HOPS * (Math.abs(x.value) / distance)));
+    const h = hopAt(x.value);
+    const air = Math.sin(Math.PI * h);
     return {
       transform: [
         { translateX: x.value },
         { translateY: -hop * air },
-        { rotate: `${heading.value * 7 * air}deg` },
-        { scaleX: (2 - squash.value) * (1 - 0.05 * air) },
-        { scaleY: squash.value * (1 + 0.07 * air) },
+        // Nose up on take-off, down on landing.
+        { rotate: `${side.value * heading.value * -8 * Math.cos(Math.PI * h)}deg` },
+        { scaleX: 2 - squash.value },
+        { scaleY: squash.value },
       ],
     };
   });
-  // The shadow stays on the floor, shrinks while Bun is in the air and fades in on arrival.
+  const front = useAnimatedStyle(() => ({ opacity: 1 - side.value }));
+  // Crouched near the ground, stretched out in the air.
+  const crouch = useAnimatedStyle(() => {
+    const h = hopAt(x.value);
+    return { opacity: side.value * (h > 0.12 && h < 0.88 ? 0 : 1), transform: [{ scaleX: heading.value }] };
+  });
+  const leap = useAnimatedStyle(() => {
+    const h = hopAt(x.value);
+    return { opacity: side.value * (h > 0.12 && h < 0.88 ? 1 : 0), transform: [{ scaleX: heading.value }] };
+  });
   const ground = useAnimatedStyle(() => {
-    const air = Math.abs(Math.sin(Math.PI * HOPS * (Math.abs(x.value) / distance)));
+    const air = Math.sin(Math.PI * hopAt(x.value));
     return {
       opacity: (1 - Math.min(1, Math.abs(x.value) / distance)) * (1 - 0.5 * air),
       transform: [{ translateX: x.value }, { scaleX: (2 - squash.value) * (1 - 0.35 * air) }],
@@ -177,8 +198,16 @@ function HoppingMascot({
       <Animated.View style={[{ position: "absolute", bottom: box * 0.06, width: box * 0.58, height: 10 }, ground]}>
         <View className="h-full w-full rounded-full bg-ink/10" />
       </Animated.View>
-      <Animated.View style={body}>
-        <Mascot mood={SLIDES[index].mood} size={MASCOT_SIZE} shadow={false} />
+      <Animated.View style={[{ width: box, height: box, transformOrigin: "50% 90%" }, body]}>
+        <Animated.View style={[{ position: "absolute" }, front]}>
+          <Mascot mood={SLIDES[index].mood} size={MASCOT_SIZE} shadow={false} />
+        </Animated.View>
+        <Animated.View style={[{ position: "absolute" }, crouch]} pointerEvents="none">
+          <MascotSide phase="crouch" size={MASCOT_SIZE} />
+        </Animated.View>
+        <Animated.View style={[{ position: "absolute" }, leap]} pointerEvents="none">
+          <MascotSide phase="leap" size={MASCOT_SIZE} />
+        </Animated.View>
       </Animated.View>
     </View>
   );

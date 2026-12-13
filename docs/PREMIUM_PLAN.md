@@ -99,11 +99,14 @@ Goal: every screen looks like it was made by one person, on purpose.
   Kawaii style (Molang, Pusheen, Sumikko Gurashi): simple round shapes, dot eyes with two
   highlights, no hard shading, one soft blush. Pastel bodies lose their edges at small
   sizes, so Bun has a soft periwinkle outline like a sticker, and the icon puts Bun on
-  solid Pip blue for contrast.
-- **Look:** milk-white fur, pink inner ears, heart nose, the bunny "w" mouth, a Pip-blue scarf
-  knotted at the side (gender neutral: no bow, lashes or other gendered cues; "they" in
+  "Pip mist" (#E8EBFF), a soft tint of the brand blue (solid blue looked heavy behind the
+  white bunny); the blue headband carries the brand colour.
+- **Look:** milk-white fur, pink inner ears, heart nose, the bunny "w" mouth, a Pip-blue headband
+  with "9 Bands" on it, which comes off when Bun wears headphones (gender neutral: no bow, lashes or other gendered cues; "they" in
   copy), the right ear folded at the tip, a fur tuft, cotton tail, round paws
-  with pink pads. On the welcome slides Bun hops in and out between slides.
+  with pink pads. Paws are short mittens with no arms (long arms looked odd); raised paws sit on the
+  edge of the head. On the welcome slides a side view of Bun (`MascotSide`) hops in, lands,
+  turns to face you in the slide's pose, then turns and hops off on Next.
 - **The ears are Bun's body language:** they perk up to listen or warn, wiggle when happy,
   and flop down when sad, sleepy or after a mistake. Each ear springs to its new pose.
 - **Moods and where each is used:**
@@ -117,16 +120,16 @@ Goal: every screen looks like it was made by one person, on purpose.
   | speak | Speaking chat | mouth moves, sound waves |
   | write | Writing editor | holds a pencil |
   | read | Reading, lessons | holds an open blue book |
-  | correct | right answers | hop, happy eyes, a green tick |
-  | oops | wrong answers (friendly, never guilt) | squeezed eyes, ears flop, head shake |
+  | correct | right answers (answer review, lesson Try items) | hop, happy eyes, a green tick |
+  | oops | wrong answers in answer review and lesson Try items (friendly, never guilt) | squeezed eyes, ears flop, head shake |
   | celebrate (fire) | task done, band up | both paws up, confetti, jump |
   | sleepy | reminders | eyes closed, ears down, z z |
   | graduate | lesson done, target reached | graduation cap |
   | worried | streak at risk on Today, delete account | worried brows, sweat drop, trembles |
   | sad | streak lost | droopy eyes, a tear, ears flat |
-  | warn | warnings (time running out, unsaved work) | wide eyes, ears straight up, "!" |
+  | warn | warnings: the last minute of a timed test, 0–1 AI checks left, out of checks | wide eyes, ears straight up, "!" |
   | curious | typing in forms | leans to follow the text |
-  | shy / peek | password fields | paws over the eyes / one eye |
+  | shy / peek | password fields | eyes shut with a big blush / a wink |
 
 - **App icon and splash:** made from `assets/bun.svg` by `scripts/mascot-art.mjs` (headless
   Edge): `icon.png` (face fills the square on Pip blue), the adaptive icon layers

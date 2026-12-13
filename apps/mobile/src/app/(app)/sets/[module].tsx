@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
+import { Mascot } from "@/components/Mascot";
 import { SkeletonTile } from "@/components/Skeleton";
 import { Chip, PageTitle, Screen, Tag, Tile, TopBar } from "@/components/ui";
 import { formatSkill, skillBands } from "@/lib/bands";
@@ -192,8 +193,10 @@ export default function SetList() {
         </View>
 
         {metered ? (
-          <View className="rounded-card bg-brand-soft p-4">
-            <Text className="font-medium text-sm text-brand-text">
+          <View className="flex-row items-center gap-3 rounded-card bg-brand-soft p-4">
+            {/* Bun warns when the checks are about to run out. */}
+            {!(pro && module === "writing") && credits <= 1 ? <Mascot mood="warn" size={44} /> : null}
+            <Text className="flex-1 font-medium text-sm text-brand-text">
               {pro && module === "writing"
                 ? t("sets.unlimited")
                 : module === "writing"
