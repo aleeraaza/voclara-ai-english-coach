@@ -8,7 +8,7 @@ import { APP_NAME, TAGLINE } from "./brand";
 
 /** Where students send privacy questions and deletion requests. Must be an inbox you read. */
 export const SUPPORT_EMAIL = "support@ninebands.app";
-export const LEGAL_UPDATED = "12 December 2026";
+export const LEGAL_UPDATED = "13 December 2026";
 /** Days before speaking recordings and unsaved guest accounts are deleted automatically. */
 export const RETENTION_DAYS = 30;
 
@@ -28,7 +28,7 @@ export const PRIVACY: LegalDoc = {
         {
           bullets: [
             "Account details: your email address, your name if you give it, and your Google profile name and email if you sign in with Google. Guests have no email until they save their progress.",
-            "Study goals: test type, target band, exam date, daily study time and explanation language.",
+            "Study goals: why you are taking IELTS, test type, target band and any minimum band you need in each skill, exam date, daily study time, your last IELTS scores if you enter them, and how confident you feel in each skill.",
             "Practice data: your answers, scores, band estimates, weak areas, streak and daily plan.",
             "Writing: the essays you submit for feedback.",
             "Speaking: the voice recordings you make in Speaking practice, and the transcript and feedback made from them. We only use the microphone while you are recording an answer.",
@@ -69,6 +69,7 @@ export const PRIVACY: LegalDoc = {
             "Google (Sign-In and Play): if you sign in with Google or buy Pro through Google Play.",
             "RevenueCat: confirms Google Play purchases so your Pro plan works.",
             "Our email provider: delivers sign-in codes to your inbox.",
+            "Sentry: if the app crashes, receives a crash report (what went wrong, the app version and your device model) so we can fix it. Crash reports never include your essays, recordings, transcripts, name or email.",
           ],
         },
         "Some of these providers process data outside your country, including in the United States and the European Union.",

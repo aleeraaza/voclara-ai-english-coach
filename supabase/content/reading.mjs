@@ -4,6 +4,9 @@
 // Headings for mock Passage 2 (paragraphs A–F; two are extra).
 const MOCK_P2_HEADINGS = ["Practical problems with a simple idea", "The history of the school day", "A hidden cost to learning and health", "Different views on the way forward", "A body clock that moves", "Why teenagers prefer screens", "Evidence from a change of timetable", "Too little time in bed"];
 
+// Headings for the General Training markets passage (paragraphs A–E; two are extra).
+const GT_MARKET_HEADINGS = ["Why sellers choose markets", "A decline in the face of competition", "Making markets open to everyone", "Problems for traders and shoppers", "A comeback with a social side", "How supermarkets set their prices", "The best foods to buy at a market"];
+
 export const reading = [
   {
     slug: "reading-diagnostic",
@@ -394,6 +397,155 @@ E. The water is generally clean enough for growing crops and, after filtering, o
         proof: "held up between two wooden or metal posts", explanation: "The posts are wooden or metal." },
       { group: "diagram", prompt: "A panel of plastic ______", answer: ["mesh"], limit: 1, tag: "reading_diagram_flowchart",
         proof: "a rectangle of plastic mesh about four metres high", explanation: "The panel is plastic mesh." },
+    ],
+  },
+  // General Training Reading (test_type "general"): Section 1 short notices, Section 2 a
+  // workplace text, Section 3 a longer general-interest passage.
+  {
+    slug: "gt-reading-evening-classes",
+    purpose: "practice",
+    test_type: "general",
+    free: true,
+    title: "Evening Classes at the Community Centre",
+    difficulty: "easy",
+    time: 15 * 60,
+    passage: `A. Beginner Pottery
+Learn to make simple bowls and cups by hand and on the wheel. Thursday evenings, 7–9 pm, for six weeks. The fee includes clay, glazes and firing, so you only need to bring old clothes. Places are limited to ten, so book early.
+
+B. Basic Car Care
+Save money by learning to check the oil, change a tyre and replace wiper blades. Sessions take place at Brook Street Garage, a short walk from the centre, on two Saturday mornings. No experience is needed.
+
+C. First Aid for Parents
+What should you do if a child is choking or has a burn? This two-evening course is led by a qualified instructor and uses practice dummies of babies and children. Everyone who completes both evenings receives a certificate.
+
+D. Conversational Spanish
+Improve your speaking in a relaxed group. This course is not for complete beginners: you should already know basic phrases and be able to introduce yourself. Tuesdays, 6.30–8 pm, starting in March.
+
+E. Phone and Computer Help
+Do you struggle with video calls, online banking or emails? Volunteers will help you one to one. Please bring your own phone, tablet or laptop and its charger. Free for residents aged 65 and over; others pay a small fee.`,
+    groups: [
+      { id: "classes", layout: "matching", instructions: "Which class, A–E, matches each statement? You may use any letter more than once.", title: "Evening classes",
+        options: ["Beginner Pottery", "Basic Car Care", "First Aid for Parents", "Conversational Spanish", "Phone and Computer Help"] },
+    ],
+    questions: [
+      { group: "classes", prompt: "You get a document at the end to show you finished the course.", answer: ["C"], tag: "reading_matching_features",
+        proof: "Everyone who completes both evenings receives a certificate", explanation: "The First Aid course gives a certificate to everyone who completes it." },
+      { group: "classes", prompt: "Learners must bring their own equipment.", answer: ["E"], tag: "reading_matching_features",
+        proof: "Please bring your own phone, tablet or laptop and its charger.", explanation: "Phone and Computer Help asks you to bring your own device.",
+        trap: "Pottery mentions bringing old clothes, but those are not equipment for the class." },
+      { group: "classes", prompt: "Some people do not have to pay.", answer: ["E"], tag: "reading_matching_features",
+        proof: "Free for residents aged 65 and over", explanation: "Residents aged 65 and over pay nothing." },
+      { group: "classes", prompt: "The price covers everything you use in the class.", answer: ["A"], tag: "reading_matching_features",
+        proof: "The fee includes clay, glazes and firing", explanation: "The pottery fee includes all the materials." },
+      { group: "classes", prompt: "The class does not meet at the community centre.", answer: ["B"], tag: "reading_matching_features",
+        proof: "Sessions take place at Brook Street Garage, a short walk from the centre", explanation: "Car Care meets at a garage, not at the centre." },
+      { type: "tfng", prompt: "The Spanish course is suitable for people who know no Spanish at all.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "This course is not for complete beginners", explanation: "The course is not for complete beginners, so it isn't for people who know no Spanish." },
+      { type: "tfng", prompt: "No more than ten people can join the pottery class.", answer: ["TRUE"], tag: "reading_tfng",
+        proof: "Places are limited to ten", explanation: "Places are limited to ten." },
+      { type: "tfng", prompt: "The First Aid instructor works as a nurse at a local hospital.", answer: ["NOT GIVEN"], tag: "reading_tfng",
+        proof: "led by a qualified instructor", explanation: "We only know the instructor is qualified. Their job outside the course isn't mentioned.",
+        trap: "A first aid instructor might be a nurse, but the notice doesn't say so. Don't add your own knowledge." },
+    ],
+  },
+  {
+    slug: "gt-reading-hotel-staff-guide",
+    purpose: "practice",
+    test_type: "general",
+    title: "A Guide for New Hotel Staff",
+    difficulty: "medium",
+    time: 20 * 60,
+    passage: `Welcome to the team at Harbour View Hotel. This guide explains the practical points that new staff ask about most often in their first weeks.
+
+Uniform
+You will be given three uniform shirts on your first day. Shirts are washed by the hotel laundry: leave them in the blue bag outside the staff room before the end of your shift and they will be returned within two days. Staff must provide their own black shoes, which should have non-slip soles.
+
+Breaks
+Anyone working a shift of six hours or more is entitled to a 30-minute unpaid break. Breaks must be agreed with your supervisor at the start of the shift, as the restaurant cannot be left without cover. Free meals are served in the staff canteen between 11 am and 2 pm and again between 6 pm and 8 pm.
+
+Swapping shifts
+If you need to change a shift, you may swap with a colleague who does the same job. Both of you must sign the swap form, and your manager must approve it at least 48 hours before the shift begins.
+
+If you are ill
+Phone the duty manager no later than two hours before your shift starts; a text message or email is not accepted. If you are away for more than three days in a row, you will need a note from a doctor.
+
+Training
+All new staff complete a fire safety session in their first week. Kitchen staff also complete a food hygiene course, which the hotel pays for. Staff who wish to learn another role, such as reception work, can ask their manager about the cross-training scheme after six months.`,
+    questions: [
+      { type: "gap", prompt: "Used shirts should be left in the ______ outside the staff room.", limit: 2, answer: ["blue bag"], tag: "reading_sentence_completion",
+        proof: "leave them in the blue bag outside the staff room", explanation: "Shirts go in the blue bag outside the staff room." },
+      { type: "gap", prompt: "Staff shoes must be black and have ______.", limit: 2, answer: ["non-slip soles"], tag: "reading_sentence_completion",
+        proof: "which should have non-slip soles", explanation: "Shoes should have non-slip soles." },
+      { type: "tfng", prompt: "Staff are paid for their break on long shifts.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "is entitled to a 30-minute unpaid break", explanation: "The break is unpaid.",
+        trap: "\"Entitled to\" sounds like a benefit, but the next word is \"unpaid\"." },
+      { type: "mcq", prompt: "When can staff get a free meal?", options: ["At any time during their shift", "Around midday and in the early evening", "Only at breakfast", "Only at the end of a shift"], answer: ["B"], tag: "reading_mcq",
+        proof: "Free meals are served in the staff canteen between 11 am and 2 pm and again between 6 pm and 8 pm.", explanation: "Meals are served from 11 to 2 and from 6 to 8: midday and early evening." },
+      { type: "gap", prompt: "A manager must approve a shift swap at least ______ before the shift.", limit: 2, answer: ["48 hours"], tag: "reading_sentence_completion",
+        proof: "at least 48 hours before the shift begins", explanation: "Approval is needed at least 48 hours before." },
+      { type: "tfng", prompt: "Staff who are ill can send a text message to the duty manager.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "a text message or email is not accepted", explanation: "You must phone; a text message is not accepted." },
+      { type: "tfng", prompt: "Staff need a doctor's note for every day they are ill.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "If you are away for more than three days in a row, you will need a note from a doctor.", explanation: "A note is only needed after more than three days in a row." },
+      { type: "tfng", prompt: "Kitchen staff do not have to pay for their food hygiene course.", answer: ["TRUE"], tag: "reading_tfng",
+        proof: "which the hotel pays for", explanation: "The hotel pays for the course." },
+      { type: "tfng", prompt: "New staff are paid extra for attending the fire safety session.", answer: ["NOT GIVEN"], tag: "reading_tfng",
+        proof: "All new staff complete a fire safety session in their first week.", explanation: "The guide says staff attend, but nothing about extra pay." },
+      { type: "mcq", prompt: "A member of staff who wants to train for reception work should", options: ["ask their manager after six months", "sign a swap form", "start in their first week", "pay for a course"], answer: ["A"], tag: "reading_mcq",
+        proof: "can ask their manager about the cross-training scheme after six months", explanation: "They can ask their manager about cross-training after six months." },
+    ],
+  },
+  {
+    slug: "gt-reading-town-markets",
+    purpose: "practice",
+    test_type: "general",
+    title: "The Return of the Town Market",
+    difficulty: "medium",
+    time: 20 * 60,
+    passage: `A. Fifty years ago, almost every small town had a weekly market where farmers sold vegetables, eggs and cheese directly to local people. As supermarkets spread, many of these markets disappeared. Shoppers preferred to buy everything under one roof, with free parking and long opening hours, and traders found it hard to compete on price.
+
+B. Since the early 2000s, however, markets have been returning. Some local councils have reopened old market halls, while volunteers in other towns have started small markets in car parks or school grounds. Organisers say that customers come not only to shop but also to meet neighbours, and many markets now include live music and food stalls.
+
+C. For farmers, the attraction is simple. When they sell to a supermarket, a large share of the final price goes to the companies that pack, transport and sell the food. At a market, the farmer keeps the whole price. One study of small vegetable growers found that those who sold at markets earned almost twice as much per kilo as those who sold only to wholesalers.
+
+D. Markets also face real difficulties. Bad weather can keep customers away, and traders must pay for a stall whether they sell anything or not. Many farmers find it hard to spend a whole day at a market during the busiest months of the growing season. Some markets have also been criticised for high prices, which can make them feel like places for wealthier shoppers only.
+
+E. To answer this criticism, a number of markets now accept vouchers from local food schemes, so that families on low incomes can buy fresh produce. Others have moved to evening hours so that people can shop after work. Supporters believe that if markets keep adapting in this way, they will remain part of town life for many years to come.`,
+    groups: [
+      { id: "summary", layout: "wordbox", instructions: "Complete the summary using the list of words, A–J.", title: "The challenges markets face",
+        text: "Traders must pay for a ___ even if they sell nothing. Farmers have little time during the busiest part of the ___ season. Some people think market prices are too ___. To help, some markets accept ___ from food schemes, and others now open in the ___.",
+        options: ["vouchers", "low", "stall", "evening", "winter", "high", "growing", "cash", "morning", "car"] },
+    ],
+    questions: [
+      { type: "heading", prompt: "Heading for paragraph A", options: GT_MARKET_HEADINGS, answer: ["B"], tag: "reading_matching_headings",
+        proof: "As supermarkets spread, many of these markets disappeared.", explanation: "A explains how markets declined when supermarkets spread." },
+      { type: "heading", prompt: "Heading for paragraph B", options: GT_MARKET_HEADINGS, answer: ["E"], tag: "reading_matching_headings",
+        proof: "customers come not only to shop but also to meet neighbours", explanation: "B describes markets coming back, and people coming to meet neighbours." },
+      { type: "heading", prompt: "Heading for paragraph C", options: GT_MARKET_HEADINGS, answer: ["A"], tag: "reading_matching_headings",
+        proof: "At a market, the farmer keeps the whole price.", explanation: "C explains why farmers prefer to sell at markets.",
+        trap: "C mentions supermarkets and prices, but it doesn't explain how supermarkets set their prices." },
+      { type: "heading", prompt: "Heading for paragraph D", options: GT_MARKET_HEADINGS, answer: ["D"], tag: "reading_matching_headings",
+        proof: "Markets also face real difficulties.", explanation: "D lists problems for traders (weather, stall fees, time) and shoppers (prices)." },
+      { type: "heading", prompt: "Heading for paragraph E", options: GT_MARKET_HEADINGS, answer: ["C"], tag: "reading_matching_headings",
+        proof: "so that families on low incomes can buy fresh produce", explanation: "E describes changes that let more people use markets." },
+      { type: "tfng", prompt: "Some new markets were started by volunteers.", answer: ["TRUE"], tag: "reading_tfng",
+        proof: "volunteers in other towns have started small markets in car parks or school grounds", explanation: "Volunteers have started small markets." },
+      { type: "tfng", prompt: "Most markets now have more food stalls than vegetable stalls.", answer: ["NOT GIVEN"], tag: "reading_tfng",
+        proof: "many markets now include live music and food stalls", explanation: "Food stalls are mentioned, but there's no comparison with vegetable stalls.",
+        trap: "\"Food stalls\" appears in the passage, but the comparison in the statement doesn't." },
+      { type: "tfng", prompt: "Growers who sold at markets earned only a little more per kilo.", answer: ["FALSE"], tag: "reading_tfng",
+        proof: "earned almost twice as much per kilo", explanation: "They earned almost twice as much: much more, not a little." },
+      { group: "summary", answer: ["C"], tag: "reading_summary_completion",
+        proof: "traders must pay for a stall whether they sell anything or not", explanation: "They pay for a stall even with no sales." },
+      { group: "summary", answer: ["G"], tag: "reading_summary_completion",
+        proof: "during the busiest months of the growing season", explanation: "The busiest months of the growing season." },
+      { group: "summary", answer: ["F"], tag: "reading_summary_completion",
+        proof: "Some markets have also been criticised for high prices", explanation: "Prices are criticised as high.",
+        trap: "\"Low\" appears in the passage (\"low incomes\"), but it describes families, not prices." },
+      { group: "summary", answer: ["A"], tag: "reading_summary_completion",
+        proof: "a number of markets now accept vouchers from local food schemes", explanation: "Markets accept vouchers from food schemes." },
+      { group: "summary", answer: ["D"], tag: "reading_summary_completion",
+        proof: "Others have moved to evening hours", explanation: "Some markets now open in the evening." },
     ],
   },
 ];

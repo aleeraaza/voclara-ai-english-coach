@@ -15,7 +15,7 @@ describe("legal pages", () => {
   });
 
   it("name every service that receives student data", () => {
-    for (const name of ["Supabase", "Gemini", "RevenueCat", "Google Play"]) expect(text(PRIVACY)).toContain(name);
+    for (const name of ["Supabase", "Gemini", "RevenueCat", "Google Play", "Sentry"]) expect(text(PRIVACY)).toContain(name);
   });
 
   it("use unique section headings (they are React keys)", () => {

@@ -4,6 +4,12 @@
     "slug": "ielts-prep-engine",
     "scheme": "ieltsprep",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/67006731-602e-40a0-9754-f53de8e160cb"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

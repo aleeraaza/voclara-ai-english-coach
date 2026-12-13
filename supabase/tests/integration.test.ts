@@ -766,6 +766,23 @@ Deno.test("20 minutes a day: the practice task fits in 15 minutes when one does"
   assert(road.task_2_json.minutes <= 15, `expected 15 minutes or less, got ${road.task_2_json.minutes}`);
 });
 
+Deno.test("practice follows the test type: GT Reading for General, never for Academic", opts, async () => {
+  const feel = { reading: "weak", listening: "strong", writing: "strong", speaking: "strong" };
+  const types = async (testType: string) => {
+    const { db, id } = await newUser();
+    await admin.from("users").update({ timezone: "UTC", test_type: testType, skill_confidence: feel, daily_minutes: 45 }).eq("id", id);
+    const { data: road } = await db.rpc("get_today_roadmap");
+    const { data: row } = await admin.from("tests_bank").select("module, test_type").eq("id", road.task_2_json.test_id).single();
+    return row!;
+  };
+  // Reading feels weakest; the two furthest skills alternate by day, so check whichever came.
+  const general = await types("general");
+  if (general.module === "reading") assertEquals(general.test_type, "general");
+  else assert(["both", "general"].includes(general.test_type));
+  const academic = await types("academic");
+  assert(academic.test_type !== "general", "an Academic student never gets a General Training set");
+});
+
 Deno.test("listening audio: transcript withheld, files only for tests you can open", opts, async () => {
   const { db } = await newUser();
   const free = "listening-museum-tour";

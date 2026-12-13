@@ -34,7 +34,7 @@ for every type below.
 | App activity → Other actions | No | | | |
 | Location, Contacts, Photos, Calendar, Messages, Health, Web browsing | No | | | |
 | Device or other IDs | No (check below) | | | |
-| App info and performance (crash logs, diagnostics) | No | | | No crash reporter is installed |
+| App info and performance → Crash logs | **Yes once `EXPO_PUBLIC_SENTRY_DSN` is set**, else No | Required | App functionality | Sentry crash reports (`lib/crash.ts`): the error, app version and device model, never student text. Off until the DSN is in the EAS environment |
 
 Notes:
 - **Ephemeral processing:** answer No. Essays and recordings are stored, not just processed.

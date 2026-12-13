@@ -19,6 +19,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { withCrashReports } from "@/lib/crash";
 import { useOutboxSync } from "@/lib/offline";
 import { useProfile } from "@/lib/profile";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
@@ -33,11 +34,14 @@ SplashScreen.setOptions({ duration: 250, fade: true });
 // The app is light-only, so the theme variables never change.
 const themeStyle = vars(themeVars());
 
+// Expo Router takes the default export as the root layout.
+export default withCrashReports(RootLayout);
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
 });
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold });
   useAuthListener();
 

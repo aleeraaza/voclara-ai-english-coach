@@ -1,5 +1,6 @@
 // Session done (Bento design, screen 8). The streak, time spent today, steps done, and how
 // the weak spot from step 1 stands now. Pip celebrates here; no band score sits beside him.
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
@@ -10,6 +11,7 @@ import { minutesToday } from "@/lib/session";
 import { useRecentAttempts, useWeaknesses } from "@/lib/practice";
 import { useProfile } from "@/lib/profile";
 import { tagLabel } from "@/lib/tags";
+import { maybeAskForReview } from "@/lib/review";
 import { goHomeAfterProgress } from "@/lib/savePrompt";
 import { useRoadmap } from "@/lib/tests";
 import { useAuthStore, useIsGuest } from "@/store/useAuthStore";
@@ -31,6 +33,17 @@ export default function SessionDone() {
   const roadmap = useRoadmap();
   const attempts = useRecentAttempts(40);
   const weak = useWeaknesses(20);
+
+  // A finished day on a streak is the moment to ask for a Play Store rating (lib/review.ts
+  // spaces and limits the asks). Once per visit to this screen.
+  const asked = useRef(false);
+  const finished = !!roadmap.data?.is_completed;
+  const streak = profile?.streak_count ?? 0;
+  useEffect(() => {
+    if (!finished || asked.current) return;
+    asked.current = true;
+    void maybeAskForReview(streak);
+  }, [finished, streak]);
 
   if (!profile || !roadmap.data) {
     return (

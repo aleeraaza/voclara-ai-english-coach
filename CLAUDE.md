@@ -68,7 +68,8 @@ Screen designs: the "Bento" canvas (Round 4 · App design) described in PREMIUM_
   stretch full width on desktop.
 - Secrets: apps/mobile/.env.local and supabase/.env (both git-ignored). Only public client
   keys may be EXPO_PUBLIC_*: the Supabase URL and anon key, RevenueCat's public Android SDK
-  key (EXPO_PUBLIC_REVENUECAT_ANDROID_KEY) and the access-key page URL.
+  key (EXPO_PUBLIC_REVENUECAT_ANDROID_KEY), the Sentry DSN (EXPO_PUBLIC_SENTRY_DSN, crash
+  reports, off when unset: src/lib/crash.ts) and the access-key page URL.
 - Bands shown in the app come only from src/lib/bands.ts: drills never count, the overall
   estimate waits for all 4 skills, and little data shows as a range ("6.0–6.5").
 - Examiner Review (human marking): markers are rows in public.examiners and work only

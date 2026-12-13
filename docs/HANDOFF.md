@@ -13,6 +13,21 @@ The latest Android preview build (APK, pointed at the hosted project) finished o
 The user is testing it now. Expect a list of bugs from that test as the next request.
 
 ### Last few pieces of work (newest first)
+- **(uncommitted) Pre-launch fixes.**
+  - **General Training Reading:** 3 original sets (`gt-*` slugs in `reading.mjs`). Seed
+    migration 23 is local only.
+  - **Daily plan follows the test type:** migration 24, local only. GT students get GT or shared
+    sets; Academic students never get GT-only sets.
+  - **In-app review prompt:** `lib/review.ts`, asked after a finished day on a 3+ day streak.
+  - **EAS Update:** `runtimeVersion` follows the app version; channels are `preview` and
+    `production`. Publish JS fixes with `npx eas-cli@latest update --channel preview`.
+  - **Sentry crash reports:** `lib/crash.ts`. They stay off until `EXPO_PUBLIC_SENTRY_DSN` is
+    in the EAS env. The source-map plugin is not added. Privacy and Data safety updated.
+  - **Web hosting:** `npm run export:web` writes `dist/`, with SPA rewrites in `public/` for
+    Netlify, Cloudflare Pages or Vercel.
+  - **Packages:** aligned to SDK 58 (`expo install --fix`).
+  - **Placement:** `placement.mjs` and `build-placement.mjs` removed. The `evaluate-placement`
+    function and the placement RPCs remain (hosted clean-up, ask first).
 - **(uncommitted) Onboarding rebuild.** See `docs/ONBOARDING_PLAN.md` (Status). Migration 22
   is applied locally and on hosted. It needs a new EAS build to reach the phone.
 - `3e575d9`: **One splash, a Pip app icon and a two-step onboarding.**
